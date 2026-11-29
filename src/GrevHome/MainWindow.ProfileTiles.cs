@@ -159,7 +159,8 @@ public partial class MainWindow
             var cardSlot = document?.Preferences is { } preferences
                 ? new ProfileSpace([], new Dictionary<string, ProfileWidgetView>(), new Dictionary<string, string>(), null, null, preferences.CardX, preferences.CardY).CardSlot
                 : null;
-            _profileTileEditorView.Load(layout.Tiles, service.GetMediaRoot(profile.GrevId), cardSlot);
+            // A profile that has never been arranged starts from the same starter tiles grev.dad shows.
+            _profileTileEditorView.Load(ProfileStarterLayout.TilesOrStarter(layout), service.GetMediaRoot(profile.GrevId), cardSlot);
             _navigation.Navigate(Route.ProfileTiles);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)

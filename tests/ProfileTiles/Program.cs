@@ -189,6 +189,15 @@ try
     Check(ProfileTileGrid.Validate([widgetTile with { Widget = ProfileWidgetKind.RecentGames, WidgetCount = 13 }]) is not null,
         "a widget count above 12 is rejected");
 
+    // Starter layout: valid, clear of the 4 x 6 card slot at (0,0), and only for never-saved layouts.
+    Check(ProfileTileGrid.Validate(ProfileStarterLayout.Tiles) is null, "the starter layout is valid");
+    Check(ProfileStarterLayout.Tiles.All(t => t.Widget is not null && !(t.X < 4 && t.Y < 6)), "starter tiles are widgets clear of the profile card");
+    Check(ProfileStarterLayout.Tiles.Select(t => t.Widget).SequenceEqual(new ProfileWidgetKind?[] {
+        ProfileWidgetKind.RecentGames, ProfileWidgetKind.Stats, ProfileWidgetKind.Achievements, ProfileWidgetKind.MostPlayed }), "starter widgets match grev.dad");
+    Check(ProfileStarterLayout.TilesOrStarter(ProfileTileLayout.Empty) == ProfileStarterLayout.Tiles, "a never-saved layout shows the starter tiles");
+    Check(ProfileStarterLayout.TilesOrStarter(ProfileTileLayout.Empty with { UpdatedAtUtc = DateTimeOffset.UtcNow }).Count == 0,
+        "a layout saved empty on purpose stays empty");
+
     var wire = GrevDadProfileSyncService.ToWireTile(widgetTile with { Widget = ProfileWidgetKind.RecentGames, WidgetCount = 3 }, null);
     Check(wire.TileType == "text" && wire.Widget == "recent-games" && wire.WidgetConfig?.Count == 3, "widget tiles sync as text tiles with widget + config");
     var back = GrevDadProfileSyncService.FromWireTile(wire, null);

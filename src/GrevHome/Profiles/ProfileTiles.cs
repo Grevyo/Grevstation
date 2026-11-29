@@ -100,6 +100,27 @@ public sealed record ProfileTileLayout(int SchemaVersion, IReadOnlyList<ProfileT
 }
 
 /// <summary>
+/// The starter layout for a profile that has never been arranged: recent games and stats beside the
+/// profile card, achievements and most played below it. The same tiles grev.dad serves
+/// (STARTER_TILES in src/profile-unified.ts), so a new profile looks the same on both. It is only
+/// shown, never saved on its own; the first save from the tile editor makes it the member's layout.
+/// </summary>
+public static class ProfileStarterLayout
+{
+    public static IReadOnlyList<ProfileTile> Tiles { get; } =
+    [
+        new("5747a7e0-0000-4000-8000-000000000001", ProfileTileKind.Text, 4, 0, 4, 3, Widget: ProfileWidgetKind.RecentGames),
+        new("5747a7e0-0000-4000-8000-000000000002", ProfileTileKind.Text, 4, 3, 4, 3, Widget: ProfileWidgetKind.Stats),
+        new("5747a7e0-0000-4000-8000-000000000003", ProfileTileKind.Text, 0, 6, 4, 3, Widget: ProfileWidgetKind.Achievements),
+        new("5747a7e0-0000-4000-8000-000000000004", ProfileTileKind.Text, 4, 6, 4, 3, Widget: ProfileWidgetKind.MostPlayed)
+    ];
+
+    /// <summary>The layout's tiles, or the starter tiles if it has never been saved.</summary>
+    public static IReadOnlyList<ProfileTile> TilesOrStarter(ProfileTileLayout layout) =>
+        layout.Tiles.Count == 0 && layout.UpdatedAtUtc is null ? Tiles : layout.Tiles;
+}
+
+/// <summary>
 /// Pure grid math - placement, collision and validation rules. No storage, no UI, so both the
 /// controller-first editor and the persistence service can share one definition of "valid layout".
 ///

@@ -67,7 +67,7 @@ public sealed partial class GrevDadCoordinator
     {
         var tileService = new ProfileTileService(_paths);
         IReadOnlyList<ProfileTile> tiles;
-        try { tiles = (await tileService.GetAsync(profile.GrevId)).Tiles; }
+        try { tiles = ProfileStarterLayout.TilesOrStarter(await tileService.GetAsync(profile.GrevId)); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { tiles = []; }
         var favourites = (await FavouriteGames.GetAsync(profile.GrevId)).Games;
         var widgets = tiles
