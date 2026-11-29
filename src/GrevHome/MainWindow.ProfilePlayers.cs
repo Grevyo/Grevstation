@@ -254,6 +254,8 @@ public partial class MainWindow
         if (profile is null || actor?.GrevId is null || !AccountAuthorizationService.CanEditProfile(actor.Role, actor.GrevId, profile.GrevId)) return;
         RenderProfileEditor();
         _navigation.Navigate(Route.ProfileEdit);
+        // Show anything changed on grev.dad since the last sync (the editor refreshes if it pulls).
+        _ = _grevDad.SyncIdentityQuietlyAsync(profile.GrevId);
     }
 
     private void OpenAdditionalPlayerLogin()

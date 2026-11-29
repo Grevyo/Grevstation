@@ -20,7 +20,7 @@
    </StackPanel>
   </StackPanel>
 
-  <Border Grid.Row="1" Margin="40,10" Padding="18" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="16">
+  <Border Grid.Row="1" Margin="40,10" Padding="18" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelCornerRadius}">
    <ScrollViewer x:Name="GridScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <Canvas x:Name="GridCanvas" Background="Transparent" />
    </ScrollViewer>

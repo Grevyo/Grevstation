@@ -258,7 +258,7 @@ public partial class ProfileEditView : UserControl
     private void OpenStatusKeyboard_Click(object sender, RoutedEventArgs e)
     {
         _keyboardTarget = KeyboardTarget.StatusMessage;
-        KeyboardOverlay.Open("Edit Status / Tagline", StatusMessageTextBox.Text, StatusMessageTextBox.MaxLength);
+        KeyboardOverlay.Open("Edit Headline", StatusMessageTextBox.Text, StatusMessageTextBox.MaxLength);
     }
 
     private void OpenBioKeyboard_Click(object sender, RoutedEventArgs e)

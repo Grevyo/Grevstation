@@ -272,6 +272,20 @@ try
     Check(GrevDadIdentitySyncService.Decide("L", "R", "L", "R", true, true) == IdentitySyncDirection.None, "nothing changed, nothing moves");
     Check(GrevDadIdentitySyncService.Decide("L2", "R2", "L1", "R1", true, true) == IdentitySyncDirection.Push, "if both changed, this PC's edit wins");
 
+    // Editing a profile in either place edits it in both: name, headline, bio, pictures and the
+    // profile card's options all take part in the sync.
+    Check(GrevDadIdentitySyncService.Fields.SequenceEqual(["displayName", "headline", "bio", "avatar", "banner", "card"]),
+        "every shared profile field syncs, including the headline and card options");
+    var cardProfile = new LocalProfile("GCARDSync234", "carder", "Carder", DateTimeOffset.UtcNow) { StatusMessage = "Speedrunning" };
+    var cardPresentation = new ProfilePresentationSettings() with
+    {
+        CardFrame = ProfileCardFrame.Glow, AvatarShape = ProfileAvatarShape.Square, ShowXp = false, ShowSessions = false
+    };
+    var wireCard = GrevDadIdentitySyncService.LocalCard(cardProfile, cardPresentation);
+    Check(wireCard.Frame == "glow" && wireCard.AvatarShape == "square" && !wireCard.ShowXp && !wireCard.ShowSessions &&
+          wireCard.ShowLevel && wireCard.StatusMessage == "Speedrunning",
+        "card options go to grev.dad in the website's names (glow, square) with the headline");
+
     // Favourite games: offline queue, then grev.dad's list wins after the queue is sent.
     var favourites = new FavouriteGameService(paths);
     var mario = new FavouriteGame("grevhome:mario", "Super Mario World", "SNES");

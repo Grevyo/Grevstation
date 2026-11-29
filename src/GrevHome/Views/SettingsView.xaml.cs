@@ -187,9 +187,19 @@ public partial class SettingsView : UserControl
         SettingsPreviewItems.ItemsSource = items;
     }
 
+    private Point? _lastHubMousePoint;
+
     private void SettingsHubTile_MouseMove(object sender, MouseEventArgs e)
     {
-        if (sender is Button button) ShowSettingsPreview(button);
+        if (sender is not Button button) return;
+        // Scrolling the hub with a controller moves the tiles under a mouse pointer that is just
+        // sitting on the screen, and WPF then reports a "move" to whichever tile slid underneath.
+        // Only a real pointer movement may change the preview; otherwise an idle pointer would
+        // keep stealing it from the tile the controller has highlighted.
+        var point = button.PointToScreen(e.GetPosition(button));
+        if (_lastHubMousePoint is { } last && Math.Abs(last.X - point.X) < 1 && Math.Abs(last.Y - point.Y) < 1) return;
+        _lastHubMousePoint = point;
+        ShowSettingsPreview(button);
     }
 
     public void SetState(LocalProfile? profile, ControllerShortcutConfiguration shortcuts)

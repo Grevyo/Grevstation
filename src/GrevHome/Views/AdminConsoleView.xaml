@@ -28,7 +28,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="14">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <StackPanel>
                     <TextBlock Text="GLOBAL APPS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
                     <TextBlock Text="Each card shows machine install state, runtime state, package health and which local GrevIDs currently include the app in their library. Trusted package capabilities determine which Admin actions are available."
@@ -45,7 +45,7 @@
                     Background="{DynamicResource WindowBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="12">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <TextBlock x:Name="StatusText"
                            Text="Select a Global App to manage its machine installation."
                            Foreground="{DynamicResource MutedBrush}"

@@ -25,7 +25,7 @@ public partial class MainWindow
         _profileEditView.ProfileTilesRequested += (_, _) => _ = OpenProfileTilesAsync();
         _profileView.EditTilesRequested += (_, _) => _ = OpenProfileTilesAsync(fromProfilePage: true);
 
-        // A sync brought this profile's name, bio, avatar or banner over from grev.dad.
+        // A sync brought this profile's name, headline, bio, pictures or card options over from grev.dad.
         _grevDad.LocalIdentityChanged += grevId => Dispatcher.BeginInvoke(new Action(async () =>
         {
             _profiles = await _profileService.GetProfilesAsync();
@@ -36,7 +36,7 @@ public partial class MainWindow
                 RenderProfileTarget();
                 _profileView.SetPresentation(presentation);
             }
-            else if (_navigation.Current == Route.ProfileEdit) RenderProfileEditor();
+            else if (_navigation.Current == Route.ProfileEdit && !_profileEditView.IsKeyboardOpen) RenderProfileEditor();
         }));
         _profileTileEditorView.BackRequested += (_, _) => _navigation.GoBack();
         _profileTileEditorView.SaveRequested += tiles => _ = SaveProfileTilesAsync(tiles);

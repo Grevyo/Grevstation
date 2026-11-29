@@ -98,7 +98,7 @@
                         Background="{DynamicResource CardBackgroundBrush}"
                         BorderBrush="{DynamicResource CardBorderBrush}"
                         BorderThickness="1"
-                        CornerRadius="12">
+                        CornerRadius="{DynamicResource PanelCornerRadius}">
                     <StackPanel>
                         <TextBlock x:Name="SettingsPreviewTitle"
                                    Text="Account includes"

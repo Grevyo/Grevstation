@@ -17,16 +17,19 @@ public sealed record IdentitySyncBaseline(
     IReadOnlyDictionary<string, string> Remote);
 
 /// <summary>
-/// Keeps a linked profile's identity (display name, bio, avatar, banner) the same in Grev Home and
-/// on grev.dad. It is a three-way sync per field: each side's current fingerprint is compared with
+/// Keeps a linked profile's identity (display name, headline, bio, avatar, banner) and its profile
+/// card options (which stats show, frame, avatar shape) the same in Grev Home and on grev.dad, so
+/// editing a profile in either place edits it in both. It is a three-way sync per field: each side's current fingerprint is compared with
 /// the fingerprint stored when the two last agreed, so whichever side changed is copied to the
 /// other. The first sync after linking takes grev.dad's value for any field grev.dad has, which is
 /// how a grev.dad profile comes over to a new Grev Home install. If both sides changed the same
 /// field since the last sync, this PC's edit wins, since it is the newer deliberate change here.
+/// Card options were only ever set in Grev Home before they synced both ways, so the first sync of
+/// those keeps this PC's choices rather than grev.dad's defaults.
 /// </summary>
 public sealed class GrevDadIdentitySyncService
 {
-    public static readonly string[] Fields = ["displayName", "bio", "avatar", "banner"];
+    public static readonly string[] Fields = ["displayName", "headline", "bio", "avatar", "banner", "card"];
 
     private readonly AppPaths _paths;
     private readonly ProfileService _profiles;
@@ -57,11 +60,17 @@ public sealed class GrevDadIdentitySyncService
     /// <summary>Syncs and returns grev.dad's profile document afterwards (null for a profile this
     /// sync does not apply to). Throws on network failure; callers treat that as "try later".</summary>
     public async Task<GrevDadProfileDocument?> SyncAsync(
+        GrevDadAccountService accounts, string grevId, CancellationToken cancellationToken = default) =>
+        (await SyncWithResultAsync(accounts, grevId, cancellationToken)).Document;
+
+    /// <summary>As <see cref="SyncAsync"/>, also saying whether anything came down from grev.dad, so
+    /// the screen showing this profile can refresh.</summary>
+    public async Task<(GrevDadProfileDocument? Document, bool Pulled)> SyncWithResultAsync(
         GrevDadAccountService accounts, string grevId, CancellationToken cancellationToken = default)
     {
         var profile = (await _profiles.GetProfilesAsync(cancellationToken))
             .FirstOrDefault(item => string.Equals(item.GrevId, grevId, StringComparison.OrdinalIgnoreCase));
-        if (profile is null || profile.IsBuiltInGuest) return null;
+        if (profile is null || profile.IsBuiltInGuest) return (null, false);
 
         var document = await accounts.GetProfileDocumentAsync(grevId, null, cancellationToken);
         var presentation = await _presentation.GetAsync(grevId, cancellationToken);
@@ -82,14 +91,20 @@ public sealed class GrevDadIdentitySyncService
             else if (direction == IdentitySyncDirection.Push) AddPush(push, field, profile, presentation, grevId);
         }
 
+        var pushCard = push.Remove("card");
         if (push.Count > 0) document = await accounts.UpdateIdentityAsync(grevId, push, cancellationToken);
+        if (pushCard)
+        {
+            var saved = await accounts.SavePublicCardAsync(grevId, LocalCard(profile, presentation), cancellationToken);
+            document = document with { PublicCard = saved };
+        }
         if (pull.Count > 0)
         {
             (profile, presentation) = await PullAsync(grevId, profile, presentation, document, pull, cancellationToken);
         }
 
         await WriteBaselineAsync(grevId, new IdentitySyncBaseline(LocalFingerprints(profile, presentation), RemoteFingerprints(document)), cancellationToken);
-        return document;
+        return (document, pull.Count > 0);
     }
 
     private void AddPush(Dictionary<string, object?> push, string field, LocalProfile profile, ProfilePresentationSettings presentation, string grevId)
@@ -97,7 +112,9 @@ public sealed class GrevDadIdentitySyncService
         switch (field)
         {
             case "displayName": push["displayName"] = profile.DisplayName; break;
+            case "headline": push["headline"] = string.IsNullOrWhiteSpace(profile.StatusMessage) ? null : profile.StatusMessage; break;
             case "bio": push["bio"] = string.IsNullOrWhiteSpace(profile.Bio) ? null : profile.Bio; break;
+            case "card": push["card"] = true; break;
             case "avatar":
                 push["avatarMedia"] = IsCustomAvatar(profile) ? ProfileMediaDataUrl.TryRead(_paths, grevId, profile.AvatarImageFile) : null;
                 break;
@@ -115,12 +132,13 @@ public sealed class GrevDadIdentitySyncService
         var temporaryFiles = new List<string>();
         try
         {
-            if (fields.Contains("displayName") || fields.Contains("bio") || fields.Contains("avatar"))
+            if (fields.Contains("displayName") || fields.Contains("headline") || fields.Contains("bio") || fields.Contains("avatar"))
             {
                 var displayName = fields.Contains("displayName") && !string.IsNullOrWhiteSpace(card.DisplayName)
                     ? Truncate(card.DisplayName, ProfileService.MaxDisplayNameLength)
                     : profile.DisplayName;
                 var bio = fields.Contains("bio") ? Truncate(card.Bio ?? "", ProfileService.MaxBioLength) : null;
+                var headline = fields.Contains("headline") ? Truncate((card.Headline ?? "").Trim(), ProfileService.MaxStatusMessageLength) : null;
                 var avatarKey = profile.AvatarKey;
                 string? avatarPath = null;
                 if (fields.Contains("avatar"))
@@ -130,7 +148,16 @@ public sealed class GrevDadIdentitySyncService
                         ? ProfileAvatarCatalog.CustomKey
                         : card.AvatarMedia is null && IsCustomAvatar(profile) ? ProfileAvatarCatalog.DefaultKey : profile.AvatarKey;
                 }
-                profile = await _profiles.UpdateProfileAsync(grevId, displayName, avatarKey, null, avatarPath, bio, null, cancellationToken);
+                profile = await _profiles.UpdateProfileAsync(grevId, displayName, avatarKey, null, avatarPath, bio, headline, cancellationToken);
+            }
+
+            if (fields.Contains("card") && document.PublicCard is { } remoteCard)
+            {
+                presentation = await _presentation.SaveAsync(
+                    grevId, presentation.BannerKey, presentation.ShowcaseMode, null,
+                    ParseEnum(remoteCard.Frame, presentation.CardFrame), ParseEnum(remoteCard.AvatarShape, presentation.AvatarShape),
+                    remoteCard.ShowUsername, remoteCard.ShowLevel, remoteCard.ShowXp, remoteCard.ShowPlaytime,
+                    remoteCard.ShowSessions, remoteCard.ShowStatus, cancellationToken);
             }
 
             if (fields.Contains("banner"))
@@ -154,6 +181,25 @@ public sealed class GrevDadIdentitySyncService
         }
         return (profile, presentation);
     }
+
+    private static T ParseEnum<T>(string? value, T fallback) where T : struct, Enum =>
+        Enum.TryParse<T>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : fallback;
+
+    /// <summary>The card options as this PC has them, in the shape grev.dad's public card takes.</summary>
+    internal static GrevDadPublicCard LocalCard(LocalProfile profile, ProfilePresentationSettings presentation) => new(
+        Theme: ProfileBannerCatalog.Normalize(presentation.BannerKey),
+        Frame: presentation.CardFrame.ToString().ToLowerInvariant(),
+        AvatarShape: presentation.AvatarShape.ToString().ToLowerInvariant(),
+        ShowUsername: presentation.ShowUsername,
+        ShowLevel: presentation.ShowLevel,
+        ShowXp: presentation.ShowXp,
+        ShowPlaytime: presentation.ShowPlaytime,
+        ShowSessions: presentation.ShowSessions,
+        ShowStatus: presentation.ShowStatus,
+        StatusMessage: profile.StatusMessage);
+
+    private static string CardFingerprint(string frame, string shape, bool username, bool level, bool xp, bool playtime, bool sessions, bool status) =>
+        Hash($"{frame.ToLowerInvariant()}|{shape.ToLowerInvariant()}|{username}|{level}|{xp}|{playtime}|{sessions}|{status}");
 
     private static string Truncate(string value, int maximum) => value.Length <= maximum ? value : value[..maximum];
 
@@ -198,7 +244,10 @@ public sealed class GrevDadIdentitySyncService
     private static bool RemoteHasValue(GrevDadProfileDocument document, string field) => field switch
     {
         "displayName" => !string.IsNullOrWhiteSpace(document.Card.DisplayName),
+        "headline" => !string.IsNullOrWhiteSpace(document.Card.Headline),
         "bio" => !string.IsNullOrWhiteSpace(document.Card.Bio),
+        // grev.dad returns default card options for everyone, so they never win a first sync.
+        "card" => false,
         "avatar" => !string.IsNullOrWhiteSpace(document.Card.AvatarMedia),
         _ => !string.IsNullOrWhiteSpace(document.Card.CoverMedia)
     };
@@ -206,7 +255,9 @@ public sealed class GrevDadIdentitySyncService
     private static bool LocalHasValue(LocalProfile profile, ProfilePresentationSettings presentation, string field) => field switch
     {
         "displayName" => true,
+        "headline" => !string.IsNullOrWhiteSpace(profile.StatusMessage),
         "bio" => !string.IsNullOrWhiteSpace(profile.Bio),
+        "card" => true,
         "avatar" => IsCustomAvatar(profile),
         _ => IsCustomBanner(presentation)
     };
@@ -214,7 +265,10 @@ public sealed class GrevDadIdentitySyncService
     private Dictionary<string, string> LocalFingerprints(LocalProfile profile, ProfilePresentationSettings presentation) => new()
     {
         ["displayName"] = Hash(profile.DisplayName),
+        ["headline"] = Hash((profile.StatusMessage ?? "").Trim()),
         ["bio"] = Hash(profile.Bio ?? ""),
+        ["card"] = CardFingerprint(presentation.CardFrame.ToString(), presentation.AvatarShape.ToString(), presentation.ShowUsername,
+            presentation.ShowLevel, presentation.ShowXp, presentation.ShowPlaytime, presentation.ShowSessions, presentation.ShowStatus),
         ["avatar"] = IsCustomAvatar(profile) ? FileHash(Path.Combine(_paths.GetProfileRoot(profile.GrevId), Path.GetFileName(profile.AvatarImageFile!))) : "",
         ["banner"] = IsCustomBanner(presentation) ? FileHash(Path.Combine(_paths.GetProfileRoot(profile.GrevId), Path.GetFileName(presentation.BannerImageFile!))) : ""
     };
@@ -222,7 +276,11 @@ public sealed class GrevDadIdentitySyncService
     private static Dictionary<string, string> RemoteFingerprints(GrevDadProfileDocument document) => new()
     {
         ["displayName"] = Hash(document.Card.DisplayName),
+        ["headline"] = Hash((document.Card.Headline ?? "").Trim()),
         ["bio"] = Hash(document.Card.Bio ?? ""),
+        ["card"] = document.PublicCard is { } card
+            ? CardFingerprint(card.Frame, card.AvatarShape, card.ShowUsername, card.ShowLevel, card.ShowXp, card.ShowPlaytime, card.ShowSessions, card.ShowStatus)
+            : "",
         ["avatar"] = string.IsNullOrEmpty(document.Card.AvatarMedia) ? "" : Hash(document.Card.AvatarMedia),
         ["banner"] = string.IsNullOrEmpty(document.Card.CoverMedia) ? "" : Hash(document.Card.CoverMedia)
     };

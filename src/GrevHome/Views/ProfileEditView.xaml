@@ -123,7 +123,7 @@
                         <Border x:Name="ProfileDetailsSection" Style="{StaticResource EditSectionCard}" Margin="0,14,0,0">
                             <StackPanel>
                                 <TextBlock Text="PROFILE DETAILS" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Text="These are the details people see on your Grev Home profile." Margin="0,4,0,18" Style="{StaticResource EditHint}" />
+                                <TextBlock Text="What people see on your profile. When this account is linked, these are the same on grev.dad: change them here or there." Margin="0,4,0,18" Style="{StaticResource EditHint}" TextWrapping="Wrap" />
 
                                 <TextBlock Text="DISPLAY NAME" Style="{StaticResource EditEyebrow}" />
                                 <Grid Margin="0,8,0,18">
@@ -142,7 +142,7 @@
                                     <Button Grid.Column="1" Content="Open Keyboard" Width="180" Height="52" Margin="10,0,0,0" Click="OpenKeyboard_Click" />
                                 </Grid>
 
-                                <TextBlock Text="STATUS / TAGLINE" Style="{StaticResource EditEyebrow}" />
+                                <TextBlock Text="HEADLINE" Style="{StaticResource EditEyebrow}" />
                                 <Grid Margin="0,8,0,18">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />

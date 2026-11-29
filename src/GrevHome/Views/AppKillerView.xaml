@@ -62,7 +62,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="14">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -111,7 +111,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="12">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <TextBlock x:Name="StatusText"
                            Text="Select a running app. Force Kill can interrupt saves or configuration writes and always requires a second press on the same session."
                            Foreground="{DynamicResource MutedBrush}"

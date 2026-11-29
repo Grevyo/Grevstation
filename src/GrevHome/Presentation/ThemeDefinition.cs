@@ -117,10 +117,10 @@ public sealed record ThemeDefinition(
 }
 
 /// <summary>
-/// The themes shipped with Grev Home. "grev-default" reproduces the shell's original hardcoded
-/// palette exactly, so installing this feature changes nothing for a machine that never opens the
-/// Theme Creator. The others exist to prove the engine actually re-colors the whole shell rather
-/// than just Dashboard tiles.
+/// The themes shipped with Grev Home. "grev-default" matches grev.dad: the site's colours, its grid
+/// background with drifting dots, square panels with a hard offset shadow, and the same accent. A
+/// theme saved before layouts existed still loads with the original Classic layout. The others
+/// exist to prove the engine actually re-colors the whole shell rather than just Dashboard tiles.
 /// </summary>
 public static class ThemeCatalog
 {
@@ -128,7 +128,10 @@ public static class ThemeCatalog
 
     public static IReadOnlyList<ThemeDefinition> BuiltIn { get; } =
     [
-        new(DefaultThemeId, "Grev Default", "#090C12", "#11151E", "#3A465F", "#151923", "#20283A", "#7EA6FF", "#97A0B3", "#D8B65A", "#D94B55", "#747B88", IsBuiltIn: true),
+        // The grev.dad palette: background, panel, line-strong, panel-2, hover, accent, muted.
+        new(DefaultThemeId, "Grev Default", "#080A0D", "#101318", "#3A4250", "#151920", "#1E2430", "#7D93FF", "#98A2B0", "#D8B65A", "#D94B55", "#747B88", IsBuiltIn: true,
+            Text: "#F3F5F8",
+            Layout: new ThemeLayout(BackgroundStyle: HomeBackgroundStyle.Grid, BackgroundGlow: "#161B2E")),
         new("twilight-violet", "Twilight Violet", "#0B0A14", "#151226", "#3D3560", "#191531", "#241E42", "#B18CFF", "#9C96B8", "#D8B65A", "#D94B55", "#7C7694", IsBuiltIn: true),
         new("ember", "Ember", "#140B0A", "#241412", "#5A3630", "#241512", "#33201B", "#FF9A5A", "#B39A93", "#D8B65A", "#E8734A", "#8F7A74", IsBuiltIn: true),
         new("forest", "Forest", "#0A120E", "#111F17", "#33503E", "#132019", "#1C2E23", "#6FD6A0", "#8FA89A", "#D8B65A", "#D94B55", "#6E8478", IsBuiltIn: true),

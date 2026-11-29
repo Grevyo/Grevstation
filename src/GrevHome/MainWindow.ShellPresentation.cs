@@ -39,6 +39,11 @@ public partial class MainWindow
         };
         ShellTileMotion.Configure(_shellMotionSettings);
         ApplyAmbientBackgroundSetting();
+        // The grev.dad grid comes and goes with the theme, so re-apply when the theme changes.
+        ThemeApplier.LayoutApplied += _ => Dispatcher.BeginInvoke(ApplyAmbientBackgroundSetting);
+        // Pause the drifting dots while Grev Home is behind a game or minimised.
+        Activated += (_, _) => GrevDotField.IsPaused = false;
+        Deactivated += (_, _) => GrevDotField.IsPaused = true;
     }
 
     private async Task SaveMotionSettingsAsync(ShellMotionSettings settings)
@@ -212,6 +217,7 @@ public partial class MainWindow
         AmbientGlowOneTransform.BeginAnimation(TranslateTransform.YProperty, null);
         AmbientGlowTwoTransform.BeginAnimation(TranslateTransform.XProperty, null);
         AmbientGlowTwoTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        ApplyGrevGridBackground();
         if (!_shellMotionSettings.AmbientBackgroundEnabled) return;
         var duration = TimeSpan.FromSeconds(18 * MotionSpeedFactor);
         var drift = new SineEase { EasingMode = EasingMode.EaseInOut };
@@ -219,6 +225,26 @@ public partial class MainWindow
         AmbientGlowOneTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, 90, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = drift });
         AmbientGlowTwoTransform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, -130, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = drift });
         AmbientGlowTwoTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -70, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = drift });
+    }
+
+    /// <summary>
+    /// The grev.dad background for themes using the Grid style. The grid always shows with that
+    /// style; its slow drift and the dots only run while the Ambient background setting is on.
+    /// </summary>
+    private void ApplyGrevGridBackground()
+    {
+        var grid = ThemeApplier.CurrentLayout.BackgroundStyle == HomeBackgroundStyle.Grid;
+        var moving = grid && _shellMotionSettings.AmbientBackgroundEnabled;
+        GrevGridLayer.Visibility = grid ? Visibility.Visible : Visibility.Collapsed;
+        GrevGridDrift.BeginAnimation(TranslateTransform.YProperty, null);
+        var accent = (TryFindResource(ThemeApplier.AccentKey) as SolidColorBrush)?.Color ?? Colors.CornflowerBlue;
+        GrevDotField.Accent = accent;
+        GrevDotField.IsRunning = moving;
+        if (!grid) return;
+        GrevGridLines.Fill = ThemeApplier.CreateGridBrush(accent);
+        if (moving)
+            GrevGridDrift.BeginAnimation(TranslateTransform.YProperty,
+                new DoubleAnimation(0, 32, TimeSpan.FromSeconds(9 * MotionSpeedFactor)) { RepeatBehavior = RepeatBehavior.Forever });
     }
 
     private void HandlePresentationInputFeedback(InputAction action, int? controllerIndex)

@@ -10,8 +10,6 @@ public sealed record GrevDadProfileCard(
     string DisplayName,
     string? Headline = null,
     string? Bio = null,
-    string? Location = null,
-    string? WebsiteUrl = null,
     string? AvatarMedia = null,
     string? CoverMedia = null,
     string BackgroundPrimary = "#11161d",

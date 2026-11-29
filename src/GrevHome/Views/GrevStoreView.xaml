@@ -47,7 +47,7 @@
                 Background="{DynamicResource CardBackgroundBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="12">
+                CornerRadius="{DynamicResource PanelCornerRadius}">
             <TextBlock x:Name="StatusText"
                        Text="Every trusted Grev Home installer appears here. Package defaults are supplied by Grev Home and each profile can later override its own app presentation."
                        Foreground="{DynamicResource MutedBrush}"

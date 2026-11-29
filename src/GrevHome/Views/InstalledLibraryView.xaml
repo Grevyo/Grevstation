@@ -96,7 +96,7 @@
                 Background="{DynamicResource CardBackgroundBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="12">
+                CornerRadius="{DynamicResource PanelCornerRadius}">
             <TextBlock x:Name="StatusText"
                        Text="Select an app or game to open it. Hold A or right-click an app tile for more actions."
                        Foreground="{DynamicResource MutedBrush}"

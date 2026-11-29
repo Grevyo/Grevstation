@@ -28,6 +28,11 @@
         <SolidColorBrush x:Key="ButtonTextBrush" Color="White" />
         <FontFamily x:Key="ShellFontFamily">Segoe UI</FontFamily>
         <SolidColorBrush x:Key="HeaderBackgroundBrush" Color="#D90B0F17" />
+        <!-- Shared panel shape and header line. ThemeApplier squares panels off and adds the
+             grev.dad hard shadow for the Grid background style; these are the rounded defaults. -->
+        <SolidColorBrush x:Key="HeaderBorderBrush" Color="#3A465F" />
+        <CornerRadius x:Key="PanelCornerRadius">18</CornerRadius>
+        <x:Null x:Key="PanelShadowEffect" />
         <RadialGradientBrush x:Key="ShellBackgroundBrush" Center="0.45,0.25" GradientOrigin="0.45,0.25" RadiusX="0.9" RadiusY="0.9">
             <GradientStop Color="#182137" Offset="0" />
             <GradientStop Color="#090C12" Offset="1" />
@@ -87,7 +92,8 @@
             <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+            <Setter Property="Effect" Value="{DynamicResource PanelShadowEffect}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>

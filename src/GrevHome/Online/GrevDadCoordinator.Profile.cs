@@ -48,15 +48,10 @@ public sealed partial class GrevDadCoordinator
             {
                 await SyncProfileTilesNowAsync(grevId);
                 await TrySyncFavouritesAsync(grevId);
-                var before = (profile.DisplayName, profile.Bio, profile.AvatarImageFile);
-                var document = await IdentitySync.SyncAsync(accounts, grevId) ?? await accounts.GetProfileDocumentAsync(grevId);
+                var (synced, pulled) = await IdentitySync.SyncWithResultAsync(accounts, grevId);
+                var document = synced ?? await accounts.GetProfileDocumentAsync(grevId);
                 _profileDocuments[grevId] = document;
-                var after = (await _profileService.GetProfilesAsync())
-                    .FirstOrDefault(item => string.Equals(item.GrevId, grevId, StringComparison.OrdinalIgnoreCase));
-                if (after is not null && (after.DisplayName, after.Bio, after.AvatarImageFile) != before)
-                {
-                    LocalIdentityChanged?.Invoke(grevId);
-                }
+                if (pulled) LocalIdentityChanged?.Invoke(grevId);
                 return FromDocument(document, "Synced with your grev.dad profile.");
             }
             catch (Exception ex) when (IsExpectedGrevDadBackgroundFailure(ex) ||
@@ -135,15 +130,11 @@ public sealed partial class GrevDadCoordinator
         if (_grevDadAccounts is not { } accounts || ConnectionState(grevId) != GrevDadConnectionState.Linked) return;
         try
         {
-            var before = (await _profileService.GetProfilesAsync()).FirstOrDefault(item => string.Equals(item.GrevId, grevId, StringComparison.OrdinalIgnoreCase));
-            var document = await IdentitySync.SyncAsync(accounts, grevId);
+            // Anything that came down from grev.dad (name, headline, bio, pictures, card options)
+            // refreshes whichever screen is showing this profile.
+            var (document, pulled) = await IdentitySync.SyncWithResultAsync(accounts, grevId);
             if (document is not null) _profileDocuments[grevId] = document;
-            var after = (await _profileService.GetProfilesAsync()).FirstOrDefault(item => string.Equals(item.GrevId, grevId, StringComparison.OrdinalIgnoreCase));
-            if (before is not null && after is not null &&
-                (after.DisplayName, after.Bio, after.AvatarImageFile) != (before.DisplayName, before.Bio, before.AvatarImageFile))
-            {
-                LocalIdentityChanged?.Invoke(grevId);
-            }
+            if (pulled) LocalIdentityChanged?.Invoke(grevId);
             await TrySyncFavouritesAsync(grevId);
         }
         catch (Exception ex) when (IsExpectedGrevDadBackgroundFailure(ex) ||

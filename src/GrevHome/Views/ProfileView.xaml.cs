@@ -61,7 +61,7 @@ public partial class ProfileView : UserControl
         DisplayNameText.Text = profile.DisplayName;
         UsernameText.Text = $"@{profile.Username}";
         StatusMessageText.Text = string.IsNullOrWhiteSpace(profile.StatusMessage)
-            ? "Set a status or tagline from Edit Profile."
+            ? "Add a headline from Edit Profile."
             : profile.StatusMessage;
         BioText.Text = string.IsNullOrWhiteSpace(profile.Bio)
             ? "No About text yet. Edit Profile to add one."

@@ -29,6 +29,9 @@ public static class ThemeApplier
     public const string FontFamilyKey = "ShellFontFamily";
     public const string ShellBackgroundKey = "ShellBackgroundBrush";
     public const string HeaderBackgroundKey = "HeaderBackgroundBrush";
+    public const string HeaderBorderKey = "HeaderBorderBrush";
+    public const string PanelCornerRadiusKey = "PanelCornerRadius";
+    public const string PanelShadowKey = "PanelShadowEffect";
 
     /// <summary>The layout of the theme applied most recently (Classic before any theme).</summary>
     public static ThemeLayout CurrentLayout { get; private set; } = ThemeLayout.Classic;
@@ -67,6 +70,14 @@ public static class ThemeApplier
         resources[HeaderBackgroundKey] = new SolidColorBrush(Color.FromArgb(0xD9, header.R, header.G, header.B));
 
         var layout = theme.EffectiveLayout;
+        // The grev.dad look (Grid background) also squares off shared panels, gives them the site's
+        // hard offset shadow and puts an accent line under the header; other themes keep rounded,
+        // shadowless panels exactly as before.
+        var webLook = layout.BackgroundStyle == HomeBackgroundStyle.Grid;
+        var accent = ParseColor(theme.Accent);
+        resources[PanelCornerRadiusKey] = new System.Windows.CornerRadius(webLook ? 0 : 18);
+        resources[PanelShadowKey] = webLook ? CreatePanelShadow() : null;
+        resources[HeaderBorderKey] = webLook ? new SolidColorBrush(Color.FromArgb(0x70, accent.R, accent.G, accent.B)) : Brush(theme.CardBorder);
         resources[FontFamilyKey] = new FontFamily(layout.FontFamily);
         resources[ShellBackgroundKey] = CreateShellBackground(theme.WindowBackground, layout);
         ShellTileMotion.ConfigureFocus(layout.FocusScale, ParseColor(theme.Accent), layout.FocusEffect != HomeFocusEffect.Outline);
@@ -84,6 +95,15 @@ public static class ThemeApplier
         {
             HomeBackgroundStyle.Solid => new SolidColorBrush(baseColor),
             HomeBackgroundStyle.Gradient => new LinearGradientBrush(glow, baseColor, 90),
+            // Like grev.dad: a wide glow from just above the top centre, fading into the background.
+            HomeBackgroundStyle.Grid => new RadialGradientBrush
+            {
+                Center = new System.Windows.Point(0.5, -0.12),
+                GradientOrigin = new System.Windows.Point(0.5, -0.12),
+                RadiusX = 0.7,
+                RadiusY = 0.85,
+                GradientStops = { new GradientStop(glow, 0), new GradientStop(baseColor, 1) }
+            },
             _ => new RadialGradientBrush
             {
                 Center = new System.Windows.Point(0.45, 0.25),
@@ -92,6 +112,42 @@ public static class ThemeApplier
                 RadiusY = 0.9,
                 GradientStops = { new GradientStop(glow, 0), new GradientStop(baseColor, 1) }
             }
+        };
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>The site's panel shadow: solid black, offset down and right, no blur.</summary>
+    private static System.Windows.Media.Effects.DropShadowEffect CreatePanelShadow()
+    {
+        var shadow = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = Colors.Black,
+            Direction = 315,
+            ShadowDepth = 8,
+            BlurRadius = 0,
+            Opacity = 0.9
+        };
+        shadow.Freeze();
+        return shadow;
+    }
+
+    /// <summary>A 32px tile with a 1px line on its left and top edges: the grev.dad background grid.</summary>
+    public static Brush CreateGridBrush(Color accent, byte alpha = 0x14)
+    {
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(alpha, accent.R, accent.G, accent.B)), 1);
+        var lines = new GeometryGroup();
+        lines.Children.Add(new LineGeometry(new System.Windows.Point(0.5, 0), new System.Windows.Point(0.5, 32)));
+        lines.Children.Add(new LineGeometry(new System.Windows.Point(0, 0.5), new System.Windows.Point(32, 0.5)));
+        var drawing = new DrawingGroup();
+        drawing.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new System.Windows.Rect(0, 0, 32, 32))));
+        drawing.Children.Add(new GeometryDrawing(null, pen, lines));
+        var brush = new DrawingBrush(drawing)
+        {
+            TileMode = TileMode.Tile,
+            Viewport = new System.Windows.Rect(0, 0, 32, 32),
+            ViewportUnits = BrushMappingMode.Absolute,
+            Stretch = Stretch.None
         };
         brush.Freeze();
         return brush;

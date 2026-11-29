@@ -119,7 +119,46 @@ try
     for (var step = 0; step < 4; step++) cycled = sections.Next(cycled);
     Check(cycled.SectionMode == HomeSectionMode.Stacked, "Section modes must cycle back to the start");
 
-    Console.WriteLine("Theme tests passed: machine default, shared machine themes, override fallback, private profile themes, import/export, built-in protection, console-style presets and layouts.");
+    // Grev Default matches grev.dad: the site's palette and the Grid background (glow, grid, dots,
+    // square shadowed panels). Background styles still cycle through every option, including Grid.
+    var web = ThemeCatalog.Default;
+    Check(web.WindowBackground == "#080A0D" && web.CardBackground == "#101318" && web.Accent == "#7D93FF" && web.Muted == "#98A2B0" && web.EffectiveText == "#F3F5F8",
+        "Grev Default must use the grev.dad palette");
+    Check(web.EffectiveLayout.BackgroundStyle == HomeBackgroundStyle.Grid, "Grev Default must use the grev.dad grid background");
+    Check(web.EffectiveLayout.TileSize == ThemeLayout.Classic.TileSize && web.EffectiveLayout.EffectiveCornerRadius == 0,
+        "Grev Default keeps the classic square 285 x 145 tiles");
+    var background = ThemeLayoutOptions.All.Single(option => option.Key == "background");
+    var styles = new HashSet<HomeBackgroundStyle>();
+    var bg = ThemeLayout.Classic;
+    for (var step = 0; step < 8; step++) { bg = background.Next(bg); styles.Add(bg.BackgroundStyle); }
+    Check(styles.SetEquals(Enum.GetValues<HomeBackgroundStyle>()), "The Theme Creator must offer every background style, Grid included");
+
+    // The brushes behind it are frozen (safe to share across the UI) and shaped like the site's.
+    var gridBackground = ThemeApplier.CreateShellBackground(web.WindowBackground, web.EffectiveLayout);
+    Check(gridBackground is System.Windows.Media.RadialGradientBrush { IsFrozen: true } radial && radial.Center.Y < 0,
+        "The Grid background must be a frozen glow from above the top edge");
+    var gridLines = ThemeApplier.CreateGridBrush(System.Windows.Media.Color.FromRgb(125, 147, 255));
+    Check(gridLines is System.Windows.Media.DrawingBrush { IsFrozen: true, TileMode: System.Windows.Media.TileMode.Tile } tile && tile.Viewport.Width == 32,
+        "The grid must tile every 32 px, like grev.dad");
+
+    // The drifting dots: sized to the screen, capped, and they wrap rather than escape.
+    RunSta(() =>
+    {
+        var field = new AmbientDotField { Accent = System.Windows.Media.Color.FromRgb(125, 147, 255) };
+        field.Measure(new System.Windows.Size(1920, 1080));
+        field.Arrange(new System.Windows.Rect(0, 0, 1920, 1080));
+        field.UpdateLayout();
+        Check(field.DotCount == 90, $"A 1080p screen gets the 90-dot cap (got {field.DotCount})");
+        for (var i = 0; i < 600; i++) field.Step(1 / 30d);
+        Check(!field.IsRunning, "Dots stay still until the Ambient background setting turns them on");
+        var small = new AmbientDotField();
+        small.Measure(new System.Windows.Size(800, 400));
+        small.Arrange(new System.Windows.Rect(0, 0, 800, 400));
+        small.UpdateLayout();
+        Check(small.DotCount == 20, $"Smaller windows get proportionally fewer dots (got {small.DotCount})");
+    });
+
+    Console.WriteLine("Theme tests passed: machine default, shared machine themes, override fallback, private profile themes, import/export, built-in protection, console-style presets and layouts, and the grev.dad default look.");
 }
 finally
 {
@@ -127,6 +166,17 @@ finally
 }
 
 static void Check(bool value, string message) { if (!value) throw new Exception(message); }
+
+// WPF elements need a single-threaded apartment thread.
+static void RunSta(Action action)
+{
+    Exception? failure = null;
+    var thread = new Thread(() => { try { action(); } catch (Exception ex) { failure = ex; } });
+    thread.SetApartmentState(ApartmentState.STA);
+    thread.Start();
+    thread.Join();
+    if (failure is not null) throw new Exception(failure.Message, failure);
+}
 
 static async Task Expect<T>(Func<Task> action, string message) where T : Exception
 {

@@ -33,7 +33,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="12">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <TextBlock x:Name="StatusText"
                            Text="Running Apps is read-only in 0.4. Switching and closing processes arrive in the App Switcher / App Killer milestones."
                            Foreground="{DynamicResource MutedBrush}"

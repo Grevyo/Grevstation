@@ -66,7 +66,7 @@ jobs:
           $themeColorFiles = 'src\GrevHome\App.xaml','src\GrevHome\Presentation\ThemeDefinition.cs','src\GrevHome\Presentation\AppArtworkFactory.cs','src\GrevHome\Profiles\ProfilePresentationSettings.cs','src\GrevHome\Views\ThemeCreatorView.xaml.cs'
           $strayThemeColors = Get-ChildItem .\src -Recurse -File -Include *.cs,*.xaml |
             Where-Object { $themeColorFiles -notcontains $_.FullName.Substring((Resolve-Path .).Path.Length + 1) } |
-            Select-String -Pattern '#090C12|#0B0E15|#11151E|#1A2130|#2B3344|#343D51|#3A465F|#7EA6FF|FromRgb\(11, ?14, ?21\)|FromRgb\(9, ?12, ?18\)|FromRgb\(17, ?21, ?30\)|FromRgb\(43, ?51, ?68\)|FromRgb\(52, ?61, ?81\)|FromRgb\(58, ?70, ?95\)|FromRgb\(126, ?166, ?255\)|FromRgb\(151, ?160, ?179\)'
+            Select-String -Pattern '#090C12|#0B0E15|#11151E|#1A2130|#2B3344|#343D51|#3A465F|#7EA6FF|#080A0D|#101318|#3A4250|#151920|#1E2430|#7D93FF|#98A2B0|#161B2E|FromRgb\(11, ?14, ?21\)|FromRgb\(9, ?12, ?18\)|FromRgb\(17, ?21, ?30\)|FromRgb\(43, ?51, ?68\)|FromRgb\(52, ?61, ?81\)|FromRgb\(58, ?70, ?95\)|FromRgb\(126, ?166, ?255\)|FromRgb\(151, ?160, ?179\)'
           if ($strayThemeColors) {
             $strayThemeColors | ForEach-Object { Write-Host "Stray theme color literal: $($_.Path):$($_.LineNumber): $($_.Line.Trim())" }
             throw 'A shell chrome color is hardcoded outside the theme engine, as a hex string or a decimal Color.FromRgb. Use the matching theme brush (DynamicResource in XAML, (Brush)FindResource in code-behind) instead so themes actually reach it.'
@@ -92,6 +92,9 @@ jobs:
 
       - name: Verify Wi-Fi joining and start-with-Windows
         run: dotnet run --project .\tests\MachineSetup\MachineSetup.csproj --configuration Release
+
+      - name: Verify installer controller support
+        run: dotnet run --project .\tests\InstallerController\InstallerController.csproj --configuration Release
 
       # The installer is also built and smoke-tested on pull requests, so a broken installer is
       # caught before it reaches main; only main and tags upload or publish it.

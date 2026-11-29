@@ -11,7 +11,7 @@
             <Button x:Name="FavouriteButton" Content="☆ Add to favourite games" MinWidth="280" Margin="0,0,0,22" HorizontalAlignment="Left" Click="Favourite_Click"
                     ToolTip="Favourite games show in the Favourite games widget on your Grev Home and grev.dad profile." />
 
-            <Border Padding="24" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="16">
+            <Border Padding="24" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelCornerRadius}">
                 <StackPanel>
                     <TextBlock Text="GAME PRESENTATION" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
                     <TextBlock Text="Game name" Margin="0,18,0,6" Foreground="{DynamicResource MutedBrush}" />

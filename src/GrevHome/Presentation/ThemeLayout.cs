@@ -55,7 +55,13 @@ public enum HomeBackgroundStyle
     /// <summary>A soft radial glow from the top left (Grev Home's original background).</summary>
     Glow,
     /// <summary>A vertical gradient from the glow colour down to the window background.</summary>
-    Gradient
+    Gradient,
+    /// <summary>
+    /// The grev.dad look: a glow from the top, a faint drifting accent grid and drifting dots, square
+    /// panels with a hard offset shadow and an accent line under the header. The motion follows the
+    /// "Ambient background" setting; the grid itself always shows.
+    /// </summary>
+    Grid
 }
 
 /// <summary>

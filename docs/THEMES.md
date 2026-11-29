@@ -62,7 +62,7 @@ existed, uses `ThemeLayout.Classic`, which is the original Home exactly (stacked
 | Focus | Lift & glow · Grow · Outline only (also used by every other tile in the shell) |
 | Toggles | Tile labels, section headings, welcome, focused-title line, System dock, clock |
 | Font | Segoe UI, Segoe UI Light/Semibold, Bahnschrift, Trebuchet MS, Verdana, Georgia |
-| Background | Solid · Glow · Gradient, with its own glow colour |
+| Background | Solid · Glow · Gradient · Grid, with its own glow colour. **Grid** is the grev.dad look: a glow from the top, a faint accent grid that drifts slowly, drifting dots (`AmbientDotField`), a vignette, square shared panels with a hard offset shadow and an accent line under the header. The drift and dots follow Settings › Theme & Motion › Ambient background and pause while Grev Home is behind a game; the grid itself always shows. |
 
 Turning tile labels off shows tiles as icons and always shows the focused tile's name as a large
 title, so nothing becomes anonymous. The System dock moves the System tiles into a bottom bar as
@@ -94,9 +94,10 @@ button hover, button text, card background, card border and the three role badge
 
 ## Built-in themes
 
-`ThemeCatalog.BuiltIn` ships the four colour themes below plus the seven console-style themes above: **Grev Default** (the shell's original hardcoded palette,
-exactly reproduced so installing this feature changes nothing for a machine that never opens the
-Theme Creator), **Twilight Violet**, **Ember** and **Forest**. Built-in themes can never be edited
+`ThemeCatalog.BuiltIn` ships the four colour themes below plus the seven console-style themes above: **Grev Default** (matches grev.dad: the
+site's palette - background `#080A0D`, panels `#101318`, accent `#7D93FF`, text `#F3F5F8` - with the
+Grid background and the classic 285 × 145 square tiles; themes saved before layouts existed still use
+the Classic layout), **Twilight Violet**, **Ember** and **Forest**. Built-in themes can never be edited
 or deleted; `ThemeService.SaveCustomThemeAsync`/`DeleteCustomThemeAsync` refuse a built-in id
 outright. Grev Default is the fallback whenever the active theme id is missing, corrupt, or was
 deleted.

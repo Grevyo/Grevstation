@@ -25,7 +25,8 @@ public partial class MainWindow : Window
     private bool _installed;
     private string _gamesPath = @"C:\GrevCo\GrevHome\Games";
     private string _biosPath = @"C:\GrevCo\GrevHome\bios";
-    private ushort _previousButtons;
+    private readonly PadInput _pad = new();
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
     private RetryMode _retry;
     private Action<string>? _folderPicked;
     private string? _folderPickerPath;
@@ -34,7 +35,6 @@ public partial class MainWindow : Window
 
     private const string DefaultInstallDirectory = @"C:\GrevCo\GrevHome";
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{EA4D6CAE-5909-4557-9BC2-0C9B89151999}_is1";
-    private DateTime _lastControllerAction = DateTime.MinValue;
 
     public MainWindow()
     {
@@ -318,12 +318,7 @@ public partial class MainWindow : Window
         }
 
         FolderListScroll.ScrollToTop();
-        Dispatcher.InvokeAsync(() =>
-        {
-            if (FolderList.Children.Count > 0) ((UIElement)FolderList.Children[0]).Focus();
-            else if (FolderUseButton.IsEnabled) FolderUseButton.Focus();
-            else FolderCancelButton.Focus();
-        }, DispatcherPriority.Input);
+        Dispatcher.InvokeAsync(ShowFolderFocus, DispatcherPriority.Input);
     }
 
     private void FolderUp_Click(object sender, RoutedEventArgs e)
@@ -533,43 +528,80 @@ public partial class MainWindow : Window
     {
         // Any connected pad drives the installer: Windows does not always put a single controller
         // in slot 0 (after a reconnect, or with another pad already paired).
-        ushort logicalButtons = 0;
+        ushort buttons = 0;
         try
         {
             for (uint slot = 0; slot < 4; slot++)
             {
                 if (XInputGetState(slot, out var state) != 0) continue;
-                logicalButtons |= state.Gamepad.Buttons;
-                if (state.Gamepad.ThumbLY > 16000) logicalButtons |= DPadUp;
-                else if (state.Gamepad.ThumbLY < -16000) logicalButtons |= DPadDown;
-                if (state.Gamepad.ThumbLX < -16000) logicalButtons |= DPadLeft;
-                else if (state.Gamepad.ThumbLX > 16000) logicalButtons |= DPadRight;
+                buttons |= PadInput.Combine(state.Gamepad.Buttons, state.Gamepad.ThumbLX, state.Gamepad.ThumbLY);
             }
         }
         catch (DllNotFoundException) { _controllerTimer.Stop(); return; }
-        var pressed = (ushort)(logicalButtons & ~_previousButtons);
-        _previousButtons = logicalButtons;
-        if (pressed == 0 || DateTime.UtcNow - _lastControllerAction < TimeSpan.FromMilliseconds(115)) return;
-        _lastControllerAction = DateTime.UtcNow;
+        catch (EntryPointNotFoundException) { _controllerTimer.Stop(); return; }
 
-        if ((pressed & (DPadUp | DPadLeft)) != 0) MoveFocus(FocusNavigationDirection.Previous);
-        else if ((pressed & (DPadDown | DPadRight)) != 0) MoveFocus(FocusNavigationDirection.Next);
-        else if ((pressed & ButtonA) != 0) ActivateFocusedControl();
-        else if ((pressed & ButtonB) != 0 && !_installing && (_page > 0 || FolderPicker.Visibility == Visibility.Visible)) Back_Click(this, new RoutedEventArgs());
+        foreach (var action in _pad.Update(buttons, _clock.Elapsed)) HandlePad(action);
     }
 
-    private static void MoveFocus(FocusNavigationDirection direction)
+    private void HandlePad(PadAction action)
     {
-        if (Keyboard.FocusedElement is UIElement focused) focused.MoveFocus(new TraversalRequest(direction));
+        // Setup is often opened from a browser download and starts behind it. XInput still reaches
+        // us, but Windows only gives keyboard focus to the active window, so bring ourselves forward
+        // and work from logical focus, which this window keeps whether or not it is active.
+        if (!IsActive) Activate();
+        var focused = FocusManager.GetFocusedElement(this) as UIElement;
+        if (focused is null || !focused.IsVisible || !focused.IsEnabled)
+        {
+            if (FolderPicker.Visibility == Visibility.Visible) ShowFolderFocus(); else FocusPageStart();
+            if (action is not (PadAction.Accept or PadAction.Back or PadAction.Start)) return;
+            focused = FocusManager.GetFocusedElement(this) as UIElement;
+        }
+        else if (!focused.IsKeyboardFocused) Keyboard.Focus(focused);
+
+        switch (action)
+        {
+            case PadAction.Up: Move(focused, FocusNavigationDirection.Up, FocusNavigationDirection.Previous); break;
+            case PadAction.Down: Move(focused, FocusNavigationDirection.Down, FocusNavigationDirection.Next); break;
+            case PadAction.Left: Move(focused, FocusNavigationDirection.Left, FocusNavigationDirection.Previous); break;
+            case PadAction.Right: Move(focused, FocusNavigationDirection.Right, FocusNavigationDirection.Next); break;
+            case PadAction.Accept: Press(focused); break;
+            case PadAction.Back:
+                if (!_installing && (_page > 0 || FolderPicker.Visibility == Visibility.Visible)) Back_Click(this, new RoutedEventArgs());
+                break;
+            case PadAction.Start:
+                // Start is the controller shortcut for the main action: Continue / Install / Launch,
+                // or "Use this folder" inside the folder browser.
+                if (FolderPicker.Visibility == Visibility.Visible) { if (FolderUseButton.IsEnabled) FolderUse_Click(this, new RoutedEventArgs()); }
+                else if (!_installing && NavigationBar.Visibility == Visibility.Visible && NextButton.IsEnabled) Next_Click(this, new RoutedEventArgs());
+                break;
+        }
     }
 
-    private static void ActivateFocusedControl()
+    private void ShowFolderFocus()
     {
-        if (Keyboard.FocusedElement is ToggleButton toggle) toggle.IsChecked = toggle is RadioButton ? true : toggle.IsChecked != true;
-        else if (Keyboard.FocusedElement is Button button) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (FolderList.Children.Count > 0) ((UIElement)FolderList.Children[0]).Focus();
+        else if (FolderUseButton.IsEnabled) FolderUseButton.Focus();
+        else FolderCancelButton.Focus();
     }
 
-    private const ushort DPadUp = 0x0001, DPadDown = 0x0002, DPadLeft = 0x0004, DPadRight = 0x0008, ButtonA = 0x1000, ButtonB = 0x2000;
+    /// <summary>
+    /// Moves to the nearest control in the pressed direction, like a console menu. Where nothing lies
+    /// that way (the end of a row, or a jump from the page to the Continue button) it falls back to
+    /// the next or previous control in order, so focus can never get stuck.
+    /// </summary>
+    private void Move(UIElement? from, FocusNavigationDirection direction, FocusNavigationDirection fallback)
+    {
+        if (from is null) return;
+        if (from.MoveFocus(new TraversalRequest(direction)) && !ReferenceEquals(FocusManager.GetFocusedElement(this), from)) return;
+        from.MoveFocus(new TraversalRequest(fallback));
+    }
+
+    private static void Press(UIElement? element)
+    {
+        if (element is ToggleButton toggle) toggle.IsChecked = toggle is RadioButton ? true : toggle.IsChecked != true;
+        else if (element is Button button && button.IsEnabled) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
+
     [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
     private static extern uint XInputGetState(uint userIndex, out XInputState state);
     [StructLayout(LayoutKind.Sequential)] private struct XInputState { public uint PacketNumber; public XInputGamepad Gamepad; }

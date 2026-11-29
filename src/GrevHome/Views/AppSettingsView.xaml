@@ -57,7 +57,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="16">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <StackPanel>
                     <Button x:Name="GeneralSectionToggleButton"
                             Style="{StaticResource SettingsSectionHeaderStyle}"
@@ -81,7 +81,7 @@
                                 Background="{DynamicResource WindowBackgroundBrush}"
                                 BorderBrush="{DynamicResource CardBorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="10">
+                                CornerRadius="{DynamicResource PanelCornerRadius}">
                             <StackPanel>
                                 <TextBlock x:Name="OnboardingTitleText"
                                            FontSize="17"
@@ -110,7 +110,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="16">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <StackPanel>
                     <Button x:Name="PresentationSectionToggleButton"
                             Style="{StaticResource SettingsSectionHeaderStyle}"
@@ -158,7 +158,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="16">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <StackPanel>
                     <Button x:Name="CloudSavesSectionToggleButton"
                             Style="{StaticResource SettingsSectionHeaderStyle}"
@@ -227,7 +227,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="16">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <StackPanel>
                     <Button x:Name="ControllerSectionToggleButton"
                             Style="{StaticResource SettingsSectionHeaderStyle}"
@@ -318,7 +318,7 @@
                     Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="12">
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
                 <TextBlock x:Name="StatusText"
                            Foreground="{DynamicResource MutedBrush}"
                            TextWrapping="Wrap" />
