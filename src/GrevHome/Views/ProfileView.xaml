@@ -252,77 +252,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource ProfileSectionCard}" Margin="0,18,0,0" Padding="22">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="PROFILE SHOWCASE" Style="{StaticResource ProfileEyebrow}" Foreground="{DynamicResource AccentBrush}" />
-                            <TextBlock x:Name="ShowcaseTitleText" Text="Top Played" Margin="0,4,0,0" FontSize="22" FontWeight="SemiBold" />
-                            <TextBlock x:Name="ShowcaseSubtitleText" Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                        </StackPanel>
-                        <TextBlock x:Name="ShowcaseModeText"
-                                   Grid.Column="1"
-                                   VerticalAlignment="Top"
-                                   Margin="20,2,0,0"
-                                   FontSize="10"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource MutedBrush}" />
-                    </Grid>
-                    <TextBlock x:Name="ShowcaseEmptyText"
-                               Text="Build some Grev Home activity to fill this showcase."
-                               Margin="0,16,0,0"
-                               Foreground="{DynamicResource MutedBrush}" />
-                    <UniformGrid x:Name="ShowcasePanel" Columns="3" Margin="-6,14,-6,-6" />
-                </StackPanel>
-            </Border>
-
             <Grid Margin="0,18,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.12*" />
-                    <ColumnDefinition Width="0.88*" />
-                </Grid.ColumnDefinitions>
-
-                <Border Style="{StaticResource ProfileSectionCard}" Margin="0,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="RECENTLY PLAYED" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Your latest Grev Home activity" Margin="0,3,0,8" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                        <TextBlock x:Name="NoRecentActivityText" Text="No Grev Home activity yet." Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" />
-                        <StackPanel x:Name="RecentActivityPanel" />
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Column="1" Style="{StaticResource ProfileSectionCard}" Margin="8,0,0,0">
-                    <StackPanel>
-                        <TextBlock Text="TOP PLAYED" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Your most-played managed apps" Margin="0,3,0,8" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                        <TextBlock x:Name="NoTopAppsText" Text="No completed Grev Home playtime yet." Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" />
-                        <StackPanel x:Name="TopAppsPanel" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <Border Style="{StaticResource ProfileSectionCard}" Margin="0,16,0,0">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="MILESTONES" FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock Text="A showcase earned from real Grev Home activity" Margin="0,3,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                        </StackPanel>
-                        <TextBlock x:Name="MilestoneSummaryText" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                    </Grid>
-                    <WrapPanel x:Name="MilestonesPanel" Margin="-4,12,-4,-4" />
-                </StackPanel>
-            </Border>
-
-            <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.05*" />
                     <ColumnDefinition Width="0.95*" />

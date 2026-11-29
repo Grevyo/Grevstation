@@ -154,7 +154,7 @@ public sealed class GrevDadIdentitySyncService
             if (fields.Contains("card") && document.PublicCard is { } remoteCard)
             {
                 presentation = await _presentation.SaveAsync(
-                    grevId, presentation.BannerKey, presentation.ShowcaseMode, null,
+                    grevId, presentation.BannerKey, null,
                     ParseEnum(remoteCard.Frame, presentation.CardFrame), ParseEnum(remoteCard.AvatarShape, presentation.AvatarShape),
                     remoteCard.ShowUsername, remoteCard.ShowLevel, remoteCard.ShowXp, remoteCard.ShowPlaytime,
                     remoteCard.ShowSessions, remoteCard.ShowStatus, cancellationToken);
@@ -167,7 +167,7 @@ public sealed class GrevDadIdentitySyncService
                     ? ProfileBannerCatalog.CustomKey
                     : card.CoverMedia is null && IsCustomBanner(presentation) ? ProfileBannerCatalog.DefaultKey : presentation.BannerKey;
                 presentation = await _presentation.SaveAsync(
-                    grevId, bannerKey, presentation.ShowcaseMode, bannerPath, presentation.CardFrame, presentation.AvatarShape,
+                    grevId, bannerKey, bannerPath, presentation.CardFrame, presentation.AvatarShape,
                     presentation.ShowUsername, presentation.ShowLevel, presentation.ShowXp, presentation.ShowPlaytime,
                     presentation.ShowSessions, presentation.ShowStatus, cancellationToken);
             }

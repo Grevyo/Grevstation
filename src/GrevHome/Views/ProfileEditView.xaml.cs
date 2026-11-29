@@ -17,7 +17,6 @@ public sealed record ProfileEditRequest(
     AccountRole Role,
     string? CustomAvatarSourcePath,
     string BannerKey,
-    ProfileShowcaseMode ShowcaseMode,
     string? CustomBannerSourcePath,
     ProfileCardFrame CardFrame,
     ProfileAvatarShape AvatarShape,
@@ -43,7 +42,6 @@ public partial class ProfileEditView : UserControl
     private ProfilePresentationSettings _presentation = ProfilePresentationSettings.Default;
     private string _selectedAvatarKey = ProfileAvatarCatalog.DefaultKey;
     private string _selectedBannerKey = ProfileBannerCatalog.DefaultKey;
-    private ProfileShowcaseMode _selectedShowcaseMode = ProfileShowcaseMode.TopPlayed;
     private ProfileCardFrame _selectedCardFrame = ProfileCardFrame.Role;
     private ProfileAvatarShape _selectedAvatarShape = ProfileAvatarShape.Circle;
     private AccountRole _selectedRole = AccountRole.Standard;
@@ -106,7 +104,6 @@ public partial class ProfileEditView : UserControl
         _canChangeRole = canChangeRole;
         _selectedAvatarKey = ProfileAvatarCatalog.Normalize(profile.AvatarKey);
         _selectedBannerKey = ProfileBannerCatalog.Normalize(_presentation.BannerKey);
-        _selectedShowcaseMode = _presentation.ShowcaseMode;
         _selectedCardFrame = _presentation.CardFrame;
         _selectedAvatarShape = _presentation.AvatarShape;
         ApplyCardVisibility(_presentation.ShowUsername, _presentation.ShowLevel, _presentation.ShowXp,
@@ -140,10 +137,9 @@ public partial class ProfileEditView : UserControl
 
         StatusText.Text = pictureOnly
             ? "This is Grev Home's built-in living-room Guest. Its identity and permissions are fixed; only its picture can be changed."
-            : "Display Name, status, About, picture, banner and showcase are local profile settings. Saving never renames the Username, GrevID or profile folder.";
+            : "Display Name, headline, About, picture, banner and card are profile settings. Saving never renames the Username, GrevID or profile folder.";
         UpdateAvatarPresentation();
         UpdateBannerPresentation();
-        UpdateShowcasePresentation();
         UpdateCardOptionsPresentation();
         UpdateRolePresentation();
     }
@@ -159,7 +155,6 @@ public partial class ProfileEditView : UserControl
             _selectedRole,
             _customAvatarSourcePath,
             _selectedBannerKey,
-            _selectedShowcaseMode,
             _customBannerSourcePath,
             _selectedCardFrame,
             _selectedAvatarShape,
@@ -180,14 +175,12 @@ public partial class ProfileEditView : UserControl
         _selectedRole = draft.Role;
         _customAvatarSourcePath = draft.CustomAvatarSourcePath;
         _selectedBannerKey = ProfileBannerCatalog.Normalize(draft.BannerKey);
-        _selectedShowcaseMode = draft.ShowcaseMode;
         _customBannerSourcePath = draft.CustomBannerSourcePath;
         _selectedCardFrame = draft.CardFrame;
         _selectedAvatarShape = draft.AvatarShape;
         ApplyCardVisibility(draft.ShowUsername, draft.ShowLevel, draft.ShowXp, draft.ShowPlaytime, draft.ShowSessions, draft.ShowStatus);
         UpdateAvatarPresentation();
         UpdateBannerPresentation();
-        UpdateShowcasePresentation();
         UpdateRolePresentation();
     }
 
@@ -287,16 +280,6 @@ public partial class ProfileEditView : UserControl
             _selectedBannerKey = ProfileBannerCatalog.Normalize(bannerKey);
             _customBannerSourcePath = null;
             UpdateBannerPresentation();
-        }
-    }
-
-    private void Showcase_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string modeName } &&
-            Enum.TryParse<ProfileShowcaseMode>(modeName, true, out var mode))
-        {
-            _selectedShowcaseMode = mode;
-            UpdateShowcasePresentation();
         }
     }
 
@@ -401,13 +384,6 @@ public partial class ProfileEditView : UserControl
                 ? $"✓ {preset.Name}"
                 : preset.Name;
         }
-    }
-
-    private void UpdateShowcasePresentation()
-    {
-        TopPlayedShowcaseButton.Content = _selectedShowcaseMode == ProfileShowcaseMode.TopPlayed ? "✓ Top Played" : "Top Played";
-        RecentShowcaseButton.Content = _selectedShowcaseMode == ProfileShowcaseMode.RecentActivity ? "✓ Recent Activity" : "Recent Activity";
-        MilestonesShowcaseButton.Content = _selectedShowcaseMode == ProfileShowcaseMode.Milestones ? "✓ Milestones" : "Milestones";
     }
 
     private static BitmapImage? TryLoadPendingImage(string? path)

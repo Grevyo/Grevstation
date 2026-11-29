@@ -9,13 +9,6 @@ using GrevHome.Storage;
 
 namespace GrevHome.Profiles;
 
-public enum ProfileShowcaseMode
-{
-    TopPlayed,
-    RecentActivity,
-    Milestones
-}
-
 public enum ProfileCardFrame { Role, Clean, Glow, Double }
 public enum ProfileAvatarShape { Circle, Rounded, Square }
 
@@ -23,7 +16,6 @@ public sealed record ProfilePresentationSettings(
     int SchemaVersion = 1,
     string BannerKey = ProfileBannerCatalog.DefaultKey,
     string? BannerImageFile = null,
-    ProfileShowcaseMode ShowcaseMode = ProfileShowcaseMode.TopPlayed,
     ProfileCardFrame CardFrame = ProfileCardFrame.Role,
     ProfileAvatarShape AvatarShape = ProfileAvatarShape.Circle,
     bool ShowUsername = true,
@@ -273,10 +265,9 @@ public sealed class ProfilePresentationSettingsService
                 throw new InvalidDataException(
                     $"Profile presentation schema {settings.SchemaVersion} is newer than this Grev Home build supports ({CurrentSchemaVersion}).");
             }
-            if (settings.SchemaVersion < 1 || !Enum.IsDefined(settings.ShowcaseMode) ||
-                !Enum.IsDefined(settings.CardFrame) || !Enum.IsDefined(settings.AvatarShape))
+            if (settings.SchemaVersion < 1 || !Enum.IsDefined(settings.CardFrame) || !Enum.IsDefined(settings.AvatarShape))
             {
-                return RecoverDefaults(path, "Profile presentation settings used an unsupported schema or showcase mode.");
+                return RecoverDefaults(path, "Profile presentation settings used an unsupported schema or card option.");
             }
 
             return settings with { SchemaVersion = CurrentSchemaVersion, BannerKey = ProfileBannerCatalog.Normalize(settings.BannerKey) };
@@ -290,7 +281,6 @@ public sealed class ProfilePresentationSettingsService
     public async Task<ProfilePresentationSettings> SaveAsync(
         string grevId,
         string bannerKey,
-        ProfileShowcaseMode showcaseMode,
         string? customBannerSourcePath = null,
         ProfileCardFrame cardFrame = ProfileCardFrame.Role,
         ProfileAvatarShape avatarShape = ProfileAvatarShape.Circle,
@@ -302,11 +292,6 @@ public sealed class ProfilePresentationSettingsService
         bool showStatus = true,
         CancellationToken cancellationToken = default)
     {
-        if (!Enum.IsDefined(showcaseMode))
-        {
-            throw new InvalidOperationException("Choose a valid profile showcase mode.");
-        }
-
         var existing = await GetAsync(grevId, cancellationToken);
         var normalizedBanner = ProfileBannerCatalog.Normalize(bannerKey);
         var previousBannerFile = existing.BannerImageFile;
@@ -333,7 +318,6 @@ public sealed class ProfilePresentationSettingsService
             CurrentSchemaVersion,
             normalizedBanner,
             bannerImageFile,
-            showcaseMode,
             cardFrame,
             avatarShape,
             showUsername,

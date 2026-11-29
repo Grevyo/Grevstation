@@ -11,19 +11,9 @@ public sealed record GrevDadProfileCard(
     string? Headline = null,
     string? Bio = null,
     string? AvatarMedia = null,
-    string? CoverMedia = null,
-    string BackgroundPrimary = "#11161d",
-    string BackgroundSecondary = "#3157c9",
-    int BackgroundAngle = 135,
-    string TextColour = "#f4f7fb",
-    string BorderColour = "#526074");
+    string? CoverMedia = null);
 
-public sealed record GrevDadProfilePreferences(
-    string Density = "comfortable",
-    int TileGap = 12,
-    int OuterMargin = 0,
-    int CardX = 0,
-    int CardY = 0);
+public sealed record GrevDadProfilePreferences(int CardX = 0, int CardY = 0);
 
 public sealed record GrevDadProfilePresenceWire(
     string Availability = "offline",

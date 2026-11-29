@@ -183,15 +183,7 @@
                         <Border x:Name="ProfileAppearanceRoleSection" Style="{StaticResource EditSectionCard}" Margin="0,14,0,0">
                             <StackPanel>
                                 <TextBlock Text="PROFILE APPEARANCE &amp; ROLE" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Text="Choose what this profile showcases. Role styling remains separate from level and banner styling." Margin="0,4,0,16" Style="{StaticResource EditHint}" />
-
-                                <TextBlock Text="PROFILE SHOWCASE" Style="{StaticResource EditEyebrow}" />
-                                <TextBlock Text="Choose which part of your activity gets the large featured area on View Profile." Margin="0,5,0,8" Style="{StaticResource EditHint}" />
-                                <WrapPanel Margin="-3,0,-3,16">
-                                    <Button x:Name="TopPlayedShowcaseButton" Content="Top Played" Tag="TopPlayed" Width="170" Height="48" Margin="3" Click="Showcase_Click" />
-                                    <Button x:Name="RecentShowcaseButton" Content="Recent Activity" Tag="RecentActivity" Width="180" Height="48" Margin="3" Click="Showcase_Click" />
-                                    <Button x:Name="MilestonesShowcaseButton" Content="Milestones" Tag="Milestones" Width="170" Height="48" Margin="3" Click="Showcase_Click" />
-                                </WrapPanel>
+                                <TextBlock Text="Your banner and public card. Role styling remains separate from level and banner styling." Margin="0,4,0,16" Style="{StaticResource EditHint}" />
 
                                 <TextBlock Text="PUBLIC CARD FRAME" Style="{StaticResource EditEyebrow}" />
                                 <TextBlock Text="This same card style is used on Who's Playing and is shared with Grev Home friends when linked." Margin="0,5,0,8" Style="{StaticResource EditHint}" />

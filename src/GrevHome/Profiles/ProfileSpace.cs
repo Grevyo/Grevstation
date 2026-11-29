@@ -15,12 +15,7 @@ public sealed record ProfileMiniCard(
     string? ActivityText = null,
     int? Level = null,
     bool IsVerified = false,
-    bool IsBestFriend = false,
-    string BackgroundPrimary = "#11161d",
-    string BackgroundSecondary = "#3157c9",
-    int BackgroundAngle = 135,
-    string TextColour = "#f4f7fb",
-    string BorderColour = "#526074");
+    bool IsBestFriend = false);
 
 /// <summary>
 /// Everything ProfileTileBoard needs to draw a profile's tile grid: the tiles, each widget's data,

@@ -113,12 +113,7 @@ public sealed partial class GrevDadCoordinator
             ActivityText: presence?.ActivityType == "playing" && !string.IsNullOrWhiteSpace(presence.ActivityText) ? presence.ActivityText : null,
             Level: document.PublicCard?.ShowLevel == false && !document.IsSelf ? null : document.Level,
             IsVerified: document.IsVerified == true,
-            IsBestFriend: document.IsBestFriend,
-            BackgroundPrimary: document.Card.BackgroundPrimary,
-            BackgroundSecondary: document.Card.BackgroundSecondary,
-            BackgroundAngle: document.Card.BackgroundAngle,
-            TextColour: document.Card.TextColour,
-            BorderColour: document.Card.BorderColour);
+            IsBestFriend: document.IsBestFriend);
         return new ProfileSpace(tiles, widgets, document.TileMedia, null, card,
             document.Preferences?.CardX ?? 0, document.Preferences?.CardY ?? 0, source);
     }

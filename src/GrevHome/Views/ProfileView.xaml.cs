@@ -10,7 +10,6 @@ public partial class ProfileView : UserControl
 {
     private ProfilePresentationSettings _presentation = ProfilePresentationSettings.Default;
     private Effect? _roleHeaderEffect;
-    private ProfileStatsSnapshot? _lastStats;
     private SolidColorBrush _levelBandBrush = new(Color.FromRgb(125, 137, 156));
     private string? _currentGrevId;
 
@@ -29,7 +28,6 @@ public partial class ProfileView : UserControl
         SetCloudAccountData(null,false);
         SetProfileSpace(null, "Loading tiles…");
         EditTilesButton.IsEnabled = profile is not null && canEdit && !profile.IsBuiltInGuest;
-        _lastStats = null;
         ApplyPresentation(ProfilePresentationSettings.Default);
 
         if (profile is null)
@@ -77,15 +75,7 @@ public partial class ProfileView : UserControl
         ShowStatsLoading("Reading Grev Home activity…");
     }
 
-    public void SetPresentation(ProfilePresentationSettings settings)
-    {
-        _presentation = settings;
-        ApplyPresentation(settings);
-        if (_lastStats is not null)
-        {
-            RenderShowcase(_lastStats);
-        }
-    }
+    public void SetPresentation(ProfilePresentationSettings settings) => ApplyPresentation(settings);
 
     private void ApplyPresentation(ProfilePresentationSettings settings)
     {
@@ -111,13 +101,6 @@ public partial class ProfileView : UserControl
         BannerLabelText.Text = string.Equals(normalizedBanner, ProfileBannerCatalog.CustomKey, StringComparison.OrdinalIgnoreCase)
             ? "CUSTOM PROFILE BANNER"
             : $"{ProfileBannerCatalog.Presets.First(preset => preset.Key == normalizedBanner).Name.ToUpperInvariant()} PROFILE BANNER";
-
-        ShowcaseModeText.Text = settings.ShowcaseMode switch
-        {
-            ProfileShowcaseMode.RecentActivity => "RECENT ACTIVITY",
-            ProfileShowcaseMode.Milestones => "MILESTONES",
-            _ => "TOP PLAYED"
-        };
     }
 
     private void ApplyRolePresentation(AccountRole role)
@@ -168,7 +151,6 @@ public partial class ProfileView : UserControl
 
     public void SetStats(ProfileStatsSnapshot stats)
     {
-        _lastStats = stats;
         _levelBandBrush = GetLevelBandBrush(stats.Progression.Level);
         LevelText.Text = $"LEVEL {stats.Progression.Level}";
         LevelNumberText.Text = stats.Progression.Level.ToString();
@@ -191,135 +173,11 @@ public partial class ProfileView : UserControl
             ? $"{stats.ActiveSessions} managed app{(stats.ActiveSessions == 1 ? string.Empty : "s")} currently contributing live tracked time."
             : "Completed Grev Home sessions are included in the profile totals.";
 
-        TopAppsPanel.Children.Clear();
-        NoTopAppsText.Visibility = stats.TopApps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var app in stats.TopApps)
-        {
-            TopAppsPanel.Children.Add(CreateAppRow(
-                app.IsRunning ? $"{app.AppName}  •  RUNNING" : app.AppName,
-                FormatDuration(app.TotalSeconds)));
-        }
-
-        RecentActivityPanel.Children.Clear();
-        NoRecentActivityText.Visibility = stats.RecentActivity.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var activity in stats.RecentActivity)
-        {
-            var detail = activity.IsRunning
-                ? $"RUNNING NOW  •  {FormatDuration(activity.TotalSeconds)}"
-                : $"{FormatRelativeTime(activity.LastActivityAtUtc)}  •  {FormatDuration(activity.TotalSeconds)} total  •  {activity.SessionCount:N0} sessions";
-            RecentActivityPanel.Children.Add(CreateActivityRow(activity.AppName, detail));
-        }
-
-        MilestonesPanel.Children.Clear();
-        var earnedCount = stats.Milestones.Count(milestone => milestone.IsEarned);
-        MilestoneSummaryText.Text = $"{earnedCount} of {stats.Milestones.Count} milestones and shared account achievements unlocked.";
-        foreach (var milestone in stats.Milestones)
-        {
-            MilestonesPanel.Children.Add(CreateMilestoneCard(milestone));
-        }
-
         SourcesPanel.Children.Clear();
         foreach (var source in stats.Sources)
         {
             SourcesPanel.Children.Add(CreateSourceCard(source));
         }
-
-        RenderShowcase(stats);
-    }
-
-    private void RenderShowcase(ProfileStatsSnapshot stats)
-    {
-        ShowcasePanel.Children.Clear();
-        ShowcaseEmptyText.Visibility = Visibility.Collapsed;
-
-        switch (_presentation.ShowcaseMode)
-        {
-            case ProfileShowcaseMode.RecentActivity:
-                ShowcaseTitleText.Text = "Recent Activity";
-                ShowcaseSubtitleText.Text = "The latest things this profile has been doing in Grev Home.";
-                foreach (var activity in stats.RecentActivity.Take(3))
-                {
-                    ShowcasePanel.Children.Add(CreateShowcaseCard(
-                        activity.IsRunning ? "LIVE" : FormatRelativeTime(activity.LastActivityAtUtc).ToUpperInvariant(),
-                        activity.AppName,
-                        activity.IsRunning
-                            ? $"Running now  •  {FormatDuration(activity.TotalSeconds)} tracked"
-                            : $"{FormatDuration(activity.TotalSeconds)} total  •  {activity.SessionCount:N0} sessions"));
-                }
-                break;
-
-            case ProfileShowcaseMode.Milestones:
-                ShowcaseTitleText.Text = "Milestone Cabinet";
-                ShowcaseSubtitleText.Text = "Achievements earned from actual Grev Home activity.";
-                var milestones = stats.Milestones
-                    .OrderByDescending(milestone => milestone.IsEarned)
-                    .ThenByDescending(milestone => milestone.ProgressValue / (double)Math.Max(1, milestone.TargetValue))
-                    .Take(3)
-                    .ToArray();
-                foreach (var milestone in milestones)
-                {
-                    ShowcasePanel.Children.Add(CreateShowcaseCard(
-                        milestone.IsEarned ? "EARNED" : "IN PROGRESS",
-                        milestone.Title,
-                        milestone.IsEarned ? milestone.Description : milestone.ProgressLabel));
-                }
-                break;
-
-            default:
-                ShowcaseTitleText.Text = "Top Played";
-                ShowcaseSubtitleText.Text = "The apps that define this Grev Home profile most.";
-                var rank = 1;
-                foreach (var app in stats.TopApps.Take(3))
-                {
-                    ShowcasePanel.Children.Add(CreateShowcaseCard(
-                        $"#{rank++:00}",
-                        app.AppName,
-                        $"{FormatDuration(app.TotalSeconds)}  •  {app.SessionCount:N0} sessions{(app.IsRunning ? "  •  RUNNING" : string.Empty)}"));
-                }
-                break;
-        }
-
-        ShowcaseEmptyText.Visibility = ShowcasePanel.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private UIElement CreateShowcaseCard(string eyebrow, string title, string detail)
-    {
-        var card = new Border
-        {
-            MinHeight = 126,
-            Padding = new Thickness(16),
-            Margin = new Thickness(6),
-            Background = (Brush)FindResource("WindowBackgroundBrush"),
-            BorderBrush = _levelBandBrush,
-            BorderThickness = new Thickness(1, 4, 1, 1),
-            CornerRadius = new CornerRadius(0)
-        };
-        var stack = new StackPanel();
-        stack.Children.Add(new TextBlock
-        {
-            Text = eyebrow,
-            FontSize = 10,
-            FontWeight = FontWeights.Bold,
-            Foreground = _levelBandBrush
-        });
-        stack.Children.Add(new TextBlock
-        {
-            Text = title,
-            Margin = new Thickness(0, 8, 0, 0),
-            FontSize = 19,
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        });
-        stack.Children.Add(new TextBlock
-        {
-            Text = detail,
-            Margin = new Thickness(0, 7, 0, 0),
-            FontSize = 11,
-            Foreground = (Brush)FindResource("MutedBrush"),
-            TextWrapping = TextWrapping.Wrap
-        });
-        card.Child = stack;
-        return card;
     }
 
     private UIElement CreateSourceCard(ProfileStatSourceSnapshot source)
@@ -369,114 +227,6 @@ public partial class ProfileView : UserControl
 
     public void ShowStatsError(string message) => ShowStatsLoading($"Profile activity unavailable: {message}");
 
-    private UIElement CreateAppRow(string nameText, string detailText)
-    {
-        var row = new Border
-        {
-            Padding = new Thickness(12, 9, 12, 9),
-            Margin = new Thickness(0, 4, 0, 0),
-            Background = (Brush)FindResource("WindowBackgroundBrush"),
-            BorderBrush = (Brush)FindResource("CardBorderBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(0)
-        };
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var name = new TextBlock
-        {
-            Text = nameText,
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        };
-        var detail = new TextBlock
-        {
-            Text = detailText,
-            Foreground = (Brush)FindResource("MutedBrush"),
-            Margin = new Thickness(12, 0, 0, 0)
-        };
-        Grid.SetColumn(detail, 1);
-        grid.Children.Add(name);
-        grid.Children.Add(detail);
-        row.Child = grid;
-        return row;
-    }
-
-    private UIElement CreateActivityRow(string appName, string detail)
-    {
-        var row = new Border
-        {
-            Padding = new Thickness(12, 10, 12, 10),
-            Margin = new Thickness(0, 4, 0, 0),
-            Background = (Brush)FindResource("WindowBackgroundBrush"),
-            BorderBrush = (Brush)FindResource("CardBorderBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(0)
-        };
-        var stack = new StackPanel();
-        stack.Children.Add(new TextBlock
-        {
-            Text = appName,
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        });
-        stack.Children.Add(new TextBlock
-        {
-            Text = detail,
-            Margin = new Thickness(0, 4, 0, 0),
-            FontSize = 11,
-            Foreground = (Brush)FindResource("MutedBrush"),
-            TextWrapping = TextWrapping.Wrap
-        });
-        row.Child = stack;
-        return row;
-    }
-
-    private UIElement CreateMilestoneCard(ProfileMilestoneStat milestone)
-    {
-        var card = new Border
-        {
-            Width = 210,
-            MinHeight = 92,
-            Padding = new Thickness(12),
-            Margin = new Thickness(4),
-            Background = milestone.IsEarned
-                ? new SolidColorBrush(Color.FromRgb(18, 29, 38))
-                : (Brush)FindResource("WindowBackgroundBrush"),
-            BorderBrush = milestone.IsEarned
-                ? (Brush)FindResource("AccentBrush")
-                : (Brush)FindResource("CardBorderBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(0)
-        };
-        var stack = new StackPanel();
-        stack.Children.Add(new TextBlock
-        {
-            Text = milestone.IsEarned ? $"✓ {milestone.Title}" : $"○ {milestone.Title}",
-            FontWeight = FontWeights.SemiBold,
-            Foreground = milestone.IsEarned
-                ? (Brush)FindResource("AccentBrush")
-                : (Brush)FindResource("MutedBrush")
-        });
-        stack.Children.Add(new TextBlock
-        {
-            Text = milestone.Description,
-            Margin = new Thickness(0, 5, 0, 0),
-            FontSize = 11,
-            TextWrapping = TextWrapping.Wrap
-        });
-        stack.Children.Add(new TextBlock
-        {
-            Text = milestone.IsEarned ? "EARNED" : milestone.ProgressLabel,
-            Margin = new Thickness(0, 5, 0, 0),
-            FontSize = 10,
-            FontWeight = FontWeights.Bold,
-            Foreground = (Brush)FindResource("MutedBrush")
-        });
-        card.Child = stack;
-        return card;
-    }
-
     private void ShowStatsLoading(string message)
     {
         LevelText.Text = "LEVEL —";
@@ -495,16 +245,7 @@ public partial class ProfileView : UserControl
         ActiveSessionsText.Text = "—";
         LastActivityText.Text = message;
         ActivityStatusText.Text = string.Empty;
-        TopAppsPanel.Children.Clear();
-        NoTopAppsText.Visibility = Visibility.Visible;
-        RecentActivityPanel.Children.Clear();
-        NoRecentActivityText.Visibility = Visibility.Visible;
-        MilestonesPanel.Children.Clear();
-        MilestoneSummaryText.Text = message;
         SourcesPanel.Children.Clear();
-        ShowcasePanel.Children.Clear();
-        ShowcaseEmptyText.Visibility = Visibility.Visible;
-        ShowcaseSubtitleText.Text = message;
     }
 
     private static SolidColorBrush GetLevelBandBrush(int level)

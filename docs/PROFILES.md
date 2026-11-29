@@ -79,10 +79,10 @@ The profile displays:
 - unique managed apps played;
 - currently running managed app count;
 - last tracked activity;
-- Recent Activity, ordered by the last activity time for each managed app;
-- Top Played apps;
-- earned/locked Milestones with progress;
 - Connected Stats sources.
+
+Recent activity, most-played apps and milestones are profile widgets (Edit Profile > Profile
+Tiles), the same widgets grev.dad shows, rather than fixed panels.
 
 ### Initial XP contract
 

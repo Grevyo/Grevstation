@@ -7,14 +7,14 @@ namespace GrevHome.Views;
 
 /// <summary>
 /// The mini profile card: avatar with presence ring, name, headline, what they are playing and a
-/// short bio, on the colours they chose for their grev.dad profile card. Drawn in the profile
+/// short bio, in the theme's colours like grev.dad's profile card. Drawn in the profile
 /// grid's card slot; friends lists use the same fields through FriendsView.CreateFriendCard.
 /// </summary>
 public static class ProfileMiniCardView
 {
     public static FrameworkElement Create(ProfileMiniCard card, FrameworkElement resources, bool large = false)
     {
-        var foreground = new SolidColorBrush(Parse(card.TextColour, Colors.White));
+        var foreground = (Brush)resources.FindResource("TextBrush");
         var avatarSize = large ? 96 : 48;
         var ring = card.Availability switch
         {
@@ -82,9 +82,8 @@ public static class ProfileMiniCardView
             stack.Children.Add(new TextBlock { Text = card.Bio, Margin = new Thickness(0, 10, 0, 0), FontSize = 13, Foreground = foreground, Opacity = 0.85, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = large ? 120 : 40 });
 
         var style = new Style(typeof(Button), (Style)resources.FindResource("SharpTileButtonStyle"));
-        style.Setters.Add(new Setter(Control.BackgroundProperty, new LinearGradientBrush(
-            Parse(card.BackgroundPrimary, Colors.Black), Parse(card.BackgroundSecondary, Colors.Navy), card.BackgroundAngle)));
-        style.Setters.Add(new Setter(Control.BorderBrushProperty, new SolidColorBrush(Parse(card.BorderColour, Colors.Gray))));
+        style.Setters.Add(new Setter(Control.BackgroundProperty, resources.FindResource("CardBackgroundBrush")));
+        style.Setters.Add(new Setter(Control.BorderBrushProperty, resources.FindResource("AccentBrush")));
         style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(2)));
         style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(0)));
         style.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
@@ -92,11 +91,5 @@ public static class ProfileMiniCardView
         var button = new Button { Style = style, Content = new Grid { ClipToBounds = true, Children = { stack } } };
         GrevHome.Presentation.ShellTileMotion.Attach(button);
         return button;
-    }
-
-    private static Color Parse(string value, Color fallback)
-    {
-        try { return (Color)ColorConverter.ConvertFromString(value); }
-        catch (FormatException) { return fallback; }
     }
 }

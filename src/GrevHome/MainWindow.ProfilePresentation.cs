@@ -118,7 +118,6 @@ public partial class MainWindow
             var saved = await service.SaveAsync(
                 profile.GrevId,
                 request.BannerKey,
-                request.ShowcaseMode,
                 request.CustomBannerSourcePath,
                 request.CardFrame,
                 request.AvatarShape,
