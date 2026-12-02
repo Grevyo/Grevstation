@@ -1,0 +1,44 @@
+<UserControl x:Class="Grevstation.Views.RunningAppsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="72,42">
+            <Grid Margin="0,0,0,24">
+                <StackPanel>
+                    <TextBlock Text="Running Apps" FontSize="38" FontWeight="SemiBold" />
+                    <TextBlock Text="Live Grevstation launch sessions and their tracked process trees."
+                               Margin="0,6,0,0"
+                               FontSize="16"
+                               Foreground="{DynamicResource MutedBrush}" />
+                </StackPanel>
+                <Button Content="Back"
+                        Width="120"
+                        Height="48"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Click="Back_Click" />
+            </Grid>
+
+            <TextBlock x:Name="EmptyText"
+                       Text="No apps are currently running through Grevstation."
+                       Margin="8,20"
+                       FontSize="18"
+                       Foreground="{DynamicResource MutedBrush}" />
+
+            <WrapPanel x:Name="SessionsPanel" />
+
+            <Border Margin="8,28,8,0"
+                    Padding="22"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource PanelCornerRadius}">
+                <TextBlock x:Name="StatusText"
+                           Text="Running Apps is read-only in 0.4. Switching and closing processes arrive in the App Switcher / App Killer milestones."
+                           Foreground="{DynamicResource MutedBrush}"
+                           TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

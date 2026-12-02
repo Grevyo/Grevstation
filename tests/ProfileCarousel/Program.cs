@@ -5,14 +5,14 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using System.Windows.Markup;
 using System.Xml.Linq;
-using GrevHome.Input;
-using GrevHome.Dashboard;
-using GrevHome.Online;
-using GrevHome.Presentation;
-using GrevHome.Profiles;
-using GrevHome.Sessions;
-using GrevHome.Storage;
-using GrevHome.Views;
+using Grevstation.Input;
+using Grevstation.Dashboard;
+using Grevstation.Online;
+using Grevstation.Presentation;
+using Grevstation.Profiles;
+using Grevstation.Sessions;
+using Grevstation.Storage;
+using Grevstation.Views;
 
 internal static class Program
 {
@@ -22,7 +22,7 @@ internal static class Program
         // Load only the app's styles, never its real startup/lifecycle handler.
         var app=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
         XNamespace presentation="http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-        var source=XDocument.Load("src/GrevHome/App.xaml");
+        var source=XDocument.Load("src/Grevstation/App.xaml");
         var resources=new XElement(presentation+"ResourceDictionary",
             new XAttribute(XNamespace.Xmlns+"x","http://schemas.microsoft.com/winfx/2006/xaml"),
             source.Root!.Element(presentation+"Application.Resources")!.Nodes());
@@ -53,7 +53,9 @@ internal static class Program
         window.UpdateLayout();Pump();
         var scroll=(ScrollViewer)login.FindName("ProfilesScroll");
         var createAccount=(Button)login.FindName("CreateAccountButton");
+        var manageProfiles=(Button)login.FindName("ManageProfilesButton");
         Check(createAccount.IsVisible,"Who's Playing must always offer Create Account before a session starts");
+        Check(!manageProfiles.IsVisible,"Manage Profiles must stay hidden when no Admin profile exists");
         Check(scroll.ScrollableWidth<1,"Four profiles must fit without horizontal scrolling at 720p");
         login.Refresh(profiles,new SessionContext(),[true,false,false,false]);
         window.UpdateLayout();Pump();
@@ -64,6 +66,18 @@ internal static class Program
         for(var i=0;i<7;i++){Check(login.MoveProfileFocus(InputAction.Right,cards[i]),"Right navigation must be handled");Pump();}
         Check(scroll.HorizontalOffset>0,"Controller focus must scroll to the offscreen profile");
         Check(login.MoveProfileFocus(InputAction.Right,cards[7]),"Right edge must remain contained");
+        var adminProfiles=profiles.Select((profile,index)=>index==0?profile with {Role=AccountRole.Admin}:profile).ToArray();
+        login.Refresh(adminProfiles,new SessionContext(),[true,false,false,false]);
+        window.UpdateLayout();Pump();
+        Check(manageProfiles.IsVisible,"Who's Playing must expose Manage Profiles when an Admin exists");
+        createAccount.Focus();Pump();
+        Check(login.MoveProfileFocus(InputAction.Right,createAccount) && manageProfiles.IsKeyboardFocused,
+            "Controller Right must move from Create New User to Manage Profiles");
+        Check(login.MoveProfileFocus(InputAction.Left,manageProfiles) && createAccount.IsKeyboardFocused,
+            "Controller Left must return from Manage Profiles to Create New User");
+        login.BeginAdminManagementSignIn();Pump();
+        Check(login.ProfileFocusTargets.First(button=>button.Tag is LocalProfile {Role:AccountRole.Admin}).IsKeyboardFocused,
+            "Manage Profiles must focus an Admin profile for authorization");
         var keyboard=new ControllerQwertyKeyboard();
         keyboard.Open("Password","secret",256,true);
         var value=(TextBlock)keyboard.FindName("ValueText");
@@ -83,7 +97,7 @@ internal static class Program
         Check(inactiveTile.BorderThickness.Left==0,"Dashboard tiles must not show an idle grey outline");
         string? previewBackground=null;
         dashboard.BackgroundPreviewRequested+=path=>previewBackground=path;
-        var previewPresentation=new GrevHome.Store.ResolvedAppPresentation("Test","#151923",null,"tile.png","hero.png",false);
+        var previewPresentation=new Grevstation.Store.ResolvedAppPresentation("Test","#151923",null,"tile.png","hero.png",false);
         var previewActivity=new DashboardAppActivity("test","Test",10,1,DateTimeOffset.UtcNow,true,true,null,previewPresentation,null);
         dashboard.SetDashboardData(new DashboardDataSnapshot(10,1,1,previewActivity,[previewActivity]));
         var continueTile=(Button)dashboard.FindName("ContinueButton");
@@ -91,7 +105,7 @@ internal static class Program
         Check(previewBackground=="hero.png","Dashboard focus must prefer app hero artwork over tile artwork");
         var friend=new GrevDadFriend("1","friend","Friend",true,DateTimeOffset.UtcNow,new GrevDadPresence("online","Online","game","Playing",null,DateTimeOffset.UtcNow));
         dashboard.SetFriends(true,[friend],false);
-        var friendsPanel=(StackPanel)dashboard.FindName("FriendsPanel");
+        var friendsPanel=(Panel)dashboard.FindName("FriendsPanel");
         Check(friendsPanel.Children.Count==2 && friendsPanel.Children[0] is Button allFriends &&
               allFriends.Content is Border && allFriends.Width==285 && allFriends.Height==145,
             "Dashboard friends must begin with All Friends followed by selectable friend cards");
@@ -118,15 +132,18 @@ internal static class Program
         powerTile.Focus();Pump();
         Check(settingsCarousel.HorizontalOffset>0,"Settings tile focus must scroll the hub carousel");
         powerTile.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice,Environment.TickCount){RoutedEvent=Mouse.MouseMoveEvent});Pump();
-        Check(previewTitle.Text.Contains("Power") && previewItems.Items.Count==4,"Controller focus must preview every setting inside the highlighted tile");
+        Check(previewTitle.Text.Contains("Power") && previewItems.Items.Count==5,"Controller focus must preview every setting inside the highlighted tile");
         powerTile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
         Check(((FrameworkElement)settings.FindName("PowerSection")).IsVisible,"A settings tile must open its dedicated settings page");
         Check(settings.TryReturnToSettingsHub(),"Back from a settings page must return to the tile hub first");Pump();
 
         var themeTile=(Button)settings.FindName("ThemeMotionSectionButton");
+        // Returning to the hub queues a focus move to the Account tile; let it land before the
+        // theme tile takes focus, so the preview under test is the theme tile's.
+        Pump();Pump();
         themeTile.Focus();Pump();
         themeTile.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice,Environment.TickCount){RoutedEvent=Mouse.MouseMoveEvent});Pump();
-        Check(previewTitle.Text.Contains("Theme") && previewItems.Items.Count>=9,"Theme tile must preview every presentation control group");
+        Check(previewTitle.Text.Contains("Theme") && previewItems.Items.Count>=9,$"Theme tile must preview every presentation control group (preview showed \"{previewTitle.Text}\" with {previewItems.Items.Count} items, theme tile tag {themeTile.Tag})");
         themeTile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
         Check(((FrameworkElement)settings.FindName("ThemeMotionSection")).IsVisible,"Theme & Motion must have a dedicated controller page");
         ShellMotionSettings? changedMotion=null;
@@ -140,7 +157,7 @@ internal static class Program
         ((Button)settings.FindName("AnimationSpeedButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(changedMotion?.AnimationSpeed==ShellAnimationSpeed.Fast,"Animation speed must cycle from Normal to Fast");
 
-        var motionRoot=Path.Combine(Path.GetTempPath(),"GrevHomeMotionTest-"+Guid.NewGuid().ToString("N"));
+        var motionRoot=Path.Combine(Path.GetTempPath(),"GrevstationMotionTest-"+Guid.NewGuid().ToString("N"));
         try
         {
             var motionService=new ShellMotionSettingsService(new AppPaths(motionRoot));
@@ -151,6 +168,8 @@ internal static class Program
                 OverlayTransitionsEnabled:false,
                 ReturnHomeTransitionEnabled:false,
                 TileFocusAnimationEnabled:false,
+                TileHoverEffectsEnabled:false,
+                TileRevealAnimationEnabled:false,
                 ModalTransitionsEnabled:false,
                 AmbientBackgroundEnabled:false,
                 ButtonPressFeedbackEnabled:false,
@@ -168,12 +187,46 @@ internal static class Program
             if(Directory.Exists(motionRoot))Directory.Delete(motionRoot,true);
         }
 
-        var guestRoot=Path.Combine(Path.GetTempPath(),"GrevHomeBuiltInGuestTest-"+Guid.NewGuid().ToString("N"));
+        // Every "settings-" tile in the dashboard catalogue must open a real settings page. A tile
+        // that exists in the catalogue but resolves to nothing is a dead button on Home.
+        foreach(var definition in DashboardTileCatalog.All.Where(item=>item.Id.StartsWith("settings-",StringComparison.Ordinal)))
+            Check(SettingsView.ResolveSettingsPage(definition.Id) is not null,$"Dashboard tile '{definition.Id}' must open a settings page");
+
+        // Tile motion must leave tiles fully visible when the reveal setting is off, so turning
+        // animation off can never hide a tile rather than merely not animating it.
+        var motionTile=new Button{Width=100,Height=60};
+        ShellTileMotion.Configure(new ShellMotionSettings(TileRevealAnimationEnabled:false));
+        motionTile.Opacity=0;
+        ShellTileMotion.PlayReveal([motionTile]);
+        Check(Math.Abs(motionTile.Opacity-1)<0.0001,"Tiles must be fully visible when the reveal animation is disabled");
+
+        ShellTileMotion.Configure(new ShellMotionSettings());
+        ShellTileMotion.PlayReveal([motionTile]);
+        Check(motionTile.RenderTransform is System.Windows.Media.TransformGroup,"The reveal animation must own a tile transform it can animate");
+
+        // With all tile motion off a tile is returned to rest instead of being left mid-transform.
+        ShellTileMotion.Configure(new ShellMotionSettings(TileFocusAnimationEnabled:false,TileHoverEffectsEnabled:false));
+        ShellTileMotion.Attach(motionTile);
+        ShellTileMotion.Settle(motionTile);
+        var restScale=((System.Windows.Media.TransformGroup)motionTile.RenderTransform).Children[0] as System.Windows.Media.ScaleTransform;
+        Check(restScale is not null && Math.Abs(restScale.ScaleX-1)<0.0001 && motionTile.Effect is null,"Disabling tile motion must leave tiles at rest with no residual effect");
+        ShellTileMotion.Configure(new ShellMotionSettings());
+
+        // A tile that already carries its own effect (a profile card's chosen glow frame) must
+        // never have that effect replaced by the shared hover glow.
+        var framedTile=new Button{Width=100,Height=60};
+        var ownEffect=new System.Windows.Media.Effects.DropShadowEffect{Color=System.Windows.Media.Colors.Red};
+        framedTile.Effect=ownEffect;
+        ShellTileMotion.Attach(framedTile);
+        ShellTileMotion.Press(framedTile);
+        Check(ReferenceEquals(framedTile.Effect,ownEffect),"Tile hover motion must never replace a tile's own effect");
+
+        var guestRoot=Path.Combine(Path.GetTempPath(),"GrevstationBuiltInGuestTest-"+Guid.NewGuid().ToString("N"));
         try
         {
             var profilesService=new ProfileService(new AppPaths(guestRoot));
             var builtInGuest=profilesService.EnsureBuiltInGuestAsync().GetAwaiter().GetResult();
-            Check(builtInGuest.IsBuiltInGuest && builtInGuest.Role==AccountRole.Guest && builtInGuest.DisplayName=="Guest","A fixed built-in Guest must exist on a new Grev Home system");
+            Check(builtInGuest.IsBuiltInGuest && builtInGuest.Role==AccountRole.Guest && builtInGuest.DisplayName=="Guest","A fixed built-in Guest must exist on a new Grevstation system");
             var firstCreated=profilesService.CreateAsync("Owner",AccountRole.Standard).GetAwaiter().GetResult();
             Check(firstCreated.Role==AccountRole.Admin,"The built-in Guest must not prevent the first real account becoming Admin");
             var guestRenameBlocked=false;
@@ -186,7 +239,7 @@ internal static class Program
             if(Directory.Exists(guestRoot))Directory.Delete(guestRoot,true);
         }
         window.Close();
-        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, focus scrolling, edge fades and password masking.");
+        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades and password masking.");
         app.Shutdown();
     }
     private static void Pump()=>Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);

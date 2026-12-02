@@ -1,6 +1,6 @@
 # Shell presentation and motion
 
-Grev Home owns startup and route motion at the permanent shell boundary. Individual pages do not
+Grevstation owns startup and route motion at the permanent shell boundary. Individual pages do not
 create extra windows or independent transition systems.
 
 ## Startup intro
@@ -21,4 +21,4 @@ Settings → Theme & Motion. Preferences are machine-wide because the intro runs
 GrevID is selected. They are persisted atomically in `Data\Presentation\shell-motion.json`.
 
 Disabling transitions immediately clears any active route animation. Disabling the intro applies to
-the next Grev Home launch; Preview startup intro remains available without changing that choice.
+the next Grevstation launch; Preview startup intro remains available without changing that choice.

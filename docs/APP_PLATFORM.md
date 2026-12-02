@@ -1,12 +1,12 @@
-# Grev Home App Platform Backbone — Milestone 0.12+
+# Grevstation App Platform Backbone — Milestone 0.12+
 
-Milestone 0.12 turned the proven RetroArch Profile App and Discord Global App integrations into a reusable Grev Home application platform. PCSX2 and Steam then pressure-tested that platform with profile-isolated emulator setup and game-launcher process ownership respectively.
+Milestone 0.12 turned the proven RetroArch Profile App and Discord Global App integrations into a reusable Grevstation application platform. PCSX2 and Steam then pressure-tested that platform with profile-isolated emulator setup and game-launcher process ownership respectively.
 
-The goal is not a generic arbitrary installer scripting system. Every supported application still receives its own trusted installer/manager because download, install, update, repair, configuration and uninstall behavior differs per app. The shared platform standardises **how Grev Home describes and invokes those app-specific workflows**.
+The goal is not a generic arbitrary installer scripting system. Every supported application still receives its own trusted installer/manager because download, install, update, repair, configuration and uninstall behavior differs per app. The shared platform standardises **how Grevstation describes and invokes those app-specific workflows**.
 
 ## Ownership models
 
-Grev Home currently has two package ownership models.
+Grevstation currently has two package ownership models.
 
 ### Profile App
 
@@ -27,7 +27,7 @@ A Global App has one Windows/machine installation but independent GrevID library
 Discord and Steam are reference implementations:
 
 - the app is installed once for the relevant Windows/machine context;
-- each persistent GrevID can include or remove it from its own Grev Home library;
+- each persistent GrevID can include or remove it from its own Grevstation library;
 - **Remove from Library is not machine uninstall**;
 - adding it back to a GrevID library does not redownload the app when the machine installation still exists;
 - machine uninstall is Admin-only **and only exists when that package explicitly declares `MachineUninstall`**;
@@ -35,7 +35,7 @@ Discord and Steam are reference implementations:
 
 Machine installation state and GrevID library membership are deliberately separate pieces of state.
 
-Steam is the explicit example of a Global App which does **not** currently allow machine uninstall in Grev Home because its installed game-library implications require a Steam-specific destructive workflow rather than the generic Global App assumption.
+Steam is the explicit example of a Global App which does **not** currently allow machine uninstall in Grevstation because its installed game-library implications require a Steam-specific destructive workflow rather than the generic Global App assumption.
 
 ## Lifecycle model
 
@@ -87,8 +87,8 @@ Store, App Settings and Admin Console derive available actions from these declar
 Examples:
 
 - RetroArch/PCSX2 declare Install/Update/Repair/ProfileUninstall but not MachineUninstall.
-- Discord declares Install/Repair/MachineUninstall/LibraryMembership but not Grev Home Update because Discord owns its native updater.
-- Steam declares Install/Repair/LibraryMembership/AdminManagement but deliberately omits both Grev Home Update and MachineUninstall.
+- Discord declares Install/Repair/MachineUninstall/LibraryMembership but not Grevstation Update because Discord owns its native updater.
+- Steam declares Install/Repair/LibraryMembership/AdminManagement but deliberately omits both Grevstation Update and MachineUninstall.
 
 ## Trusted installer registry
 
@@ -123,7 +123,7 @@ SteamInstallerService
 DolphinInstallerService
 ```
 
-No downloaded package is allowed to provide arbitrary code/scripts that Grev Home executes as an installer.
+No downloaded package is allowed to provide arbitrary code/scripts that Grevstation executes as an installer.
 
 ## Health, update and repair
 
@@ -143,9 +143,9 @@ Where binary replacement is transactional, the old binary root is moved to a bac
 
 ### Native-updating Global Apps
 
-Discord and Steam own their native client update lifecycle, so Grev Home does not implement a competing Update button.
+Discord and Steam own their native client update lifecycle, so Grevstation does not implement a competing Update button.
 
-Repair validates the native Windows installation and Grev Home registration. If an existing installation has moved/is non-default, the package-specific repair may refresh Grev Home's registered executable path without altering native account data.
+Repair validates the native Windows installation and Grevstation registration. If an existing installation has moved/is non-default, the package-specific repair may refresh Grevstation's registered executable path without altering native account data.
 
 ## Admin Console boundary
 
@@ -164,7 +164,7 @@ Every machine-changing operation must re-check Admin role/permission at executio
 
 Normal user Store/Installed Apps surfaces never machine-uninstall a Global App.
 
-Machine uninstall is blocked while Grev Home is tracking the target app as running and must use the package's own trusted destructive workflow. A Global App does not gain machine-uninstall merely because it is Admin-managed.
+Machine uninstall is blocked while Grevstation is tracking the target app as running and must use the package's own trusted destructive workflow. A Global App does not gain machine-uninstall merely because it is Admin-managed.
 
 ## Runtime policy and process ownership
 
@@ -182,7 +182,7 @@ Runtime behavior has one source of truth for each concern.
 `AppRuntimePolicy` owns shell/window behavior such as:
 
 - normal versus maximized activation;
-- whether Grev Home should return when the app window becomes minimized/hidden.
+- whether Grevstation should return when the app window becomes minimized/hidden.
 
 That policy is copied into each managed runtime session when it launches and persisted with crash
 recovery state. Directly launched individual games always keep the shell hidden for the complete
@@ -202,7 +202,7 @@ TrackDescendantProcesses = true
 ForceKillEntireProcessTree = true
 ```
 
-This is appropriate when child processes are genuinely part of the app Grev Home owns as one runtime session.
+This is appropriate when child processes are genuinely part of the app Grevstation owns as one runtime session.
 
 ### Launcher-safe ownership
 
@@ -217,11 +217,11 @@ TrackDescendantProcesses = false
 ForceKillEntireProcessTree = false
 ```
 
-Grev Home therefore tracks/adopts the explicitly declared launcher/UI process groups but does not automatically claim every game Steam starts as part of the Steam launcher session. Force Kill is process-only for the tracked launcher processes rather than recursively killing arbitrary descendants.
+Grevstation therefore tracks/adopts the explicitly declared launcher/UI process groups but does not automatically claim every game Steam starts as part of the Steam launcher session. Force Kill is process-only for the tracked launcher processes rather than recursively killing arbitrary descendants.
 
-This boundary prevents Grev Home itself from treating a launched game as owned by the launcher session. It does not promise that a game can necessarily continue if its native launcher is deliberately closed.
+This boundary prevents Grevstation itself from treating a launched game as owned by the launcher session. It does not promise that a game can necessarily continue if its native launcher is deliberately closed.
 
-Steam also uses `KeepShellHidden` because Big Picture may hide/minimize while a game takes foreground. Grev Home must not jump back over the running game merely because the launcher UI is no longer visible. The system Return Home shortcut remains the deliberate escape path.
+Steam also uses `KeepShellHidden` because Big Picture may hide/minimize while a game takes foreground. Grevstation must not jump back over the running game merely because the launcher UI is no longer visible. The system Return Home shortcut remains the deliberate escape path.
 
 The runtime continues to guarantee:
 
@@ -250,7 +250,7 @@ The current controller mappings are resolved at display time, so the guide refle
 
 A persistent GrevID can choose `Don't Show Again`. App Settings exposes `Show Launch Guide Again`, which clears that per-GrevID preference.
 
-PCSX2 and Steam use the same reusable setup pattern: temporary `Emulated Keyboard & Mouse` controls make first-run/login/configuration controller-accessible, then the popup or App Settings can disable only Grev Home's translation while leaving the native application's controller support untouched.
+PCSX2 and Steam use the same reusable setup pattern: temporary `Emulated Keyboard & Mouse` controls make first-run/login/configuration controller-accessible, then the popup or App Settings can disable only Grevstation's translation while leaving the native application's controller support untouched.
 
 ## Presentation contract
 
@@ -297,7 +297,7 @@ Steam is intended to be the final new application shape before further catalogue
 After Steam is physically validated:
 
 1. freeze these app/package/runtime ownership contracts unless a proven bug requires a change;
-2. finalise the wider Grev Home shell: dashboard/navigation, profiles/roles, Admin Console, Settings, controller UX, runtime recovery, presentation, power/system workflows and remaining backbone;
+2. finalise the wider Grevstation shell: dashboard/navigation, profiles/roles, Admin Console, Settings, controller UX, runtime recovery, presentation, power/system workflows and remaining backbone;
 3. only then resume adding more applications/emulators.
 
 Future emulator/app additions should mostly be individual trusted download/install/update/repair/configuration implementations on top of this platform rather than new shell architecture.

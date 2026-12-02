@@ -1,4 +1,4 @@
-# Grev Home app model
+# Grevstation app model
 
 Milestone 0.3 establishes one generic app model for Library, Store, package installation, launching and future session tracking.
 
@@ -6,7 +6,7 @@ Milestone 0.3 establishes one generic app model for Library, Store, package inst
 
 An app definition owns stable metadata and launch rules:
 
-- `AppId` — immutable lowercase machine-safe identity, for example `retroarch` or `org.grevhome.pcsx2`.
+- `AppId` — immutable lowercase machine-safe identity, for example `retroarch` or `org.grevstation.pcsx2`.
 - `Name` — user-facing app name.
 - `Kind` — Application, GameLauncher, Emulator, Utility, Media or SystemTool.
 - `InstallStrategy` — where the binary/install belongs.
@@ -34,7 +34,7 @@ This is the preferred model for large software that can share binaries while kee
 
 ### GrevIdPortable
 
-The complete app install belongs to one local Grev Home account:
+The complete app install belongs to one local Grevstation account:
 
 ```text
 Profiles/<GrevID>/Apps/<AppId>/
@@ -44,7 +44,7 @@ This is appropriate for small portable software or apps that cannot safely share
 
 ### SystemInstalled
 
-Windows/the application's native installer owns the executable location. Grev Home stores registration metadata under:
+Windows/the application's native installer owns the executable location. Grevstation stores registration metadata under:
 
 ```text
 Global/Apps/<AppId>/
@@ -66,7 +66,7 @@ This can be combined with `SharedBinary`, giving one emulator/app install with i
 
 ### Global
 
-All Grev Home users share the app data:
+All Grevstation users share the app data:
 
 ```text
 Global/AppData/<AppId>/
@@ -74,7 +74,7 @@ Global/AppData/<AppId>/
 
 ### NativeAccount
 
-Grev Home does not redirect the app's data. The external application's own login/account/storage system remains authoritative.
+Grevstation does not redirect the app's data. The external application's own login/account/storage system remains authoritative.
 
 ## Important combinations
 
@@ -110,7 +110,7 @@ DataStrategy:    NativeAccount
 
 ## Installed manifests
 
-An installed app is registered by `installed.grevapp.json` inside its Grev Home install/registration root.
+An installed app is registered by `installed.grevapp.json` inside its Grevstation install/registration root.
 
 The manifest stores:
 
@@ -126,7 +126,7 @@ Global/Apps/*/installed.grevapp.json
 Profiles/<current-GrevID>/Apps/*/installed.grevapp.json
 ```
 
-No demonstration/fake installed apps are seeded by Grev Home.
+No demonstration/fake installed apps are seeded by Grevstation.
 
 ## Catalogue
 
