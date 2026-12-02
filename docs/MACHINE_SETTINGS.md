@@ -1,6 +1,6 @@
-# Grev Home machine settings backbone
+# Grevstation machine settings backbone
 
-Grev Home machine settings are internal MainWindow routes/sections. They are controller-first and do not open separate fullscreen WPF windows.
+Grevstation machine settings are internal MainWindow routes/sections. They are controller-first and do not open separate fullscreen WPF windows.
 
 Machine controls are implemented behind Windows service classes so the same operations can later be reused by a quick-settings surface without coupling Windows APIs directly to the page.
 
@@ -17,7 +17,7 @@ Implemented:
 - cycle outputs from the controller-friendly Settings UI
 - request a new default endpoint for Console, Multimedia and Communications roles
 
-Volume/mute and endpoint enumeration use standard Core Audio interfaces. Default-endpoint switching uses the Windows PolicyConfig COM interface and is therefore treated as capability-style behavior: if a Windows build rejects it, Grev Home reports the failure rather than pretending the device changed.
+Volume/mute and endpoint enumeration use standard Core Audio interfaces. Default-endpoint switching uses the Windows PolicyConfig COM interface and is therefore treated as capability-style behavior: if a Windows build rejects it, Grevstation reports the failure rather than pretending the device changed.
 
 ## Display
 
@@ -33,7 +33,7 @@ Implemented:
 - explicit Keep Display / Revert actions
 - automatic restoration of the previous mode when the confirmation timer expires
 
-Display changes are applied dynamically without `CDS_UPDATEREGISTRY`; Grev Home does not write an unconfirmed display mode as the permanent Windows boot mode.
+Display changes are applied dynamically without `CDS_UPDATEREGISTRY`; Grevstation does not write an unconfirmed display mode as the permanent Windows boot mode.
 
 Multi-monitor topology, HDR and per-display placement are not part of this initial backbone yet.
 
@@ -65,19 +65,19 @@ step so a fresh PC can get online before any account exists).
   Windows to report the connection.
 - If the connection doesn't come up (usually a wrong password), the new profile is deleted again
   and the keyboard reopens so the password can be retyped.
-- WEP and Enterprise (802.1X, for example eduroam) networks are not set up by Grev Home: they're
-  listed with "use Windows Settings". Once joined there, Grev Home reconnects to them like any
+- WEP and Enterprise (802.1X, for example eduroam) networks are not set up by Grevstation: they're
+  listed with "use Windows Settings". Once joined there, Grevstation reconnects to them like any
   saved network.
 - Hidden networks (no broadcast SSID) are not offered yet.
 
 ## Start with Windows
 
 Settings → Power → Startup, and the first-run Startup choice, write a per-user Run entry
-(`HKCU\...\Run\GrevHome`) pointing at the installed `GrevHome.exe`
+(`HKCU\...\Run\Grevstation`) pointing at the installed `Grevstation.exe`
 (`WindowsStartupService`).
 
 - Turning it on also clears a "disabled" choice made in Task Manager's Startup tab.
-- With Windows set to sign in automatically, the PC boots straight into Grev Home.
+- With Windows set to sign in automatically, the PC boots straight into Grevstation.
 - The uninstaller removes the entry.
 - Development runs under `dotnet` can't enable it.
 
@@ -94,7 +94,7 @@ Implemented:
 - pair devices through Windows' default pairing protection level
 - unpair devices
 
-Some devices require PIN, passkey confirmation or manufacturer-specific pairing flows. Those cases may need a richer future pairing modal; Grev Home reports Windows pairing results rather than assuming every Bluetooth device follows the same flow.
+Some devices require PIN, passkey confirmation or manufacturer-specific pairing flows. Those cases may need a richer future pairing modal; Grevstation reports Windows pairing results rather than assuming every Bluetooth device follows the same flow.
 
 ## Existing machine status and power
 

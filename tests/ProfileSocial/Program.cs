@@ -2,9 +2,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Xml.Linq;
-using GrevHome.Online;
-using GrevHome.Profiles;
-using GrevHome.Views;
+using Grevstation.Online;
+using Grevstation.Profiles;
+using Grevstation.Views;
 
 internal static class Program
 {
@@ -13,7 +13,7 @@ internal static class Program
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         XNamespace presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-        var source = XDocument.Load("src/GrevHome/App.xaml");
+        var source = XDocument.Load("src/Grevstation/App.xaml");
         var resources = new XElement(presentation + "ResourceDictionary",
             new XAttribute(XNamespace.Xmlns + "x", "http://schemas.microsoft.com/winfx/2006/xaml"),
             source.Root!.Element(presentation + "Application.Resources")!.Nodes());
@@ -51,8 +51,8 @@ internal static class Program
         var cardText = string.Join(" | ", TextBlocks((DependencyObject)friendCard.Content).Select(text => text.Text));
         Check(cardText.Contains("VERIFIED", StringComparison.Ordinal), "Verified friends must be identifiable on the compact card.");
         Check(cardText.Contains("Level 3", StringComparison.Ordinal) && cardText.Contains("1,250 XP", StringComparison.Ordinal), "Level and XP visibility options must render real shared progression.");
-        Check(cardText.Contains("1h 15m played", StringComparison.Ordinal), "Show play time must render the public Grev Home total.");
-        Check(cardText.Contains("6 sessions", StringComparison.Ordinal), "Show sessions must render the public Grev Home session total.");
+        Check(cardText.Contains("1h 15m played", StringComparison.Ordinal), "Show play time must render the public Grevstation total.");
+        Check(cardText.Contains("6 sessions", StringComparison.Ordinal), "Show sessions must render the public Grevstation session total.");
         Check(cardText.Contains("Playing CS2", StringComparison.Ordinal), "Friend presence/activity must remain visible when status sharing is enabled.");
 
         var full = new FriendProfileView();

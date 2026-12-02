@@ -1,7 +1,7 @@
-<Window x:Class="GrevHome.Installer.MainWindow"
+<Window x:Class="Grevstation.Installer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Grev Home Setup" Width="1180" Height="720"
+        Title="Grevstation Setup" Width="1180" Height="720"
         MinWidth="980" MinHeight="640" WindowStartupLocation="CenterScreen"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         FontFamily="{StaticResource UiFont}" Foreground="#F7F8FF"
@@ -93,8 +93,8 @@
             <Border Grid.Column="0" Background="#B20D1221" CornerRadius="26,0,0,26" BorderBrush="#26304A" BorderThickness="0,0,1,0">
                 <Grid Margin="27,28,27,25"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal">
-                        <Image Source="Assets/GrevHomeLogo.png" Width="52" Height="52" Stretch="Uniform"/>
-                        <StackPanel Margin="12,6,0,0"><TextBlock Text="GREV HOME" FontSize="16" FontWeight="Bold"/><TextBlock x:Name="SetupVersionText" Text="SETUP" Foreground="#66DFFF" FontSize="10" FontWeight="SemiBold"/></StackPanel>
+                        <Image Source="Assets/GrevstationLogo.png" Width="52" Height="52" Stretch="Uniform"/>
+                        <StackPanel Margin="12,6,0,0"><TextBlock Text="GREVSTATION" FontSize="16" FontWeight="Bold"/><TextBlock x:Name="SetupVersionText" Text="SETUP" Foreground="#66DFFF" FontSize="10" FontWeight="SemiBold"/></StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Row="1" VerticalAlignment="Center">
                         <TextBlock Text="YOUR SETUP" Foreground="#74809B" FontWeight="Bold" FontSize="10" Margin="3,0,0,14"/>
@@ -133,19 +133,19 @@
                         <StackPanel VerticalAlignment="Center">
                             <Border Background="#15213C" CornerRadius="10" Padding="10,5" HorizontalAlignment="Left" Margin="0,0,0,17"><TextBlock Text="A HOME FOR HOW YOU PLAY" Foreground="#64DEFF" FontSize="10" FontWeight="Bold"/></Border>
                             <TextBlock Text="Make this PC&#x0a;feel like yours." FontSize="48" FontWeight="Bold" LineHeight="52"/>
-                            <TextBlock Text="Choose what belongs in your setup. Grev Home will prepare the right folders and keep your games, apps and emulators together." Foreground="#A5AFC5" FontSize="15" TextWrapping="Wrap" LineHeight="24" Margin="0,18,12,0"/>
+                            <TextBlock Text="Choose what belongs in your setup. Grevstation will prepare the right folders and keep your games, apps and emulators together." Foreground="#A5AFC5" FontSize="15" TextWrapping="Wrap" LineHeight="24" Margin="0,18,12,0"/>
                             <TextBlock Text="Mouse  ·  Keyboard  ·  Controller" Foreground="#6CE2FF" FontSize="12" Margin="0,26,0,0"/>
                         </StackPanel>
                         <Grid Grid.Column="1">
                             <Ellipse Width="310" Height="310" Fill="#101A33"><Ellipse.Effect><BlurEffect Radius="2"/></Ellipse.Effect></Ellipse>
-                            <Image x:Name="HeroMark" Source="Assets/GrevHomeLogo.png" Width="310" Height="310" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                            <Image x:Name="HeroMark" Source="Assets/GrevstationLogo.png" Width="310" Height="310" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
                                 <Image.RenderTransform><TransformGroup><ScaleTransform x:Name="HeroScale" ScaleX="1" ScaleY="1"/><RotateTransform x:Name="HeroRotate" Angle="-2"/></TransformGroup></Image.RenderTransform>
                             </Image>
                         </Grid>
                     </Grid>
 
                     <Grid x:Name="IntentPage" Visibility="Collapsed">
-                        <StackPanel><TextBlock Text="What belongs in your Grev Home?" FontSize="34" FontWeight="Bold"/><TextBlock Text="Pick one, two, or all three. You can change this later." Foreground="#99A5BD" FontSize="14" Margin="0,7,0,23"/>
+                        <StackPanel><TextBlock Text="What belongs in your Grevstation?" FontSize="34" FontWeight="Bold"/><TextBlock Text="Pick one, two, or all three. You can change this later." Foreground="#99A5BD" FontSize="14" Margin="0,7,0,23"/>
                             <CheckBox x:Name="PcGamesCheck" Content="PC games" Tag="Bring together games installed on this PC." Style="{StaticResource Choice}" IsChecked="True"/>
                             <CheckBox x:Name="AppsCheck" Content="Apps" Tag="Keep launchers, media and everyday apps close by." Style="{StaticResource Choice}" IsChecked="True"/>
                             <CheckBox x:Name="EmulatorsCheck" Content="Emulators and console games" Tag="Prepare game and BIOS locations for the systems you choose." Style="{StaticResource Choice}" IsChecked="True"/>
@@ -168,32 +168,32 @@
 
                     <Grid x:Name="FoldersPage" Visibility="Collapsed">
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                            <StackPanel><TextBlock Text="Games folder" FontSize="25" FontWeight="Bold"/><TextBlock Text="Where should Grev Home look?" Foreground="#99A5BD" Margin="0,5,0,17"/>
-                                <RadioButton x:Name="GamesStandard" GroupName="Games" Content="Use the Grev Home standard" Tag="C:\GrevCo\GrevHome\Games" Style="{StaticResource FolderCard}" IsChecked="True" Checked="FolderChoice_Changed"/>
+                            <StackPanel><TextBlock Text="Games folder" FontSize="25" FontWeight="Bold"/><TextBlock Text="Where should Grevstation look?" Foreground="#99A5BD" Margin="0,5,0,17"/>
+                                <RadioButton x:Name="GamesStandard" GroupName="Games" Content="Use the Grevstation standard" Tag="C:\GrevCo\Grevstation\Games" Style="{StaticResource FolderCard}" IsChecked="True" Checked="FolderChoice_Changed"/>
                                 <RadioButton x:Name="GamesExisting" GroupName="Games" Content="Use my existing Games folder" Tag="Browse to directory" Style="{StaticResource FolderCard}" Checked="FolderChoice_Changed"/>
                                 <Button x:Name="BrowseGamesButton" Content="Browse for Games folder" Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Click="BrowseGames_Click" Visibility="Collapsed"/>
-                                <TextBlock x:Name="GamesPathText" Text="C:\GrevCo\GrevHome\Games" Foreground="#69DBFF" FontSize="11" TextWrapping="Wrap" Margin="2,11,0,0"/>
+                                <TextBlock x:Name="GamesPathText" Text="C:\GrevCo\Grevstation\Games" Foreground="#69DBFF" FontSize="11" TextWrapping="Wrap" Margin="2,11,0,0"/>
                                 <Border x:Name="GamesStandardNotice" Background="#241D2B" BorderBrush="#805687" BorderThickness="1" CornerRadius="10" Padding="11" Margin="0,13,0,0">
-                                    <TextBlock Foreground="#E9C7EE" FontSize="11" TextWrapping="Wrap" LineHeight="17"><Run FontWeight="Bold" Text="Your files are still needed. "/><Run Text="After setup, move your legally obtained ROMs and ISOs into this Games folder. Grev Home does not provide game files."/></TextBlock>
+                                    <TextBlock Foreground="#E9C7EE" FontSize="11" TextWrapping="Wrap" LineHeight="17"><Run FontWeight="Bold" Text="Your files are still needed. "/><Run Text="After setup, move your legally obtained ROMs and ISOs into this Games folder. Grevstation does not provide game files."/></TextBlock>
                                 </Border>
                             </StackPanel>
                             <StackPanel Grid.Column="2"><TextBlock Text="BIOS folder" FontSize="25" FontWeight="Bold"/><TextBlock Text="Only needed for selected emulators." Foreground="#99A5BD" Margin="0,5,0,17"/>
-                                <RadioButton x:Name="BiosStandard" GroupName="Bios" Content="Use the Grev Home standard" Tag="C:\GrevCo\GrevHome\bios" Style="{StaticResource FolderCard}" IsChecked="True" Checked="FolderChoice_Changed"/>
+                                <RadioButton x:Name="BiosStandard" GroupName="Bios" Content="Use the Grevstation standard" Tag="C:\GrevCo\Grevstation\bios" Style="{StaticResource FolderCard}" IsChecked="True" Checked="FolderChoice_Changed"/>
                                 <RadioButton x:Name="BiosExisting" GroupName="Bios" Content="Use my existing BIOS folder" Tag="Browse to directory" Style="{StaticResource FolderCard}" Checked="FolderChoice_Changed"/>
                                 <Button x:Name="BrowseBiosButton" Content="Browse for BIOS folder" Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Click="BrowseBios_Click" Visibility="Collapsed"/>
-                                <TextBlock x:Name="BiosPathText" Text="C:\GrevCo\GrevHome\bios" Foreground="#69DBFF" FontSize="11" TextWrapping="Wrap" Margin="2,11,0,0"/>
+                                <TextBlock x:Name="BiosPathText" Text="C:\GrevCo\Grevstation\bios" Foreground="#69DBFF" FontSize="11" TextWrapping="Wrap" Margin="2,11,0,0"/>
                                 <Border x:Name="BiosStandardNotice" Background="#241D2B" BorderBrush="#805687" BorderThickness="1" CornerRadius="10" Padding="11" Margin="0,13,0,0">
-                                    <TextBlock Foreground="#E9C7EE" FontSize="11" TextWrapping="Wrap" LineHeight="17"><Run FontWeight="Bold" Text="Your files are still needed. "/><Run Text="After setup, move legally obtained BIOS or firmware files from hardware you own into this BIOS folder. Grev Home does not provide BIOS files."/></TextBlock>
+                                    <TextBlock Foreground="#E9C7EE" FontSize="11" TextWrapping="Wrap" LineHeight="17"><Run FontWeight="Bold" Text="Your files are still needed. "/><Run Text="After setup, move legally obtained BIOS or firmware files from hardware you own into this BIOS folder. Grevstation does not provide BIOS files."/></TextBlock>
                                 </Border>
                             </StackPanel>
                         </Grid>
                     </Grid>
 
                     <Grid x:Name="ReadyPage" Visibility="Collapsed">
-                        <StackPanel VerticalAlignment="Center" MaxWidth="690"><TextBlock Text="Ready to build your Grev Home." FontSize="37" FontWeight="Bold" TextAlignment="Center"/><TextBlock Text="Your choices are set. The reliable Grev Home setup engine will handle installation and upgrades in the background." Foreground="#9FAAC0" FontSize="14" TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" Margin="35,12,35,26"/>
+                        <StackPanel VerticalAlignment="Center" MaxWidth="690"><TextBlock Text="Ready to build your Grevstation." FontSize="37" FontWeight="Bold" TextAlignment="Center"/><TextBlock Text="Your choices are set. The reliable Grevstation setup engine will handle installation and upgrades in the background." Foreground="#9FAAC0" FontSize="14" TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" Margin="35,12,35,26"/>
                             <Border Background="#151B2D" BorderBrush="#2B3651" BorderThickness="1" CornerRadius="17" Padding="22">
                                 <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                    <StackPanel><TextBlock Text="INSTALL LOCATION" Foreground="#6DDFFF" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="InstallLocationText" Text="C:\GrevCo\GrevHome" Margin="0,7,0,0" TextWrapping="Wrap"/></StackPanel>
+                                    <StackPanel><TextBlock Text="INSTALL LOCATION" Foreground="#6DDFFF" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="InstallLocationText" Text="C:\GrevCo\Grevstation" Margin="0,7,0,0" TextWrapping="Wrap"/></StackPanel>
                                     <StackPanel Grid.Column="1"><TextBlock Text="SELECTED" Foreground="#6DDFFF" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ReadySelectionText" Text="PC games · Apps · Emulators" Margin="0,7,0,0" TextWrapping="Wrap"/></StackPanel>
                                 </Grid>
                             </Border>
@@ -202,8 +202,8 @@
 
                     <Grid x:Name="InstallPage" Visibility="Collapsed">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="640">
-                            <Grid Width="180" Height="180"><Ellipse Fill="#101B35"/><Image Source="Assets/GrevHomeLogo.png" Stretch="Uniform"/></Grid>
-                            <TextBlock x:Name="InstallTitle" Text="Creating your Grev Home…" FontSize="31" FontWeight="Bold" TextAlignment="Center" Margin="0,18,0,7"/>
+                            <Grid Width="180" Height="180"><Ellipse Fill="#101B35"/><Image Source="Assets/GrevstationLogo.png" Stretch="Uniform"/></Grid>
+                            <TextBlock x:Name="InstallTitle" Text="Creating your Grevstation…" FontSize="31" FontWeight="Bold" TextAlignment="Center" Margin="0,18,0,7"/>
                             <TextBlock x:Name="InstallStatus" Text="Preparing setup" Foreground="#9EA9BF" FontSize="14" TextAlignment="Center"/>
                             <ProgressBar x:Name="InstallProgress" Height="8" Minimum="0" Maximum="100" Value="2" Margin="0,25,0,0" Foreground="#25D6FF" Background="#182039" BorderThickness="0"/>
                             <TextBlock x:Name="InstallPercent" Text="2%" Foreground="#6DDBFF" HorizontalAlignment="Right" Margin="0,7,0,0"/>

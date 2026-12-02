@@ -1,11 +1,11 @@
-# Grev Home architecture
+# Grevstation architecture
 
 ## Non-negotiable rules
 
-1. **Account first** — Grev Home always enters through Login. Local, Guest and future Grev.dad identities all become session users.
+1. **Account first** — Grevstation always enters through Login. Local, Guest and future Grev.dad identities all become session users.
 2. **Controller first** — a feature is not complete until its normal flow can be completed without a keyboard or mouse.
-3. **One shell** — normal Grev Home navigation occurs inside one persistent fullscreen `MainWindow`. Features must not create replacement fullscreen application windows.
-4. **Runtime stays alive** — launching another application must not terminate Grev Home. The runtime owns global controller shortcuts, launch sessions, process tracking, the Overlay and app switching.
+3. **One shell** — normal Grevstation navigation occurs inside one persistent fullscreen `MainWindow`. Features must not create replacement fullscreen application windows.
+4. **Runtime stays alive** — launching another application must not terminate Grevstation. The runtime owns global controller shortcuts, launch sessions, process tracking, the Overlay and app switching.
 5. **GrevID and Username are persistent; Primary User is not** — each local account receives an immutable GrevID and immutable Username when created. Primary User is only a role inside the current signed-in session and never determines folder names.
 6. **Display Name is cosmetic** — DisplayName may change without moving folders, changing Username or changing GrevID.
 7. **Primary User is separate from participants** — one signed-in user supplies the GrevID-specific environment for a launch while other signed-in participants can independently receive playtime.
@@ -17,7 +17,7 @@
 13. **System shortcuts are configuration, not code** — Return Home, Overlay and future global controller actions are named actions whose physical button combinations come from validated configuration.
 14. **Settings have owners** — GrevID-owned settings stay with the account; machine-wide settings live with the machine/runtime. Do not create one giant undifferentiated settings file.
 15. **Backbone before ecosystem/presentation** — system controls, files/storage, runtime recovery, account management and boot/recovery must work before package installers, Grev Store or visual theming are treated as priorities.
-16. **Runtime root is explicit** — normal Grev Home operation stores its machine/runtime data beneath `C:\GrevCo\GrevHome`, which Grev Home creates on first run. `GREV_HOME_ROOT` is a development/test override only.
+16. **Runtime root is explicit** — normal Grevstation operation stores its machine/runtime data beneath `C:\GrevCo\Grevstation`, which Grevstation creates on first run. `GREVSTATION_ROOT` is a development/test override only.
 
 ## GrevID contract
 
@@ -89,7 +89,7 @@ If a user genuinely needs a different Username, a future account-migration flow 
 2. Create a completely new local account with a new GrevID based on that Username.
 3. Create the new `Profiles/<new-GrevID>/...` structure.
 4. Copy the old account's eligible data into the new account structure.
-5. Rewrite identity metadata and Grev Home-owned references that must point at the new GrevID.
+5. Rewrite identity metadata and Grevstation-owned references that must point at the new GrevID.
 6. Validate the new account before offering to retire the old one.
 7. Keep the original account intact until the user explicitly archives/deletes it.
 
@@ -97,13 +97,13 @@ This remains a last-resort migration rather than a rename.
 
 ## Runtime storage contract
 
-The default data root is `C:\GrevCo\GrevHome`. Grev Home creates this folder and its standard machine layout automatically on first run. `GREV_HOME_ROOT` may override it for development/testing only.
+The default data root is `C:\GrevCo\Grevstation`. Grevstation creates this folder and its standard machine layout automatically on first run. `GREVSTATION_ROOT` may override it for development/testing only.
 
 A persistent local GrevID owns:
 
 - `Profiles/<GrevID>/Apps` — binaries intentionally installed only for that local account.
 - `Profiles/<GrevID>/AppData` — account-specific application configuration/state.
-- `Profiles/<GrevID>/Saves` — account-owned save data where Grev Home manages it.
+- `Profiles/<GrevID>/Saves` — account-owned save data where Grevstation manages it.
 - `Profiles/<GrevID>/Stats` — local playtime/session/statistics data.
 - `Profiles/<GrevID>/Connections` — future external-account connection metadata.
 - `Profiles/<GrevID>/Screenshots` — user-owned captures.
@@ -122,13 +122,13 @@ The portable GrevID also gives future profile export/import a stable identity. I
 - A controller can be reassigned without recreating the user session.
 - The first signed-in user becomes Primary by default; Primary can be changed explicitly.
 - Primary User is a current-session role only.
-- When an app needs account-specific data, Grev Home resolves the Primary User's GrevID and uses `Profiles/<GrevID>/...`.
+- When an app needs account-specific data, Grevstation resolves the Primary User's GrevID and uses `Profiles/<GrevID>/...`.
 - Other signed-in users are session participants and can receive playtime independently of whose GrevID owns the launched app context.
 - Disconnecting a controller does not destroy its assignment; reconnecting the same XInput slot can resume it.
 
 ## App runtime session contract
 
-Every launch through Grev Home creates a `LaunchSession` owned by the runtime layer.
+Every launch through Grevstation creates a `LaunchSession` owned by the runtime layer.
 
 A launch session snapshots:
 
@@ -146,7 +146,7 @@ The runtime is responsible for:
 1. Resolving the executable safely from the installed app definition.
 2. Applying the current Primary User's GrevID to app-data resolution where required.
 3. Starting the process.
-4. Hiding Grev Home without terminating it.
+4. Hiding Grevstation without terminating it.
 5. Discovering descendants of known process IDs.
 6. Treating the session as active while any tracked process remains alive.
 7. Using a short no-process grace period for starter-process → child-process hand-offs.
@@ -154,13 +154,13 @@ The runtime is responsible for:
 9. Raising state changes consumed by Running Apps, App Killer, Overlay and Switcher.
 10. Owning graceful close and force-close process operations.
 
-A natural exit restores the Grev Home route that remained active while the shell was hidden. Explicit Return Home restores Dashboard and leaves the external app/session running.
+A natural exit restores the Grevstation route that remained active while the shell was hidden. Explicit Return Home restores Dashboard and leaves the external app/session running.
 
 Crash/reboot recovery for active runtime sessions is a dedicated later backbone milestone.
 
 ## Overlay and process-control boundary
 
-Normal Grev Home areas remain inside the one persistent `MainWindow`.
+Normal Grevstation areas remain inside the one persistent `MainWindow`.
 
 The Grev Overlay is the intentional runtime exception: it is one reusable transparent/topmost native window because it must appear above external applications while the main shell may be hidden. It is not a replacement navigation window and must never recreate the old chain-of-fullscreen-Windows architecture.
 
@@ -205,7 +205,7 @@ Examples:
 - Display Name
 - future dashboard/accessibility preferences
 - future account connections
-- future Grev Home-owned per-user app/emulator preferences
+- future Grevstation-owned per-user app/emulator preferences
 
 ### Machine-wide
 

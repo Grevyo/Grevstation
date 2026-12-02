@@ -1,7 +1,7 @@
 # Cloud saves
 
 An optional bridge from a local GrevID's per-app save data (`Profiles/<GrevID>/Saves/<AppId>`) to
-Grev.dad, so a save can be restored on another Grev Home machine - the same non-negotiable
+Grev.dad, so a save can be restored on another Grevstation machine - the same non-negotiable
 local-first rule as every other Grev.dad feature in `docs/GREV_DAD.md`: the local save folder
 stays authoritative, cloud saves are opt-in per app, and Grev.dad being unreachable never blocks
 or interrupts launching or playing that app.
@@ -12,10 +12,10 @@ Cloud saves use a canonical GrevID-owned save folder for transport. RetroArch wr
 `EmulatorCloudSaveAdapter` transactionally captures the real profile-owned save locations used by
 PCSX2, Dolphin, Azahar, RPCS3, Cemu, Xenia, xemu and Vita3K before hashing/upload, and applies a
 downloaded copy back only while the emulator is closed. A locked or unreadable file fails the whole
-operation; Grev Home never calls a partial capture successful.
+operation; Grevstation never calls a partial capture successful.
 
 xemu is the deliberate partial-coverage case: saves stored inside its full virtual hard-disk image
-cannot be separated safely without uploading that entire disk. Grev Home syncs its EEPROM and
+cannot be separated safely without uploading that entire disk. Grevstation syncs its EEPROM and
 separate memory-unit data and permanently shows this limitation in App Settings. Xenia's combined
 content folder is covered, but installed content can exceed the 300 MB limit; that is also explicit.
 
@@ -37,7 +37,7 @@ local data after that authority confirms the device link.
 - `CheckRemoteAsync` - a lightweight network call (`HEAD`, no archive download) that tells a real
   conflict apart from an ordinary one-sided change: it compares the local content hash against the
   hash as of the last upload/download, and the remote's `X-Grev-Updated-At` timestamp against the
-  remote timestamp Grev Home last knew about, and reports `CloudSaveStatus.Conflict` only when
+  remote timestamp Grevstation last knew about, and reports `CloudSaveStatus.Conflict` only when
   *both* sides changed since that last sync. Only local changed keeps reporting
   `LocalChangesPending`; only remote changed reports `RemoteChangesAvailable`. Best-effort by
   design - every caller falls back to the network-free `GetStatusAsync` on failure rather than
@@ -57,14 +57,14 @@ local data after that authority confirms the device link.
   download or a failure partway through extraction can never leave a half-written save folder, and
   a bad restore can always be recovered from its backup.
 - The staging directory is a sibling of the save folder itself (under the same `Saves` root), not
-  the system temp directory - `Directory.Move` fails across drives on Windows, and Grev Home's root
+  the system temp directory - `Directory.Move` fails across drives on Windows, and Grevstation's root
   is not guaranteed to share a drive with `%TEMP%`.
 - Archives over 300 MB are rejected before upload rather than silently accepted, as a guard against
   a save folder pointed at something that isn't really a save. Grev.dad advertises its own lower
   limit (`limits.cloudSaveMaxBytes`, 95 MB, because Cloudflare refuses larger request bodies) and
-  Grev Home uses whichever is smaller.
+  Grevstation uses whichever is smaller.
 - `capabilities.cloudSaves` says whether the server stores saves at all. When it is `false`, or a
-  save call answers 503, Grev Home explains that cloud saves are not enabled on that server and
+  save call answers 503, Grevstation explains that cloud saves are not enabled on that server and
   leaves local saves untouched.
 - Uploads advertise an archive SHA-256 in `X-Grev-Content-SHA256`; downloads verify that header when
   Grev.dad returns it. A mismatch aborts before extraction and leaves live saves alone.
@@ -76,7 +76,7 @@ local data after that authority confirms the device link.
 
 ## Steam-like launch/download and automatic upload
 
-Before an enabled app or emulated game launches, Grev Home performs the lightweight remote check.
+Before an enabled app or emulated game launches, Grevstation performs the lightweight remote check.
 A one-sided newer cloud copy is downloaded and safely applied before starting. A genuine two-sided
 conflict blocks launch and directs the player to Keep This Device / Use Cloud. Offline or unlinked
 state never blocks local play.
@@ -84,7 +84,7 @@ state never blocks local play.
 `GrevDadCoordinator.QueueSaveSyncAfterLocalHistory` is subscribed to the same
 `RuntimeSessionManager.SessionHistoryCommitted` event `QueueSyncAfterLocalHistory` already uses for
 progression sync (`MainWindow.SessionHistory.cs`): after a completed session's local history
-commits, if that app has cloud saves enabled for its primary participant, Grev Home first runs the
+commits, if that app has cloud saves enabled for its primary participant, Grevstation first runs the
 same lightweight `CheckRemoteAsync` conflict check Settings uses. If it comes back clean the current
 save data uploads in the background, same as before; if it detects a genuine conflict (the save also
 changed on another device since the last sync), the upload is skipped and a Warning notification is
@@ -99,7 +99,7 @@ for an unambiguous one-sided remote update; conflicts always require the player'
 ## Sign-in sweep
 
 `GrevDadCoordinator` also runs a one-time check the first time each GrevID appears in
-`SessionContext.SignedInUsers` during a Grev Home run (mirroring the sign-in edge
+`SessionContext.SignedInUsers` during a Grevstation run (mirroring the sign-in edge
 `GrevDadProfileSyncService` already reacts to via `_session.Changed`): for every app
 `GetEnabledAppsAsync` reports as opted in, it calls `CheckRemoteAsync` and publishes one summary
 notification through the existing Activity Center `NotificationService` - a Warning if any app has a
@@ -110,12 +110,12 @@ delaying or blocking sign-in.
 
 ## Conflict resolution
 
-A conflict only exists when *both* sides changed since Grev Home's last known-common state for that
+A conflict only exists when *both* sides changed since Grevstation's last known-common state for that
 app - an ordinary one-sided change (only local, or only remote) is not a conflict and is handled by
 the existing Sync Now / Restore from Cloud actions. When App Settings > Cloud Saves shows a conflict,
 it presents two explicit choices instead of a status line: **Keep This Device's Save** (upload,
 overwriting the remote copy) or **Use Cloud Save** (download, overwriting the local copy with the
-same backup-before-replace safety every restore already has). Neither Grev Home nor Grev.dad ever
+same backup-before-replace safety every restore already has). Neither Grevstation nor Grev.dad ever
 merges the two - cloud saves are transport only and have no save-format awareness to merge with.
 
 ## Settings surface
@@ -159,7 +159,7 @@ Turning cloud saves on for an emulator therefore covers every game played throug
 
 ## Restoring on a new PC
 
-When a profile is linked (during account creation or later from Edit Profile), Grev Home syncs,
+When a profile is linked (during account creation or later from Edit Profile), Grevstation syncs,
 downloads `account-data`, and turns cloud saves on for every app listed in its `cloudSaves` where
 this profile has no local save data yet. The normal pre-launch check then sees a one-sided newer
 cloud copy and applies it before the app starts. Apps that already have local saves are left

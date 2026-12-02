@@ -1,24 +1,24 @@
-# Grev Home appliance lifecycle
+# Grevstation appliance lifecycle
 
-This document covers Grev Home's runtime/appliance behaviour during active feature development.
+This document covers Grevstation's runtime/appliance behaviour during active feature development.
 
 ## Release boundary
 
 Release tooling is in place:
 
 - **Installer:** the controller-first installer (`docs/CUSTOM_INSTALLER.md`) wraps an embedded Inno Setup engine.
-- **Updates:** the in-app updater (`Updates/GrevHomeUpdateService.cs`).
-- **Versioning:** a release is published when the three-part version in `GrevHome.csproj` and `installer/GrevHome.iss` rises on main.
+- **Updates:** the in-app updater (`Updates/GrevstationUpdateService.cs`).
+- **Versioning:** a release is published when the three-part version in `Grevstation.csproj` and `installer/Grevstation.iss` rises on main.
 - **Start with Windows:** per-user, see `docs/MACHINE_SETTINGS.md`.
-- **Code signing:** CI signs `GrevHome.exe`, the installer engine and `GrevHomeSetup.exe` when the signing certificate secrets are set. See "Code signing" in `docs/INSTALLER.md`.
+- **Code signing:** CI signs `Grevstation.exe`, the installer engine and `GrevstationSetup.exe` when the signing certificate secrets are set. See "Code signing" in `docs/INSTALLER.md`.
 
 The project remains a normal WPF application for development and testing. This document is about runtime ownership and recovery, not release packaging.
 
 ## Single shell owner
 
-Only one Grev Home process may own the shell/runtime state in a Windows session.
+Only one Grevstation process may own the shell/runtime state in a Windows session.
 
-If a second development instance is launched while Grev Home is already running, it signals the existing instance to surface itself and then exits. This prevents duplicate runtime/session ownership.
+If a second development instance is launched while Grevstation is already running, it signals the existing instance to surface itself and then exits. This prevents duplicate runtime/session ownership.
 
 ## Startup ordering
 
@@ -28,13 +28,13 @@ Feature initializers must not secretly initialize sibling systems. Shared runtim
 
 ## Crash evidence
 
-Grev Home writes fatal exception details to:
+Grevstation writes fatal exception details to:
 
-`C:\GrevCo\GrevHome\Logs\grevhome-crash.log`
+`C:\GrevCo\Grevstation\Logs\grevstation-crash.log`
 
-or the equivalent `Logs` directory under `GREV_HOME_ROOT`.
+or the equivalent `Logs` directory under `GREVSTATION_ROOT`.
 
-A shell-session marker is also written under `Data\Runtime`. A normal Grev Home exit removes the marker. If the next launch finds an existing marker, the previous shell did not record a clean exit and the lifecycle log records that fact.
+A shell-session marker is also written under `Data\Runtime`. A normal Grevstation exit removes the marker. If the next launch finds an existing marker, the previous shell did not record a clean exit and the lifecycle log records that fact.
 
 Development builds do **not** automatically relaunch themselves after a fatal crash. Automatic restart policy belongs to the later release/appliance packaging phase.
 
@@ -42,7 +42,7 @@ Development builds do **not** automatically relaunch themselves after a fatal cr
 
 Recovery of launched applications remains owned by `RuntimeSessionManager`.
 
-On Grev Home startup it:
+On Grevstation startup it:
 
 - loads persisted runtime session records
 - revalidates process identities rather than trusting stale PIDs
@@ -50,17 +50,17 @@ On Grev Home startup it:
 - can rediscover declared process groups for supported global apps
 - deduplicates overlapping recovered sessions
 - rewrites runtime state after cleanup
-- does not invent playtime for an app that ended while Grev Home was not running
+- does not invent playtime for an app that ended while Grevstation was not running
 
 This recovery behaviour is part of the backbone and should be physically stress-tested before release work begins.
 
 ## Sleep and resume
 
-The existing MainWindow remains the Grev Home shell across Windows sleep/resume.
+The existing MainWindow remains the Grevstation shell across Windows sleep/resume.
 
-On resume Grev Home refreshes controller configuration and runtime/session surfaces and reasserts borderless maximized presentation when MainWindow is the active console surface.
+On resume Grevstation refreshes controller configuration and runtime/session surfaces and reasserts borderless maximized presentation when MainWindow is the active console surface.
 
-If a tracked external app currently owns the console surface and MainWindow is deliberately hidden, resume must not force Grev Home over that app.
+If a tracked external app currently owns the console surface and MainWindow is deliberately hidden, resume must not force Grevstation over that app.
 
 ## Deferred until feature readiness
 
@@ -78,4 +78,4 @@ The following are intentionally parked:
 - graphical installer/updater
 - Explorer shell replacement
 
-When Grev Home reaches backbone + feature readiness, these will be designed against the final application/data contracts rather than constraining development prematurely.
+When Grevstation reaches backbone + feature readiness, these will be designed against the final application/data contracts rather than constraining development prematurely.

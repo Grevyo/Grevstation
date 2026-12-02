@@ -1,11 +1,11 @@
 using System.Text.Json;
 using System.IO;
-using GrevHome.Online;
-using GrevHome.Runtime;
-using GrevHome.Storage;
-using GrevHome.Profiles;
+using Grevstation.Online;
+using Grevstation.Runtime;
+using Grevstation.Storage;
+using Grevstation.Profiles;
 
-var root = Path.Combine(Path.GetTempPath(),"GrevHome-account-test-"+Guid.NewGuid().ToString("N"));
+var root = Path.Combine(Path.GetTempPath(),"Grevstation-account-test-"+Guid.NewGuid().ToString("N"));
 var paths = new AppPaths(root);
 const string grevId="GTESTLOCAL";
 paths.EnsureProfileLayout(grevId);
@@ -36,7 +36,7 @@ try
     Check(!repairedLocal.Apps.ContainsKey("steam") && !repairedLocal.Apps.ContainsKey("discord"),"Steam and Discord launcher aggregates must be removed");
     Check(repairedLocal.Apps.ContainsKey("steam.game.123") && repairedLocal.Apps.ContainsKey("pcsx2"),"Games and emulators must remain untouched");
     Check(!await playtime.RemoveLegacyLauncherAggregatesAsync(grevId),"Launcher repair must be idempotent");
-    await playtime.RecordSessionAsync("steam","Steam",[new(Guid.NewGuid(),grevId,"Test",GrevHome.Sessions.AccountKind.Local)],TimeSpan.FromSeconds(60),DateTimeOffset.UtcNow);
+    await playtime.RecordSessionAsync("steam","Steam",[new(Guid.NewGuid(),grevId,"Test",Grevstation.Sessions.AccountKind.Local)],TimeSpan.FromSeconds(60),DateTimeOffset.UtcNow);
     Check(!await new PlaytimeService(paths).RemoveLegacyLauncherAggregatesAsync(grevId),"Repair marker must survive later session writes and service recreation");
     Check((await playtime.GetLocalForGrevIdAsync(grevId)).Apps["steam"].TotalSeconds==60,"New foreground usage must survive the one-time repair");
     await File.WriteAllTextAsync(paths.GetProfilePlaytimeFile(grevId),JsonSerializer.Serialize(local));
@@ -50,10 +50,10 @@ try
     cloud = cloud with {
         SharedProgression = new SharedAccountProgression(1143,3,500,143),
         Achievements = [new CloudAchievement("site:test","Website award","Earned on Grev.dad","Website",1000),
-            new CloudAchievement("grev-home:first-session","Home: First Boot","First session","Grev Home",1000)]
+            new CloudAchievement("grev-home:first-session","Home: First Boot","First session","Grevstation",1000)]
     };
     await GrevDadAccountDataStore.SaveAsync(paths,grevId,cloud,default);
-    var statsService = new ProfileStatsService([new GrevHomeProfileStatsSource(playtime)],paths);
+    var statsService = new ProfileStatsService([new GrevstationProfileStatsSource(playtime)],paths);
     for(var i=0;i<3;i++)
     {
         var stats = await statsService.GetAsync(grevId,[]);
@@ -94,9 +94,9 @@ try
     // must map to RetroArch (canonical save folder) or an emulator with a known save layout.
     var saveAdapter = new EmulatorCloudSaveAdapter(paths);
     var genericCoverage = saveAdapter.GetCoverage("not-an-emulator").Summary;
-    foreach (var platform in Enum.GetValues<GrevHome.Games.GamePlatform>())
+    foreach (var platform in Enum.GetValues<Grevstation.Games.GamePlatform>())
     {
-        var host = GrevHome.Games.GameLaunchResolver.GetHostAppId(platform);
+        var host = Grevstation.Games.GameLaunchResolver.GetHostAppId(platform);
         Check(host == "retroarch" || saveAdapter.GetCoverage(host).Summary != genericCoverage,
             $"{platform} games launch through {host}, which has no cloud save layout");
     }

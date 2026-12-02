@@ -1,6 +1,6 @@
-# Grev Home Profiles & Roles
+# Grevstation Profiles & Roles
 
-Milestone 0.10 turns local accounts into the reusable Grev Home profile foundation.
+Milestone 0.10 turns local accounts into the reusable Grevstation profile foundation.
 
 ## Identity
 
@@ -25,11 +25,11 @@ Roles are persistent profile data. Authorization is centralized through `Account
 
 Initial roles:
 
-- **Admin** — full current Grev Home administration.
+- **Admin** — full current Grevstation administration.
 - **Standard** — normal player/app/files/session/controller use without account or machine administration.
 - **Guest** — restricted player use with app launch, own-profile editing and assigned-controller use.
 
-The first profile is always Admin and Grev Home refuses to demote the final remaining Admin.
+The first profile is always Admin and Grevstation refuses to demote the final remaining Admin.
 
 ## Profile pictures
 
@@ -37,9 +37,9 @@ Profiles can use either a built-in avatar preset or a custom local photo.
 
 Built-in avatar tiles are intentionally compact symbol-only choices. Their name is shown outside the tile so focus/highlight changes do not cause text overflow.
 
-Custom photos are selected through Grev Home's own controller-first photo picker. Supported input formats are PNG, JPG, JPEG and BMP, up to 10 MB.
+Custom photos are selected through Grevstation's own controller-first photo picker. Supported input formats are PNG, JPG, JPEG and BMP, up to 10 MB.
 
-When a custom photo is saved, Grev Home copies the image into that GrevID's profile root and stores only the local avatar filename in `profile.json`. The original source image may then be moved or deleted without breaking the profile picture.
+When a custom photo is saved, Grevstation copies the image into that GrevID's profile root and stores only the local avatar filename in `profile.json`. The original source image may then be moved or deleted without breaking the profile picture.
 
 An Admin Primary User can open **Manage Profiles & Players** from Who's Playing. Local profiles which are not signed in may be deleted with a second-press confirmation. The built-in Guest and final Admin are protected. Deleted profile folders move to `Data\DeletedProfiles` so an accidental deletion remains recoverable.
 
@@ -49,7 +49,7 @@ Custom photos are rendered on Login, Profile & Players, View Profile and Edit Pr
 
 Create Account and Edit Profile use the shared `ControllerQwertyKeyboard` overlay rather than permanent inline keyboards.
 
-The keyboard is an internal Grev Home surface inside the existing `MainWindow` and contains:
+The keyboard is an internal Grevstation surface inside the existing `MainWindow` and contains:
 
 - number row 1–0;
 - QWERTY row;
@@ -66,15 +66,15 @@ Controller directional focus is kept inside the keyboard while it is open. B can
 
 ## Grev Level and activity
 
-View Profile includes a local progression/activity layer driven by real Grev Home runtime data rather than a manually editable level number.
+View Profile includes a local progression/activity layer driven by real Grevstation runtime data rather than a manually editable level number.
 
-The first profile stats source is **Grev Home**. It reads each GrevID's existing `Stats\playtime.json` and combines it with currently active managed runtime sessions for that GrevID.
+The first profile stats source is **Grevstation**. It reads each GrevID's existing `Stats\playtime.json` and combines it with currently active managed runtime sessions for that GrevID.
 
 The profile displays:
 
 - Grev Level;
 - XP progress toward the next level;
-- total Grev Home tracked time;
+- total Grevstation tracked time;
 - completed session count;
 - unique managed apps played;
 - currently running managed app count;
@@ -86,7 +86,7 @@ Tiles), the same widgets grev.dad shows, rather than fixed panels.
 
 ### Initial XP contract
 
-Grev XP is deterministic and reconstructable from Grev Home data:
+Grev XP is deterministic and reconstructable from Grevstation data:
 
 - **1 XP per tracked minute**;
 - **20 XP per completed managed-app session**;
@@ -104,12 +104,12 @@ Live managed-app time can contribute to the displayed total/XP while an app is r
 
 ## Milestones
 
-Milestones are calculated from the same authoritative Grev Home activity rather than stored as independent unlock flags. This means they can be rebuilt safely from profile stats.
+Milestones are calculated from the same authoritative Grevstation activity rather than stored as independent unlock flags. This means they can be rebuilt safely from profile stats.
 
 The initial baseline includes milestones for:
 
 - first completed managed-app session;
-- 1, 10 and 100 Grev Home tracked hours;
+- 1, 10 and 100 Grevstation tracked hours;
 - 5 and 20 unique managed apps;
 - 50 completed sessions;
 - reaching Grev Level 5 and Level 10.
@@ -120,7 +120,7 @@ Locked milestones show their current progress. Earned milestones remain earned b
 
 Profile activity is provider-based through `IProfileStatsSource`.
 
-`GrevHomeProfileStatsSource` is the first real provider. Future providers can independently contribute profile-facing data without changing the permanent identity model. Intended examples include:
+`GrevstationProfileStatsSource` is the first real provider. Future providers can independently contribute profile-facing data without changing the permanent identity model. Intended examples include:
 
 - Playnite library/playtime/history;
 - emulator-specific playtime and game history;
@@ -128,9 +128,9 @@ Profile activity is provider-based through `IProfileStatsSource`.
 - Steam/Xbox/other account data where a supported connection exists;
 - game-specific statistics providers.
 
-External/imported providers do **not** automatically increase Grev Level. This prevents the same hours from being double-counted when, for example, Grev Home and Playnite both know about the same gaming session. A future progression policy can explicitly decide which external achievements or events should contribute XP.
+External/imported providers do **not** automatically increase Grev Level. This prevents the same hours from being double-counted when, for example, Grevstation and Playnite both know about the same gaming session. A future progression policy can explicitly decide which external achievements or events should contribute XP.
 
-The Connected Stats area only shows providers that actually exist. Grev Home does not fabricate a Playnite or emulator connection before one has been built/configured.
+The Connected Stats area only shows providers that actually exist. Grevstation does not fabricate a Playnite or emulator connection before one has been built/configured.
 
 ## Signed-in players and controllers
 
@@ -148,13 +148,13 @@ Each signed-in player can also expose View, Edit, Sign Out and Make Primary acti
 
 ## Custom photo picker
 
-The profile photo picker stays inside Grev Home rather than opening a separate fullscreen WPF window. It can browse normal user locations and ready drives, shows folders plus supported image files, and returns the chosen image to the existing profile-edit draft.
+The profile photo picker stays inside Grevstation rather than opening a separate fullscreen WPF window. It can browse normal user locations and ready drives, shows folders plus supported image files, and returns the chosen image to the existing profile-edit draft.
 
 Entering and leaving the photo picker preserves unsaved Display Name, Status / Tagline, About, role and avatar choices until Save Profile is selected.
 
 ## Boundaries before app work
 
-Pinned/favourite games, favourite platform, game artwork showcases and similar app-backed profile content should be added once the Grev Home app library/installer supplies real selectable app identities. The profile should not store fake placeholder games just to make the page look fuller.
+Pinned/favourite games, favourite platform, game artwork showcases and similar app-backed profile content should be added once the Grevstation app library/installer supplies real selectable app identities. The profile should not store fake placeholder games just to make the page look fuller.
 
 Profile content and progression are data. Themes are presentation. Future theme changes must not alter GrevID, profile metadata, progression, milestones, playtime or connected provider data.
 

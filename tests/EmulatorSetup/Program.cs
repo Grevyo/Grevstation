@@ -1,11 +1,11 @@
 using System.IO;
 using System.Xml.Linq;
-using GrevHome.Store;
-using GrevHome.Store.Installers;
+using Grevstation.Store;
+using Grevstation.Store.Installers;
 
 // Emulator setup defaults: every standalone emulator gets a usable controller and no blocking
 // first-run prompt, and nothing a person already mapped is ever replaced.
-var root = Path.Combine(Path.GetTempPath(), "GrevHome-emulator-setup-" + Guid.NewGuid().ToString("N"));
+var root = Path.Combine(Path.GetTempPath(), "Grevstation-emulator-setup-" + Guid.NewGuid().ToString("N"));
 try
 {
     var games = Path.Combine(root, "Games");

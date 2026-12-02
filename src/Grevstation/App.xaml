@@ -1,0 +1,134 @@
+<Application x:Class="Grevstation.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <!-- These ten brushes are the shell's whole theme-controlled palette. ThemeApplier
+             replaces them at startup and whenever the active theme changes; every Setter below
+             uses DynamicResource rather than StaticResource specifically so a runtime swap
+             re-colors elements already on screen, not just ones drawn afterward. The literal
+             colors here are the "Grev Default" theme and only matter as a fallback for the brief
+             moment before App.OnStartup applies the saved active theme. -->
+        <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#090C12" />
+        <!-- A raw Color counterpart to WindowBackgroundBrush, for the one spot (the window's own
+             ambient background gradient) that needs a Color rather than a Brush: a GradientStop
+             cannot take a Brush-typed resource. ThemeApplier keeps both in sync. -->
+        <Color x:Key="WindowBackgroundColor">#090C12</Color>
+        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#11151E" />
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#3A465F" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#151923" />
+        <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#20283A" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#7EA6FF" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#97A0B3" />
+        <SolidColorBrush x:Key="AdminRoleBrush" Color="#D8B65A" />
+        <SolidColorBrush x:Key="StandardRoleBrush" Color="#D94B55" />
+        <SolidColorBrush x:Key="GuestRoleBrush" Color="#747B88" />
+        <!-- Theme text colours, font and window background (ThemeApplier keeps these in step with
+             the active theme). The defaults reproduce the original white-on-dark Grevstation. -->
+        <SolidColorBrush x:Key="TextBrush" Color="White" />
+        <SolidColorBrush x:Key="ButtonTextBrush" Color="White" />
+        <FontFamily x:Key="ShellFontFamily">Segoe UI</FontFamily>
+        <SolidColorBrush x:Key="HeaderBackgroundBrush" Color="#D90B0F17" />
+        <!-- Shared panel shape and header line. ThemeApplier squares panels off and adds the
+             grev.dad hard shadow for the Grid background style; these are the rounded defaults. -->
+        <SolidColorBrush x:Key="HeaderBorderBrush" Color="#3A465F" />
+        <CornerRadius x:Key="PanelCornerRadius">18</CornerRadius>
+        <x:Null x:Key="PanelShadowEffect" />
+        <RadialGradientBrush x:Key="ShellBackgroundBrush" Center="0.45,0.25" GradientOrigin="0.45,0.25" RadiusX="0.9" RadiusY="0.9">
+            <GradientStop Color="#182137" Offset="0" />
+            <GradientStop Color="#090C12" Offset="1" />
+        </RadialGradientBrush>
+
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource ButtonTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.42" />
+                </Trigger>
+                <Trigger Property="Content" Value="Back">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+                <Trigger Property="Content" Value="Back to Dashboard">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SharpTileButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderThickness" Value="2" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderThickness" Value="2" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Milestone 0.15 shell-modal primitives. Content regions may scroll independently, but
+             action rows should remain outside those ScrollViewers so controller focus cannot drag
+             explanatory content away from its start. -->
+        <Style x:Key="ShellModalCardStyle" TargetType="Border">
+            <Setter Property="Padding" Value="28" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+            <Setter Property="Effect" Value="{DynamicResource PanelShadowEffect}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="ShellModalActionButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="Auto" />
+            <Setter Property="MinHeight" Value="50" />
+            <Setter Property="MinWidth" Value="150" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Margin" Value="5" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ShellModalDangerActionButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource ShellModalActionButtonStyle}">
+            <Setter Property="BorderBrush" Value="#A84F59" />
+        </Style>
+
+        <Style x:Key="ShellModalEyebrowStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </Application.Resources>
+</Application>

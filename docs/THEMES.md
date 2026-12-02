@@ -1,6 +1,6 @@
-# Grev Home themes
+# Grevstation themes
 
-A theme is the whole look of Grev Home: its colours, font, window background and the layout of
+A theme is the whole look of Grevstation: its colours, font, window background and the layout of
 Home (see "Home layouts" below). The colour part is the shell's chrome palette: ten colors that the shared styles already draw from
 everywhere in the app - the base `Button` style, `SharpTileButtonStyle` (every tile),
 `ShellModalCardStyle` (every modal card), role badges (Admin/Standard/Guest) and the window
@@ -62,7 +62,7 @@ existed, uses `ThemeLayout.Classic`, which is the original Home exactly (stacked
 | Focus | Lift & glow · Grow · Outline only (also used by every other tile in the shell) |
 | Toggles | Tile labels, section headings, welcome, focused-title line, System dock, clock |
 | Font | Segoe UI, Segoe UI Light/Semibold, Bahnschrift, Trebuchet MS, Verdana, Georgia |
-| Background | Solid · Glow · Gradient · Grid, with its own glow colour. **Grid** is the grev.dad look: a glow from the top, a faint accent grid that drifts slowly, drifting dots (`AmbientDotField`), a vignette, square shared panels with a hard offset shadow and an accent line under the header. The drift and dots follow Settings › Theme & Motion › Ambient background and pause while Grev Home is behind a game; the grid itself always shows. |
+| Background | Solid · Glow · Gradient · Grid, with its own glow colour. **Grid** is the grev.dad look: a glow from the top, a faint accent grid that drifts slowly, drifting dots (`AmbientDotField`), a vignette, square shared panels with a hard offset shadow and an accent line under the header. The drift and dots follow Settings › Theme & Motion › Ambient background and pause while Grevstation is behind a game; the grid itself always shows. |
 
 Turning tile labels off shows tiles as icons and always shows the focused tile's name as a large
 title, so nothing becomes anonymous. The System dock moves the System tiles into a bottom bar as

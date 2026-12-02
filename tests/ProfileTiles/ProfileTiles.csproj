@@ -11,6 +11,6 @@
     <None Include="profile-document.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/GrevHome/GrevHome.csproj" />
+    <ProjectReference Include="../../src/Grevstation/Grevstation.csproj" />
   </ItemGroup>
 </Project>

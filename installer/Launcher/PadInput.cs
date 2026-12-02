@@ -1,4 +1,4 @@
-namespace GrevHome.Installer;
+namespace Grevstation.Installer;
 
 /// <summary>What a controller press asks the installer to do.</summary>
 public enum PadAction { Up, Down, Left, Right, Accept, Back, Start }

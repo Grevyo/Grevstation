@@ -1,19 +1,19 @@
 using System.IO;
 using System.Net.Http;
 using System.Windows.Input;
-using GrevHome.Apps;
-using GrevHome.Input;
-using GrevHome.Profiles;
-using GrevHome.Storage;
-using GrevHome.Store;
-using GrevHome.Store.Installers;
-using GrevHome.Runtime;
-using GrevHome.Sessions;
-using GrevHome.Presentation;
-using GrevHome.Games;
-using GrevHome.Online;
+using Grevstation.Apps;
+using Grevstation.Input;
+using Grevstation.Profiles;
+using Grevstation.Storage;
+using Grevstation.Store;
+using Grevstation.Store.Installers;
+using Grevstation.Runtime;
+using Grevstation.Sessions;
+using Grevstation.Presentation;
+using Grevstation.Games;
+using Grevstation.Online;
 
-var root = Path.Combine(Path.GetTempPath(), "GrevHomeHardening-" + Guid.NewGuid().ToString("N"));
+var root = Path.Combine(Path.GetTempPath(), "GrevstationHardening-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 try
 {
@@ -36,13 +36,13 @@ try
     }
 
     var paths = new AppPaths(root);
-    Check(GrevHome.Updates.GrevHomeUpdateService.IsReleaseAsset(new Uri("https://github.com/Grevyo/Grev-Home/releases/download/v0.14.1/GrevHomeSetup.exe")), "Official release asset allowed");
+    Check(Grevstation.Updates.GrevstationUpdateService.IsReleaseAsset(new Uri("https://github.com/Grevyo/Grevstation/releases/download/v0.14.1/GrevstationSetup.exe")), "Official release asset allowed");
     foreach (var url in new[] {
-        "http://github.com/Grevyo/Grev-Home/releases/download/v1/setup.exe",
-        "https://example.com/Grevyo/Grev-Home/releases/download/v1/setup.exe",
+        "http://github.com/Grevyo/Grevstation/releases/download/v1/setup.exe",
+        "https://example.com/Grevyo/Grevstation/releases/download/v1/setup.exe",
         "https://github.com/another/repo/releases/download/v1/setup.exe",
-        "https://github.com/Grevyo/Grev-Home/releases/download/v1/setup.exe?redirect=bad"
-    }) Check(!GrevHome.Updates.GrevHomeUpdateService.IsReleaseAsset(new Uri(url)), "Untrusted update URL rejected");
+        "https://github.com/Grevyo/Grevstation/releases/download/v1/setup.exe?redirect=bad"
+    }) Check(!Grevstation.Updates.GrevstationUpdateService.IsReleaseAsset(new Uri(url)), "Untrusted update URL rejected");
     var first = new ProfileService(paths);
     var second = new ProfileService(paths);
     var legacyGuest = await first.CreateAsync("guest", AccountRole.Standard);
@@ -149,7 +149,7 @@ try
           pcsx2Ini.Contains(@"RecursivePaths=D:\Existing Games"),
         "PCSX2 game folders must be added without duplicates or destroying existing locations");
     Check(pcsx2Ini.Contains(@"Bios=D:\BIOS"),
-        "PCSX2 must use the machine BIOS folder selected in Grev Home");
+        "PCSX2 must use the machine BIOS folder selected in Grevstation");
 
     var startupIdentifiers = new[] { "steam", "steam.exe" };
     Check(WindowsAppStartupPolicy.IsMatchingStartupEntry(

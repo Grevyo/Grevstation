@@ -1,6 +1,6 @@
 # PCSX2 Profile-App Contract — Milestone 0.13
 
-PCSX2 is Grev Home's second emulator integration and the first new Profile App built entirely on the Milestone 0.12 App Platform Backbone.
+PCSX2 is Grevstation's second emulator integration and the first new Profile App built entirely on the Milestone 0.12 App Platform Backbone.
 
 ## App identity
 
@@ -10,13 +10,13 @@ PCSX2 is Grev Home's second emulator integration and the first new Profile App b
 - Kind: `Emulator`
 - InstallStrategy: `GrevIdPortable`
 - DataStrategy: `GrevId`
-- supported Grev Home package version: `2.6.3`
+- supported Grevstation package version: `2.6.3`
 
 Each persistent GrevID owns an independent PCSX2 installation and PCSX2 data root. Installing PCSX2 for one GrevID must not make it installed for another.
 
 ## Official package
 
-Grev Home installs the official PCSX2 Stable Windows x64 Qt portable archive for v2.6.3:
+Grevstation installs the official PCSX2 Stable Windows x64 Qt portable archive for v2.6.3:
 
 ```text
 pcsx2-v2.6.3-windows-x64-Qt.7z
@@ -30,14 +30,14 @@ The package is pinned to the SHA-256 published on the official PCSX2 GitHub rele
 
 The trusted installer downloads the archive directly from the official `PCSX2/pcsx2` release, verifies the SHA-256 before extraction, validates archive paths, and extracts without opening an installer wizard.
 
-Grev Home does not execute package-supplied scripts.
+Grevstation does not execute package-supplied scripts.
 
 ## Profile layout
 
 For a profile `<GrevID>`:
 
 ```text
-C:\GrevCo\GrevHome\Profiles\<GrevID>\
+C:\GrevCo\Grevstation\Profiles\<GrevID>\
 ├── Apps\
 │   └── pcsx2\
 │       ├── pcsx2-qt.exe
@@ -45,7 +45,7 @@ C:\GrevCo\GrevHome\Profiles\<GrevID>\
 │       └── PCSX2 package/runtime files
 └── AppData\
     └── pcsx2\
-        ├── PCSX2.ini with Grev Home's controller-first defaults
+        ├── PCSX2.ini with Grevstation's controller-first defaults
         ├── memory cards created/configured by PCSX2
         ├── game settings
         ├── covers/cache/resources
@@ -56,11 +56,11 @@ The binary root is replaceable package content. The AppData root is persistent G
 
 ## PCSX2 Stable portable data integration
 
-PCSX2 Stable 2.6.3 does **not** support the later `-datapath` command-line option. Grev Home must not pass that argument to Stable 2.6.3.
+PCSX2 Stable 2.6.3 does **not** support the later `-datapath` command-line option. Grevstation must not pass that argument to Stable 2.6.3.
 
 Instead, PCSX2 2.6.3's own portable-mode implementation reads `portable.txt` from the application root. If the file contains a relative path, PCSX2 combines that path with its application root and uses the resulting folder as DataRoot.
 
-Grev Home therefore writes a per-install `portable.txt` whose contents resolve from:
+Grevstation therefore writes a per-install `portable.txt` whose contents resolve from:
 
 ```text
 Profiles\<GrevID>\Apps\pcsx2
@@ -72,27 +72,27 @@ to:
 Profiles\<GrevID>\AppData\pcsx2
 ```
 
-The exact relative path is generated with `Path.GetRelativePath`; it is not hard-coded to one Grev Home root or Windows account.
+The exact relative path is generated with `Path.GetRelativePath`; it is not hard-coded to one Grevstation root or Windows account.
 
-After PCSX2 generates a version-correct configuration, Grev Home points its BIOS search path at the machine BIOS folder selected during Grev Home setup and adds the selected Games folder as a recursive game-list path. Fresh installs are marked setup-complete and configured to start in PCSX2's fullscreen Big Picture interface. Update and repair preserve an existing PCSX2 configuration instead of replacing user choices.
+After PCSX2 generates a version-correct configuration, Grevstation points its BIOS search path at the machine BIOS folder selected during Grevstation setup and adds the selected Games folder as a recursive game-list path. Fresh installs are marked setup-complete and configured to start in PCSX2's fullscreen Big Picture interface. Update and repair preserve an existing PCSX2 configuration instead of replacing user choices.
 
 ## BIOS boundary
 
-PCSX2 requires a PlayStation 2 BIOS to run games. The BIOS is proprietary and Grev Home must never download, bundle, mirror, scrape or otherwise provide BIOS files.
+PCSX2 requires a PlayStation 2 BIOS to run games. The BIOS is proprietary and Grevstation must never download, bundle, mirror, scrape or otherwise provide BIOS files.
 
 The Store product page displays a dynamic setup notice for the current Primary GrevID:
 
 ```text
-BIOS required: PCSX2 cannot run games until a PlayStation 2 BIOS dumped from a console you own has been configured. Put the BIOS files in <the machine BIOS folder selected in Grev Home>, open PCSX2 and select that BIOS. Grev Home has already configured the BIOS search path, Games search path and controller-first fullscreen interface.
+BIOS required: PCSX2 cannot run games until a PlayStation 2 BIOS dumped from a console you own has been configured. Put the BIOS files in <the machine BIOS folder selected in Grevstation>, open PCSX2 and select that BIOS. Grevstation has already configured the BIOS search path, Games search path and controller-first fullscreen interface.
 ```
 
-The displayed folder path resolves from Grev Home's machine defaults rather than being hard-coded to one Windows account/profile.
+The displayed folder path resolves from Grevstation's machine defaults rather than being hard-coded to one Windows account/profile.
 
-A future Grev Home help action may open official PCSX2 BIOS-dumping documentation in the user's browser. That is deliberately outside the initial installer scope.
+A future Grevstation help action may open official PCSX2 BIOS-dumping documentation in the user's browser. That is deliberately outside the initial installer scope.
 
 ## Windows prerequisite
 
-PCSX2's supported Windows build requires the Microsoft Visual C++ x64 runtime. Grev Home checks this prerequisite before accepting PCSX2 as healthy. If it is missing, Install/Repair may download Microsoft's official x64 v14 redistributable and invoke the normal Windows UAC/elevation boundary.
+PCSX2's supported Windows build requires the Microsoft Visual C++ x64 runtime. Grevstation checks this prerequisite before accepting PCSX2 as healthy. If it is missing, Install/Repair may download Microsoft's official x64 v14 redistributable and invoke the normal Windows UAC/elevation boundary.
 
 ## Install workflow
 
@@ -126,7 +126,7 @@ The PCSX2 package health check validates:
 - selected machine BIOS folder exists;
 - `portable.txt` exists and resolves exactly to the current GrevID's PCSX2 AppData root.
 
-A missing BIOS file does **not** make the package itself damaged. Grev Home reports the installation as healthy while clearly reminding the user that their own dumped BIOS still needs to be placed and selected. Grev Home does not guess between multiple BIOS images because region and user choice matter.
+A missing BIOS file does **not** make the package itself damaged. Grevstation reports the installation as healthy while clearly reminding the user that their own dumped BIOS still needs to be placed and selected. Grevstation does not guess between multiple BIOS images because region and user choice matter.
 
 ## Update and repair
 
@@ -145,7 +145,7 @@ Update/Repair:
 - restore the previous binary root if replacement or validation fails;
 - re-register the supported version only after the new package passes validation.
 
-This allows future Grev Home PCSX2 version bumps without deleting BIOS configuration or other PCSX2 profile data.
+This allows future Grevstation PCSX2 version bumps without deleting BIOS configuration or other PCSX2 profile data.
 
 ## Uninstall
 
@@ -167,7 +167,7 @@ Uninstall must never affect another GrevID.
 
 ## Controller/runtime behavior
 
-PCSX2 declares native controller support, and Grev Home now skips the desktop setup wizard in favour of PCSX2's fullscreen Big Picture interface. BIOS selection or unusual controller hardware may still require setup interaction, so Grev Home retains an **enabled temporary per-GrevID controller profile** named `Emulated Keyboard & Mouse` as a fallback.
+PCSX2 declares native controller support, and Grevstation now skips the desktop setup wizard in favour of PCSX2's fullscreen Big Picture interface. BIOS selection or unusual controller hardware may still require setup interaction, so Grevstation retains an **enabled temporary per-GrevID controller profile** named `Emulated Keyboard & Mouse` as a fallback.
 
 Default temporary setup mappings:
 
@@ -184,7 +184,7 @@ Default temporary setup mappings:
 
 These mappings augment PCSX2 only while the Grev controller profile is enabled. They do not disable, replace or rewrite PCSX2's own native controller configuration.
 
-On the first eligible PCSX2 app activation, Grev Home opens the reusable controller guide. It explains why the emulated keyboard/mouse layer is enabled, displays the resolved setup controls and exposes a `Disable Emulated Keyboard & Mouse` helper. The helper:
+On the first eligible PCSX2 app activation, Grevstation opens the reusable controller guide. It explains why the emulated keyboard/mouse layer is enabled, displays the resolved setup controls and exposes a `Disable Emulated Keyboard & Mouse` helper. The helper:
 
 - applies only to the current persistent GrevID;
 - saves the same controller profile with `Enabled = false`;
@@ -196,7 +196,7 @@ On the first eligible PCSX2 app activation, Grev Home opens the reusable control
 
 The guide keeps `Close` as its initially focused action so an accidental first A press cannot disable the setup controls. If the temporary controller profile is disabled, future launch guides are naturally suppressed because the resolved Grev controller profile is no longer active. Re-enabling `Emulated Keyboard & Mouse` from App Settings restores the saved/default mappings without rebuilding them.
 
-Grev Home still owns the surrounding console-shell behavior:
+Grevstation still owns the surrounding console-shell behavior:
 
 - controller-first Store/install flow;
 - Return Home system shortcut;
@@ -206,19 +206,19 @@ Grev Home still owns the surrounding console-shell behavior:
 - tracked session/playtime;
 - Switch/restart/close lifecycle;
 - maximized application activation;
-- return to Grev Home if the PCSX2 window is minimized/hidden.
+- return to Grevstation if the PCSX2 window is minimized/hidden.
 
-System Grev Home shortcuts retain higher priority than app/native controller input.
+System Grevstation shortcuts retain higher priority than app/native controller input.
 
 ## Presentation
 
-PCSX2 initially uses the standard neutral Grev Home package artwork placeholder until an approved PCSX2 default artwork asset is added. This does not block installation or runtime work.
+PCSX2 initially uses the standard neutral Grevstation package artwork placeholder until an approved PCSX2 default artwork asset is added. This does not block installation or runtime work.
 
 Per-GrevID presentation overrides use the same 0.12 presentation contract as RetroArch and Discord.
 
 ## Milestone acceptance
 
-Milestone 0.13 is not physically accepted until the target Grev Home Windows machine confirms:
+Milestone 0.13 is not physically accepted until the target Grevstation Windows machine confirms:
 
 1. PCSX2 appears in Grev Store as a Profile App.
 2. The BIOS notice shows the selected machine-wide BIOS and Games paths.

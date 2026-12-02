@@ -1,6 +1,6 @@
 # Profile tile grid
 
-Grev Home's profile tile grid shares its shape and placement rules with grev.dad's own web tile
+Grevstation's profile tile grid shares its shape and placement rules with grev.dad's own web tile
 grid (`public/profile.js` - `profileTileDefaults()`, `PROFILE_COLUMNS`/`PROFILE_MAX_WIDTH`/
 `PROFILE_MAX_HEIGHT` - and the placement/collision math duplicated in
 `public/profile-tile-controller.js`), so a tile means the same thing wherever it was last edited:
@@ -17,7 +17,7 @@ an unrelated feature this does not cover. An earlier version of this file ported
 `feature`/`link`/`custom` kind onto this system's grid dimensions, which matched neither side; that
 mismatch has been corrected.
 
-`ProfileTiles.cs` (`GrevHome.Profiles`) is the C# side of the grid-tile contract:
+`ProfileTiles.cs` (`Grevstation.Profiles`) is the C# side of the grid-tile contract:
 
 - `ProfileTile` / `ProfileTileLayout` — the tile shape (kind `Text`/`Link`/`Media`/`Stat`, matching
   grev.dad's `tileType`, plus its content and styling fields) and a versioned layout.
@@ -31,7 +31,7 @@ mismatch has been corrected.
 
 One deliberate divergence: grev.dad stores a tile's background picture as an inline base64 data
 URL (like all its other profile media). `ProfileTile.BackgroundMediaFile` instead holds a local
-filename, matching how Grev Home stores every other piece of profile/dashboard media
+filename, matching how Grevstation stores every other piece of profile/dashboard media
 (`DashboardTileOverride.TileMediaFile`, `ProfilePresentationSettings.BannerImageFile`) - this type
 does not carry a multi-megabyte string through memory and every JSON round-trip. Also adds
 `ProfileTileLayout.UpdatedAtUtc`, which the sync layer below uses to decide which side is newer.
@@ -42,16 +42,16 @@ does not carry a multi-megabyte string through memory and every JSON round-trip.
 `GET`/`PUT /api/grev-home/profile-tiles` in `grev-home-sync.ts`) is the bidirectional sync path.
 Last-write-wins by timestamp: whichever side's tiles were saved more recently is downloaded or
 uploaded wholesale (no per-tile merge). A fresh install's local layout has no `UpdatedAtUtc`,
-which always loses to a real cloud timestamp - so linking a fresh Grev Home install and calling
+which always loses to a real cloud timestamp - so linking a fresh Grevstation install and calling
 this once *is* the profile restore path, not a separate one.
 
 `ProfileTileMediaConverter` (`ProfileTiles.cs`) does the media-representation conversion this
 enables: `SaveFromDataUrlAsync` decodes a pulled tile's data URL into a local file (enforcing the
 same 1.4 MB limit `ProfileTileService.SaveAsync` already checks), and `ReadAsDataUrl` re-encodes a
 local file for push, reusing `ProfileMediaDataUrl.TryReadFile` - the same helper (now split out of
-`TryRead`) already used to share a Grev Home avatar/banner as a data URL elsewhere.
+`TryRead`) already used to share a Grevstation avatar/banner as a data URL elsewhere.
 
-`SyncProfileTilesAsync` is a method Grev Home can call, not a job that runs itself - nothing wires
+`SyncProfileTilesAsync` is a method Grevstation can call, not a job that runs itself - nothing wires
 a call site to it yet (e.g. after the tile editor closes, or alongside `SyncAsync`'s own
 progression sync). It also has no automated test: exercising it needs a mocked `HttpClient` and
 the Windows credential store `WindowsCredentialSecretStore` reads from, which `tests/ProfileTiles`
@@ -62,7 +62,7 @@ there.
 
 A mouse can drag a tile anywhere; a gamepad can't point at anything, so grev.dad's drag-and-drop
 model doesn't carry over as-is. `ProfileTileGridEditor.cs` replaces it with a grid cursor built
-directly on Grev Home's existing `InputAction` stream (`Up`/`Down`/`Left`/`Right`/`Accept`/`Back` -
+directly on Grevstation's existing `InputAction` stream (`Up`/`Down`/`Left`/`Right`/`Accept`/`Back` -
 the same actions `MainWindow.AppControllerRuntime.cs` already turns D-Pad input into):
 
 ```text
@@ -181,7 +181,7 @@ For a linked profile, the display name, bio, avatar and banner are the same on b
   grev.dad's list becomes the local list, so games starred on the website show up here too.
 - **RetroAchievements:** Edit Profile → Grev.dad account has a RetroAchievements section. Enter
   only your RetroAchievements username; grev.dad looks the account up with its own API key. No
-  RetroAchievements password or key is ever entered in Grev Home.
+  RetroAchievements password or key is ever entered in Grevstation.
 
 ## Tests
 

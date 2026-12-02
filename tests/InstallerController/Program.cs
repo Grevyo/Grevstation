@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using GrevHome.Installer;
-using static GrevHome.Installer.PadAction;
+using Grevstation.Installer;
+using static Grevstation.Installer.PadAction;
 
 // Installer controller support: the pure input logic, plus static checks that the WPF installer
 // wires it up the way the logic assumes (logical focus, highlight on IsFocused, window activation).

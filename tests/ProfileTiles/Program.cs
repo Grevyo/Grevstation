@@ -1,14 +1,14 @@
-// NOT VERIFIED locally: Grev Home builds/tests on Windows. This is the C# half of the shared
+// NOT VERIFIED locally: Grevstation builds/tests on Windows. This is the C# half of the shared
 // profile-tile contract regression coverage; the grev.dad half runs its real src/profile.ts rules.
 
 using System.IO;
 using System.Text.Json;
-using GrevHome.Input;
-using GrevHome.Online;
-using GrevHome.Profiles;
-using GrevHome.Storage;
+using Grevstation.Input;
+using Grevstation.Online;
+using Grevstation.Profiles;
+using Grevstation.Storage;
 
-var root = Path.Combine(Path.GetTempPath(), "GrevHome-profile-tiles-test-" + Guid.NewGuid().ToString("N"));
+var root = Path.Combine(Path.GetTempPath(), "Grevstation-profile-tiles-test-" + Guid.NewGuid().ToString("N"));
 var paths = new AppPaths(root);
 const string grevId = "GTESTLOCAL";
 paths.EnsureProfileLayout(grevId);
@@ -260,7 +260,7 @@ try
     Check(document.Presence?.ActivityText == "Super Mario World", "presence comes through");
     var documentTiles = document.ToTiles();
     Check(documentTiles.Count == 8 && documentTiles.All(tile => tile.Widget is not null), "every widget tile keeps its widget");
-    Check(ProfileTileGrid.Validate(documentTiles) is null, "grev.dad's tiles are valid in Grev Home");
+    Check(ProfileTileGrid.Validate(documentTiles) is null, "grev.dad's tiles are valid in Grevstation");
     foreach (var tile in documentTiles)
     {
         var view = document.WidgetView(tile)!;

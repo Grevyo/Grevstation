@@ -1,9 +1,9 @@
 // Machine setup that a fresh PC needs before anything else: joining a new Wi-Fi network from the
-// controller keyboard and starting Grev Home with Windows. The Windows calls themselves need real
+// controller keyboard and starting Grevstation with Windows. The Windows calls themselves need real
 // hardware; these check the parts that decide what gets written.
 
 using System.Xml.Linq;
-using GrevHome.Machine;
+using Grevstation.Machine;
 
 // Security classification from the WLAN API's DOT11_AUTH_ALGORITHM / DOT11_CIPHER_ALGORITHM.
 Check(WifiProfileBuilder.Classify(1, 0) == (WifiSecurity.Open, WifiCipher.None), "open networks");
@@ -15,7 +15,7 @@ Check(WifiProfileBuilder.Classify(10, 4).Security == WifiSecurity.Owe, "enhanced
 Check(WifiProfileBuilder.Classify(6, 4).Security == WifiSecurity.Enterprise, "WPA2 enterprise");
 Check(!WifiProfileBuilder.IsSupported(WifiSecurity.Enterprise) && !WifiProfileBuilder.IsSupported(WifiSecurity.Wep), "enterprise and WEP are left to Windows Settings");
 
-// Which networks can be joined from Grev Home.
+// Which networks can be joined from Grevstation.
 var newWpa2 = new WifiNetwork("Home", null, 80, true, false, false, WifiSecurity.Wpa2Personal);
 Check(newWpa2.CanJoin && newWpa2.NeedsPassword, "an unsaved WPA2 network can be joined with a password");
 Check(!(newWpa2 with { CanConnect = true, ProfileName = "Home" }).CanJoin, "a saved network reconnects instead");
@@ -52,8 +52,8 @@ Check(Throws(() => WifiProfileBuilder.BuildProfileXml("Work", WifiSecurity.Enter
 Check(Throws(() => WifiProfileBuilder.BuildProfileXml("Home", WifiSecurity.Wpa2Personal, WifiCipher.Aes, "short")), "invalid passwords are refused before Windows sees them");
 
 // Start with Windows.
-Check(WindowsStartupService.BuildCommand(@"C:\GrevCo\GrevHome\GrevHome.exe") == "\"C:\\GrevCo\\GrevHome\\GrevHome.exe\"", "the Run entry quotes the path");
-Check(new WindowsStartupService(@"C:\GrevCo\GrevHome\GrevHome.exe").IsAvailable, "an installed GrevHome.exe can start with Windows");
+Check(WindowsStartupService.BuildCommand(@"C:\GrevCo\Grevstation\Grevstation.exe") == "\"C:\\GrevCo\\Grevstation\\Grevstation.exe\"", "the Run entry quotes the path");
+Check(new WindowsStartupService(@"C:\GrevCo\Grevstation\Grevstation.exe").IsAvailable, "an installed Grevstation.exe can start with Windows");
 Check(!new WindowsStartupService(@"C:\Program Files\dotnet\dotnet.exe").IsAvailable, "a development run under dotnet cannot");
 Check(WindowsStartupService.IsApprovedEnabled([2, 0, 0, 0]) && !WindowsStartupService.IsApprovedEnabled([3, 0, 0, 0]), "Task Manager's enabled/disabled byte is read");
 

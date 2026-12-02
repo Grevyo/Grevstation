@@ -7,6 +7,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/GrevHome/GrevHome.csproj" />
+    <ProjectReference Include="../../src/Grevstation/Grevstation.csproj" />
   </ItemGroup>
 </Project>

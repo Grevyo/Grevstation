@@ -12,7 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
-namespace GrevHome.Installer;
+namespace Grevstation.Installer;
 
 public partial class MainWindow : Window
 {
@@ -23,8 +23,8 @@ public partial class MainWindow : Window
     private int _page;
     private bool _installing;
     private bool _installed;
-    private string _gamesPath = @"C:\GrevCo\GrevHome\Games";
-    private string _biosPath = @"C:\GrevCo\GrevHome\bios";
+    private string _gamesPath = @"C:\GrevCo\Grevstation\Games";
+    private string _biosPath = @"C:\GrevCo\Grevstation\bios";
     private readonly PadInput _pad = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private RetryMode _retry;
@@ -33,7 +33,7 @@ public partial class MainWindow : Window
 
     private enum RetryMode { None, Install, Update }
 
-    private const string DefaultInstallDirectory = @"C:\GrevCo\GrevHome";
+    private const string DefaultInstallDirectory = @"C:\GrevCo\Grevstation";
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{EA4D6CAE-5909-4557-9BC2-0C9B89151999}_is1";
 
     public MainWindow()
@@ -67,18 +67,18 @@ public partial class MainWindow : Window
     private async Task RunUpdateAsync()
     {
         ShowPage(5);
-        InstallTitle.Text = "Updating Grev Home";
-        InstallStatus.Text = "Waiting for Grev Home to close safely";
+        InstallTitle.Text = "Updating Grevstation";
+        InstallStatus.Text = "Waiting for Grevstation to close safely";
         try
         {
-            await WaitForGrevHomeToExitAsync(TimeSpan.FromSeconds(30));
+            await WaitForGrevstationToExitAsync(TimeSpan.FromSeconds(30));
             await RunInstallerAsync(skipRunningAppCheck: true);
             if (!_installed) return;
 
-            var app = Path.Combine(ResolveInstallDirectory(), "GrevHome.exe");
+            var app = Path.Combine(ResolveInstallDirectory(), "Grevstation.exe");
             if (!File.Exists(app))
             {
-                throw new FileNotFoundException("The update completed, but Grev Home could not be found.", app);
+                throw new FileNotFoundException("The update completed, but Grevstation could not be found.", app);
             }
 
             Process.Start(new ProcessStartInfo(app) { UseShellExecute = true });
@@ -98,14 +98,23 @@ public partial class MainWindow : Window
         }
     }
 
-    private static async Task WaitForGrevHomeToExitAsync(TimeSpan timeout)
+    /// <summary>
+    /// Process names of the shell. An update from a build made before the rename to Grevstation is
+    /// started by GrevHome.exe, so setup must wait for that one to close too.
+    /// </summary>
+    private static readonly string[] AppProcessNames = ["Grevstation", "GrevHome"];
+
+    private static bool IsAppRunning() =>
+        AppProcessNames.Any(name => Process.GetProcessesByName(name).Any(process => !process.HasExited));
+
+    private static async Task WaitForGrevstationToExitAsync(TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
-        while (Process.GetProcessesByName("GrevHome").Any(process => !process.HasExited))
+        while (IsAppRunning())
         {
             if (DateTime.UtcNow >= deadline)
             {
-                throw new InvalidOperationException("Grev Home did not close in time. Close it completely, then select Try again.");
+                throw new InvalidOperationException("Grevstation did not close in time. Close it completely, then select Try again.");
             }
 
             await Task.Delay(200);
@@ -148,7 +157,7 @@ public partial class MainWindow : Window
         BackButton.Visibility = _page is > 0 and < 5 ? Visibility.Visible : Visibility.Collapsed;
         NavigationBar.Visibility = _page == 5 && !_installed ? Visibility.Collapsed : Visibility.Visible;
         ControllerHint.Visibility = _page == 5 ? Visibility.Collapsed : Visibility.Visible;
-        NextButton.Content = _page switch { 0 => "Get started", 4 => "Install Grev Home", 5 => "Launch Grev Home", _ => "Continue" };
+        NextButton.Content = _page switch { 0 => "Get started", 4 => "Install Grevstation", 5 => "Launch Grevstation", _ => "Continue" };
         Dispatcher.InvokeAsync(FocusPageStart, DispatcherPriority.Input);
     }
 
@@ -179,7 +188,7 @@ public partial class MainWindow : Window
         {
             if (PcGamesCheck.IsChecked != true && AppsCheck.IsChecked != true && EmulatorsCheck.IsChecked != true)
             {
-                ShowNotice("Choose at least one thing you want Grev Home to handle.");
+                ShowNotice("Choose at least one thing you want Grevstation to handle.");
                 return;
             }
             ShowPage(EmulatorsCheck.IsChecked == true ? 2 : 3); return;
@@ -198,7 +207,7 @@ public partial class MainWindow : Window
             if ((GamesExisting.IsChecked == true && !Directory.Exists(_gamesPath)) ||
                 (EmulatorsCheck.IsChecked == true && BiosExisting.IsChecked == true && !Directory.Exists(_biosPath)))
             {
-                ShowNotice("Choose existing folders for the options you picked, or switch back to the Grev Home standard.");
+                ShowNotice("Choose existing folders for the options you picked, or switch back to the Grevstation standard.");
                 return;
             }
             ReadySelectionText.Text = string.Join(" · ", SelectedUsage());
@@ -207,10 +216,10 @@ public partial class MainWindow : Window
         if (_page == 4) { _ = RunInstallerAsync(); return; }
         if (_page == 5 && _installed)
         {
-            var app = Path.Combine(ResolveInstallDirectory(), "GrevHome.exe");
+            var app = Path.Combine(ResolveInstallDirectory(), "Grevstation.exe");
             if (!File.Exists(app))
             {
-                ShowNotice($"Grev Home was installed, but GrevHome.exe was not found in {Path.GetDirectoryName(app)}.");
+                ShowNotice($"Grevstation was installed, but Grevstation.exe was not found in {Path.GetDirectoryName(app)}.");
                 return;
             }
             Process.Start(new ProcessStartInfo(app) { UseShellExecute = true });
@@ -245,8 +254,8 @@ public partial class MainWindow : Window
         BrowseBiosButton.Visibility = BiosExisting.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         GamesStandardNotice.Visibility = GamesStandard.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         BiosStandardNotice.Visibility = BiosStandard.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (GamesStandard.IsChecked == true) _gamesPath = @"C:\GrevCo\GrevHome\Games";
-        if (BiosStandard.IsChecked == true) _biosPath = @"C:\GrevCo\GrevHome\bios";
+        if (GamesStandard.IsChecked == true) _gamesPath = @"C:\GrevCo\Grevstation\Games";
+        if (BiosStandard.IsChecked == true) _biosPath = @"C:\GrevCo\Grevstation\bios";
         GamesPathText.Text = _gamesPath;
         BiosPathText.Text = _biosPath;
     }
@@ -357,7 +366,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Where Grev Home is actually installed. Inno Setup reuses an existing install's folder on
+    /// Where Grevstation is actually installed. Inno Setup reuses an existing install's folder on
     /// upgrade and records it under the uninstall key, so launching or updating must read it
     /// rather than assume the default.
     /// </summary>
@@ -380,6 +389,102 @@ public partial class MainWindow : Window
         return DefaultInstallDirectory;
     }
 
+    private const string LegacyFolderName = "GrevHome";
+    private const string FolderName = "Grevstation";
+
+    /// <summary>
+    /// Builds from before the rename to Grevstation installed (and kept all their data) in
+    /// ...\GrevCo\GrevHome. Move that folder to ...\GrevCo\Grevstation, then leave a junction at the
+    /// old path so any absolute path saved in a profile, emulator config or game library keeps
+    /// resolving. It is a rename on the same drive, so it is instant and all-or-nothing. If it
+    /// cannot happen (something has a file open in there), Grevstation is installed into the old
+    /// folder instead and keeps working from it. Returns the folder to install into.
+    /// </summary>
+    private static string PrepareInstallDirectory(string migrationLogPath)
+    {
+        var current = ResolveInstallDirectory();
+        if (string.Equals(current, DefaultInstallDirectory, StringComparison.OrdinalIgnoreCase))
+        {
+            // No previous install recorded. A hand-made legacy folder may still hold data.
+            var legacyDefault = Path.Combine(Path.GetDirectoryName(DefaultInstallDirectory)!, LegacyFolderName);
+            if (Directory.Exists(DefaultInstallDirectory) || !Directory.Exists(legacyDefault)) return current;
+            current = legacyDefault;
+        }
+
+        var currentInfo = new DirectoryInfo(current);
+        var parent = currentInfo.Parent;
+        if (parent is null ||
+            !string.Equals(currentInfo.Name, LegacyFolderName, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(parent.Name, "GrevCo", StringComparison.OrdinalIgnoreCase))
+        {
+            return current; // A custom install location: leave it exactly where the user put it.
+        }
+
+        var target = Path.Combine(parent.FullName, FolderName);
+        if (currentInfo.Exists && currentInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            // Already migrated; the old path is the compatibility junction.
+            return Directory.Exists(target) ? target : current;
+        }
+
+        if (!currentInfo.Exists) return target;
+        if (Directory.Exists(target))
+        {
+            LogMigration(migrationLogPath, $"Both {current} and {target} exist; not merging them. Installing into {current}.");
+            return current;
+        }
+
+        try
+        {
+            Directory.Move(current, target);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogMigration(migrationLogPath, $"Could not move {current} to {target}: {ex.Message}. Installing into {current}.");
+            return current;
+        }
+
+        LogMigration(migrationLogPath, $"Moved {current} to {target}.");
+        if (TryCreateJunction(current, target))
+        {
+            LogMigration(migrationLogPath, $"Left a junction at {current} pointing to {target}.");
+        }
+        else
+        {
+            LogMigration(migrationLogPath, $"Could not create a junction at {current}; saved absolute paths may need updating.");
+        }
+        return target;
+    }
+
+    private static bool TryCreateJunction(string linkPath, string targetPath)
+    {
+        try
+        {
+            // Directory junctions need no administrator rights or Developer Mode, unlike symlinks.
+            var start = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true };
+            foreach (var argument in new[] { "/c", "mklink", "/J", linkPath, targetPath }) start.ArgumentList.Add(argument);
+            using var process = Process.Start(start);
+            if (process is null) return false;
+            process.WaitForExit(15000);
+            return process.HasExited && process.ExitCode == 0 && Directory.Exists(linkPath);
+        }
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private static void LogMigration(string logPath, string message)
+    {
+        try
+        {
+            File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     private async Task RunInstallerAsync(bool skipRunningAppCheck = false)
     {
         _installing = true;
@@ -391,24 +496,25 @@ public partial class MainWindow : Window
             progress = Math.Min(92, progress + Math.Max(0.15, (94 - progress) / 90));
             InstallProgress.Value = progress;
             InstallPercent.Text = $"{progress:0}%";
-            InstallStatus.Text = progress < 25 ? "Preparing the Grev Home engine" : progress < 72 ? "Installing Grev Home and browser components" : "Finishing your setup";
+            InstallStatus.Text = progress < 25 ? "Preparing the Grevstation engine" : progress < 72 ? "Installing Grevstation and browser components" : "Finishing your setup";
         };
         progressTimer.Start();
 
         string? tempRoot = null;
         try
         {
-            if (!skipRunningAppCheck && Process.GetProcessesByName("GrevHome").Any(process => !process.HasExited))
+            if (!skipRunningAppCheck && IsAppRunning())
             {
-                throw new InvalidOperationException("Grev Home is still running. Close it completely, then select Try again.");
+                throw new InvalidOperationException("Grevstation is still running. Close it completely, then select Try again.");
             }
 
-            tempRoot = Path.Combine(Path.GetTempPath(), "GrevHomeInstaller", Guid.NewGuid().ToString("N"));
+            tempRoot = Path.Combine(Path.GetTempPath(), "GrevstationInstaller", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempRoot);
-            var enginePath = Path.Combine(tempRoot, "GrevHomeSetupEngine.exe");
-            var logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Grev Home", "Installer Logs");
+            var enginePath = Path.Combine(tempRoot, "GrevstationSetupEngine.exe");
+            var logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Grevstation", "Installer Logs");
             Directory.CreateDirectory(logDirectory);
             var logPath = Path.Combine(logDirectory, $"setup-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+            var installDirectory = await Task.Run(() => PrepareInstallDirectory(Path.Combine(logDirectory, "rename-migration.log")));
             await ExtractEngineAsync(enginePath);
 
             var selectedConsoles = string.Join('|', ConsoleChecks().Where(x => x.IsChecked == true).Select(x => x.Content?.ToString()));
@@ -421,6 +527,7 @@ public partial class MainWindow : Window
             foreach (var argument in new[]
             {
                 "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", $"/LOG={logPath}",
+                $"/DIR={installDirectory}",
                 $"/UPDATE={(_updateMode ? 1 : 0)}",
                 $"/GAMESROOT={_gamesPath}", $"/BIOSROOT={_biosPath}",
                 $"/PCGAMES={(PcGamesCheck.IsChecked == true ? 1 : 0)}",
@@ -436,13 +543,13 @@ public partial class MainWindow : Window
             progressTimer.Stop();
             InstallProgress.Value = 100;
             InstallPercent.Text = "100%";
-            InstallTitle.Text = "Your Grev Home is ready.";
+            InstallTitle.Text = "Your Grevstation is ready.";
             InstallStatus.Text = $"Installed at {ResolveInstallDirectory()}";
             _installed = true;
             _installing = false;
             NavigationBar.Visibility = Visibility.Visible;
             BackButton.Visibility = Visibility.Collapsed;
-            NextButton.Content = "Launch Grev Home";
+            NextButton.Content = "Launch Grevstation";
             NextButton.Focus();
         }
         catch (Exception ex)
@@ -495,8 +602,8 @@ public partial class MainWindow : Window
 
     private async Task ExtractEngineAsync(string destination)
     {
-        await using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("GrevHomeSetupEngine.exe")
-            ?? throw new InvalidOperationException("The embedded setup engine is missing. Download a complete Grev Home installer.");
+        await using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("GrevstationSetupEngine.exe")
+            ?? throw new InvalidOperationException("The embedded setup engine is missing. Download a complete Grevstation installer.");
         await using var file = File.Create(destination);
         await resource.CopyToAsync(file);
     }
@@ -518,7 +625,7 @@ public partial class MainWindow : Window
     {
         if (_installing)
         {
-            InstallStatus.Text = "Please let Grev Home finish installing before closing this window.";
+            InstallStatus.Text = "Please let Grevstation finish installing before closing this window.";
             e.Cancel = true;
         }
         base.OnClosing(e);

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>GrevstationSetup</AssemblyName>
+    <RootNamespace>Grevstation.Installer</RootNamespace>
+    <ApplicationIcon>..\..\src\Grevstation\Assets\Brand\Grevstation.ico</ApplicationIcon>
+    <Version>0.19.0</Version>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\GrevMark.png" />
+    <Resource Include="Assets\GrevCo.jpeg" />
+    <Resource Include="..\..\src\Grevstation\Assets\Brand\GrevstationLogo.png" Link="Assets\GrevstationLogo.png" />
+    <EmbeddedResource Include="$(EnginePath)"
+                      LogicalName="GrevstationSetupEngine.exe"
+                      Condition="'$(EnginePath)' != ''" />
+  </ItemGroup>
+</Project>

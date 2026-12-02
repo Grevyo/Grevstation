@@ -1,9 +1,9 @@
 using System.IO;
-using GrevHome.Presentation;
-using GrevHome.Storage;
+using Grevstation.Presentation;
+using Grevstation.Storage;
 
 // Theme resolution across the Admin's machine scope and each GrevID's private scope.
-var root = Path.Combine(Path.GetTempPath(), "GrevHome-themes-" + Guid.NewGuid().ToString("N"));
+var root = Path.Combine(Path.GetTempPath(), "Grevstation-themes-" + Guid.NewGuid().ToString("N"));
 try
 {
     var paths = new AppPaths(root);

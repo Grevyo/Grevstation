@@ -1,6 +1,6 @@
 # Standalone emulator packages
 
-Grev Home 0.17 adds verified portable packages for the systems that are not
+Grevstation 0.17 adds verified portable packages for the systems that are not
 covered by RetroArch or PCSX2. Every package is installed silently into the
 current GrevID, is prepared for direct launching, and is kept out of Windows
 startup by the Store policy.
@@ -15,7 +15,7 @@ startup by the Store policy.
 | xemu 0.8.136 | Xbox | `Xbox` | Select user-owned MCPX, flash BIOS, and HDD image once |
 | Vita3K continuous-2026-09-17 | PlayStation Vita | `PS Vita` | Install official Vita firmware and game packages in Vita3K |
 
-PlayStation 1 and PSP continue to use RetroArch, so Grev Home does not install
+PlayStation 1 and PSP continue to use RetroArch, so Grevstation does not install
 duplicate DuckStation or PPSSPP applications. Vita packages are installed into
 Vita3K's managed library rather than launched directly as `.vpk` files; the
 Store tile opens Vita3K for that installation step.
@@ -29,10 +29,10 @@ Store tile opens Vita3K for that installation step.
 - Mutable configuration, saves, virtual storage, and installed title data are
   retained during update and repair.
 - Shared Games and BIOS roots are recorded during setup; firmware, keys, BIOS
-  images, and copyrighted system files are never bundled by Grev Home.
+  images, and copyrighted system files are never bundled by Grevstation.
 - Each installation belongs to one GrevID. Uninstall removes its emulator
   binaries while preserving that profile's configuration and saves.
-- Grev Home removes startup entries for every Store-managed application after
+- Grevstation removes startup entries for every Store-managed application after
   package operations and at the end of a session.
 
 ## Controller and readiness behaviour
@@ -55,7 +55,7 @@ or null defaults. Anything a person mapped is never replaced.
 
 First-run prompts that would stop a controller-only launch are switched off:
 Dolphin's auto-update prompt (`[AutoUpdate] UpdateTrack =`), Cemu's update check
-(`check_update`; its Getting Started dialog is already skipped because Grev Home
+(`check_update`; its Getting Started dialog is already skipped because Grevstation
 writes `settings.xml`), and RPCS3's welcome box and update check
 (`GuiConfigs/CurrentSettings.ini`). Grev Store owns emulator updates.
 `tests/EmulatorSetup` checks all of this.

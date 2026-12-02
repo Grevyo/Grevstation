@@ -1,10 +1,10 @@
-# Grev Home custom installer
+# Grevstation custom installer
 
-Grev Home 0.16 replaces the visible stock setup wizard with a controller-first WPF experience. The established Inno Setup package remains embedded as a silent engine so upgrades, shortcuts, WebView2 installation and uninstall registration retain their existing behaviour.
+Grevstation 0.16 replaces the visible stock setup wizard with a controller-first WPF experience. The established Inno Setup package remains embedded as a silent engine so upgrades, shortcuts, WebView2 installation and uninstall registration retain their existing behaviour.
 
 ## Brand roles
 
-- `GrevHomeLogo.png` is the main product identity. It is used in the installer header, animated hero and installation state.
+- `GrevstationLogo.png` is the main product identity. It is used in the installer header, animated hero and installation state.
 - `GrevMark.png` is the personal Grev identity. It appears as the creator signature.
 - `GrevCo.jpeg` is the company identity. It appears as a stable signature card in the installer rail.
 
@@ -14,9 +14,9 @@ The source assets live in `installer/Launcher/Assets` and are compiled into the 
 
 Every action is available by mouse and keyboard. XInput controllers in any of the four slots support D-pad or left-stick focus movement, A to select, and B to go back. Focus remains visibly outlined throughout the flow.
 
-Nothing in the flow opens a Windows dialog a controller cannot operate: validation messages appear inline above the navigation bar, and "Use my existing folder" opens Grev Home's own folder browser (drives, then folders, as focusable buttons, with Up a level / Cancel / Use this folder).
+Nothing in the flow opens a Windows dialog a controller cannot operate: validation messages appear inline above the navigation bar, and "Use my existing folder" opens Grevstation's own folder browser (drives, then folders, as focusable buttons, with Up a level / Cancel / Use this folder).
 
-Launching and updating use the folder Grev Home is actually installed in, read from Inno Setup's uninstall registration, with `C:\GrevCo\GrevHome` only as the fallback.
+Launching and updating use the folder Grevstation is actually installed in, read from Inno Setup's uninstall registration, with `C:\GrevCo\Grevstation` only as the fallback.
 
 ## Setup choices
 
@@ -25,16 +25,16 @@ The installer accepts any combination of PC games, apps and emulators. Emulator 
 Games and BIOS each provide the same two choices:
 
 - Use my existing folder (browse to directory).
-- Use the Grev Home standard under `C:\GrevCo\GrevHome`.
+- Use the Grevstation standard under `C:\GrevCo\Grevstation`.
 
-Grev Home never downloads BIOS or firmware files.
+Grevstation never downloads BIOS or firmware files.
 
-When a standard location is selected, the installer visibly warns that the user must move their own legally obtained ROMs and ISOs into the Games folder, and legally obtained BIOS or firmware files from hardware they own into the BIOS folder. Grev Home does not provide these files.
+When a standard location is selected, the installer visibly warns that the user must move their own legally obtained ROMs and ISOs into the Games folder, and legally obtained BIOS or firmware files from hardware they own into the BIOS folder. Grevstation does not provide these files.
 
 ## Packaging
 
-Run `installer\build-installer.ps1` on Windows. It publishes Grev Home, downloads and validates Microsoft's WebView2 bootstrapper, compiles the silent Inno engine, embeds it in the self-contained WPF launcher and writes `dist\GrevHomeSetup.exe` plus its SHA-256 file.
+Run `installer\build-installer.ps1` on Windows. It publishes Grevstation, downloads and validates Microsoft's WebView2 bootstrapper, compiles the silent Inno engine, embeds it in the self-contained WPF launcher and writes `dist\GrevstationSetup.exe` plus its SHA-256 file.
 
-CI also executes the silent engine into a disposable directory and verifies that `GrevHome.exe` was genuinely installed before publishing a release. Runtime failures retain a timestamped engine log under `%LOCALAPPDATA%\Grev Home\Installer Logs`; the custom failure screen reports the useful engine detail and log location. A running Grev Home instance is detected before the engine starts and produces a direct instruction instead of an unexplained exit code.
+CI also executes the silent engine into a disposable directory and verifies that `Grevstation.exe` was genuinely installed before publishing a release. Runtime failures retain a timestamped engine log under `%LOCALAPPDATA%\Grevstation\Installer Logs`; the custom failure screen reports the useful engine detail and log location. A running Grevstation instance is detected before the engine starts and produces a direct instruction instead of an unexplained exit code.
 
-When Grev Home launches a verified release with `--update`, the custom installer enters update mode automatically. It waits for the existing shell to close, runs the embedded engine silently, preserves runtime-created profiles, games, artwork and settings, then reopens the updated Grev Home shell. A failed or timed-out update remains on a recoverable Try again screen instead of abandoning the downloaded installer.
+When Grevstation launches a verified release with `--update`, the custom installer enters update mode automatically. It waits for the existing shell to close, runs the embedded engine silently, preserves runtime-created profiles, games, artwork and settings, then reopens the updated Grevstation shell. A failed or timed-out update remains on a recoverable Try again screen instead of abandoning the downloaded installer.

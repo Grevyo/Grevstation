@@ -1,6 +1,6 @@
-# Grev Home Settings backbone
+# Grevstation Settings backbone
 
-Milestone 0.6 introduces the first real Settings dashboard inside the permanent Grev Home shell.
+Milestone 0.6 introduces the first real Settings dashboard inside the permanent Grevstation shell.
 
 ## Settings ownership rule
 
@@ -16,7 +16,7 @@ future dashboard preferences
 future accessibility preferences
 future per-user audio/UI preferences
 future account connections
-future emulator/app preferences that Grev Home owns
+future emulator/app preferences that Grevstation owns
 ```
 
 0.6 implements Display Name editing through the existing `profile.json`. Username and GrevID remain immutable.
@@ -37,10 +37,10 @@ future runtime recovery settings
 0.6 implements controller system shortcuts through:
 
 ```text
-C:\GrevCo\GrevHome\Data\Input\controller-shortcuts.json
+C:\GrevCo\Grevstation\Data\Input\controller-shortcuts.json
 ```
 
-(See `CONTROLLER_SHORTCUTS.md`; `GREV_HOME_ROOT` can redirect the root for testing.)
+(See `CONTROLLER_SHORTCUTS.md`; `GREVSTATION_ROOT` can redirect the root for testing.)
 
 The settings UI edits the same `ControllerShortcutService` configuration consumed by the runtime; there is no second copy of shortcut state in the UI.
 
@@ -63,7 +63,7 @@ Select Record / Re-record
         ↓
 release the controller button used to open the recorder
         ↓
-Grev Home waits for a neutral controller state
+Grevstation waits for a neutral controller state
         ↓
 hold the desired combination together
         ↓
@@ -80,7 +80,7 @@ The recorder captures the largest combination held before release and supports u
 
 ## Recovery rule
 
-Return Home remains the controller recovery action. Users may remap it completely, but Grev Home refuses to save a shortcut configuration with no enabled Return Home binding.
+Return Home remains the controller recovery action. Users may remap it completely, but Grevstation refuses to save a shortcut configuration with no enabled Return Home binding.
 
 If a manually edited shortcut file is invalid, the runtime uses safe defaults for that session instead of losing the controller escape route.
 

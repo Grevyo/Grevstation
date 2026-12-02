@@ -5,7 +5,7 @@ brand-matched default tile colour. Store, Installed Apps, app details and profil
 resolve that same packaged resource, so artwork is present before installation and never depends on
 an emulator's install directory. Per-profile presentation overrides can still replace either value.
 
-Grev Store is the discovery and management surface for every application that Grev Home officially supports through a trusted package definition.
+Grev Store is the discovery and management surface for every application that Grevstation officially supports through a trusted package definition.
 
 The wider lifecycle/capability/runtime contract is documented in `docs/APP_PLATFORM.md`. This document concentrates on Store discovery, product-page behavior and presentation.
 
@@ -26,12 +26,12 @@ The package definition owns:
 - version/update policy;
 - reusable onboarding metadata where applicable;
 - Store description;
-- Grev Home integration descriptions;
-- Grev Home default presentation.
+- Grevstation integration descriptions;
+- Grevstation default presentation.
 
 The Store is populated from these trusted package definitions. A supported installer must not be implemented as a hidden/manual workflow that is missing from Grev Store.
 
-Package-specific install/update/repair/uninstall code remains individual. The shared trusted installer registry only routes Grev Home to the implementation declared by the package's `InstallerId`; it is not an arbitrary script system.
+Package-specific install/update/repair/uninstall code remains individual. The shared trusted installer registry only routes Grevstation to the implementation declared by the package's `InstallerId`; it is not an arbitrary script system.
 
 ## Store categories
 
@@ -64,7 +64,7 @@ Its binaries/data ownership and install/update/repair/uninstall operations remai
 
 ### Global App
 
-A Global App has one Windows/machine installation while each persistent GrevID has independent Grev Home library membership. Discord is the reference implementation.
+A Global App has one Windows/machine installation while each persistent GrevID has independent Grevstation library membership. Discord is the reference implementation.
 
 For a Global App:
 
@@ -75,7 +75,7 @@ For a Global App:
 
 ## Store product page
 
-Selecting an app/package in the Grev Store grid opens a dedicated internal product page inside the permanent Grev Home `MainWindow`.
+Selecting an app/package in the Grev Store grid opens a dedicated internal product page inside the permanent Grevstation `MainWindow`.
 
 The grid is discovery only; selecting a card must not immediately install software.
 
@@ -87,7 +87,7 @@ The product page shows:
 - per-profile/global/native app-data behavior;
 - controller-support declaration;
 - what the application does;
-- how the application integrates with Grev Home;
+- how the application integrates with Grevstation;
 - expected/current install location;
 - lifecycle state;
 - installed version/date/owner where available;
@@ -133,17 +133,17 @@ Examples:
 - a Profile App may show `Uninstall` when its trusted package declares profile uninstall;
 - a Global App may show `Remove from Library`, while machine uninstall remains Admin Console only.
 
-For a Profile App, install/update/repair/uninstall require the correct persistent Primary GrevID. Update/repair/uninstall are blocked while Grev Home is tracking that package as running.
+For a Profile App, install/update/repair/uninstall require the correct persistent Primary GrevID. Update/repair/uninstall are blocked while Grevstation is tracking that package as running.
 
-`Open` launches the existing installed manifest through Grev Home's central runtime/session manager.
+`Open` launches the existing installed manifest through Grevstation's central runtime/session manager.
 
 All package-changing actions delegate to the trusted installer registry. The Store page must never implement generic unsafe download/extract/delete behavior itself.
 
 ## Windows startup policy
 
-Store apps are opt-in launches. Installing, adopting, updating or repairing a package removes that app's matching per-user Windows `Run`, `RunOnce`, StartupApproved and Startup-folder entries. Grev Home re-applies the same rule when a managed app session ends because native applications can recreate their startup entry while open.
+Store apps are opt-in launches. Installing, adopting, updating or repairing a package removes that app's matching per-user Windows `Run`, `RunOnce`, StartupApproved and Startup-folder entries. Grevstation re-applies the same rule when a managed app session ends because native applications can recreate their startup entry while open.
 
-This policy applies generically to every trusted Store package and leaves unrelated startup entries and vendor update mechanisms untouched. Grev Home itself may later gain an explicit appliance-startup option, but that never grants Store apps permission to launch at Windows sign-in.
+This policy applies generically to every trusted Store package and leaves unrelated startup entries and vendor update mechanisms untouched. Grevstation itself may later gain an explicit appliance-startup option, but that never grants Store apps permission to launch at Windows sign-in.
 
 ## Current trusted package examples
 
@@ -168,7 +168,7 @@ Discord (`discord`) is the reference Global App.
 It currently demonstrates:
 
 - one Windows-user installation;
-- per-GrevID Grev Home library membership;
+- per-GrevID Grevstation library membership;
 - native Discord account/update ownership;
 - trusted install/registration;
 - package health inspection and repair;
@@ -178,11 +178,11 @@ It currently demonstrates:
 - reusable controller onboarding;
 - package-defined maximized launch behavior.
 
-Discord intentionally does not expose a Grev Home `Update` action because Discord owns its native Stable updater.
+Discord intentionally does not expose a Grevstation `Update` action because Discord owns its native Stable updater.
 
 ## Default app-tile presentation
 
-Every supported package has an author-defined default presentation that works for every Grev Home user.
+Every supported package has an author-defined default presentation that works for every Grevstation user.
 
 The default app tile is intentionally simple:
 
@@ -191,7 +191,7 @@ The default app tile is intentionally simple:
 - app display name;
 - no category, install scope, description, version, initials, abbreviations or other technical text inside the tile.
 
-The Store/product-list surfaces must never use text such as `RA`, `APP`, `PCSX2` or similar initials as substitute artwork. If a package image has not yet been supplied, Grev Home uses one neutral graphical placeholder containing no text.
+The Store/product-list surfaces must never use text such as `RA`, `APP`, `PCSX2` or similar initials as substitute artwork. If a package image has not yet been supplied, Grevstation uses one neutral graphical placeholder containing no text.
 
 All richer information belongs on the product/details page rather than being squeezed into the app tile.
 
@@ -203,7 +203,7 @@ Each package may define defaults for:
 - tile media;
 - hero media.
 
-Package defaults are owned by Grev Home/package authors and are safe to restore at any time.
+Package defaults are owned by Grevstation/package authors and are safe to restore at any time.
 
 ## User presentation overrides
 
@@ -212,7 +212,7 @@ After an app is installed, a persistent GrevID may customise its presentation wi
 Overrides live under:
 
 ```text
-C:\GrevCo\GrevHome\Profiles\<GrevID>\Presentation\Apps\<AppId>\
+C:\GrevCo\Grevstation\Profiles\<GrevID>\Presentation\Apps\<AppId>\
 ├── presentation.json
 ├── icon.<ext>
 ├── tile.<ext>
@@ -247,7 +247,7 @@ A dedicated animated-media renderer can evolve independently. If animation is un
 
 ## Default theme app-card size
 
-The shipped/default Grev Home theme uses one canonical application tile size:
+The shipped/default Grevstation theme uses one canonical application tile size:
 
 ```text
 285 × 145
@@ -287,7 +287,7 @@ Admin permission is checked again when the operation executes, and machine unins
 
 ## Package philosophy
 
-Grev Home does not provide an arbitrary installer scripting engine.
+Grevstation does not provide an arbitrary installer scripting engine.
 
 Every supported app gets an individual trusted package implementation because distribution, configuration and lifecycle behavior differ. Shared Store/lifecycle/capability/registry infrastructure exists so adding future packages such as PCSX2 or Dolphin does not require hardcoding app-name branches throughout the shell.
 

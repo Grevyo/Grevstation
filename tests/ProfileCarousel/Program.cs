@@ -5,14 +5,14 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using System.Windows.Markup;
 using System.Xml.Linq;
-using GrevHome.Input;
-using GrevHome.Dashboard;
-using GrevHome.Online;
-using GrevHome.Presentation;
-using GrevHome.Profiles;
-using GrevHome.Sessions;
-using GrevHome.Storage;
-using GrevHome.Views;
+using Grevstation.Input;
+using Grevstation.Dashboard;
+using Grevstation.Online;
+using Grevstation.Presentation;
+using Grevstation.Profiles;
+using Grevstation.Sessions;
+using Grevstation.Storage;
+using Grevstation.Views;
 
 internal static class Program
 {
@@ -22,7 +22,7 @@ internal static class Program
         // Load only the app's styles, never its real startup/lifecycle handler.
         var app=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
         XNamespace presentation="http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-        var source=XDocument.Load("src/GrevHome/App.xaml");
+        var source=XDocument.Load("src/Grevstation/App.xaml");
         var resources=new XElement(presentation+"ResourceDictionary",
             new XAttribute(XNamespace.Xmlns+"x","http://schemas.microsoft.com/winfx/2006/xaml"),
             source.Root!.Element(presentation+"Application.Resources")!.Nodes());
@@ -97,7 +97,7 @@ internal static class Program
         Check(inactiveTile.BorderThickness.Left==0,"Dashboard tiles must not show an idle grey outline");
         string? previewBackground=null;
         dashboard.BackgroundPreviewRequested+=path=>previewBackground=path;
-        var previewPresentation=new GrevHome.Store.ResolvedAppPresentation("Test","#151923",null,"tile.png","hero.png",false);
+        var previewPresentation=new Grevstation.Store.ResolvedAppPresentation("Test","#151923",null,"tile.png","hero.png",false);
         var previewActivity=new DashboardAppActivity("test","Test",10,1,DateTimeOffset.UtcNow,true,true,null,previewPresentation,null);
         dashboard.SetDashboardData(new DashboardDataSnapshot(10,1,1,previewActivity,[previewActivity]));
         var continueTile=(Button)dashboard.FindName("ContinueButton");
@@ -157,7 +157,7 @@ internal static class Program
         ((Button)settings.FindName("AnimationSpeedButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(changedMotion?.AnimationSpeed==ShellAnimationSpeed.Fast,"Animation speed must cycle from Normal to Fast");
 
-        var motionRoot=Path.Combine(Path.GetTempPath(),"GrevHomeMotionTest-"+Guid.NewGuid().ToString("N"));
+        var motionRoot=Path.Combine(Path.GetTempPath(),"GrevstationMotionTest-"+Guid.NewGuid().ToString("N"));
         try
         {
             var motionService=new ShellMotionSettingsService(new AppPaths(motionRoot));
@@ -221,12 +221,12 @@ internal static class Program
         ShellTileMotion.Press(framedTile);
         Check(ReferenceEquals(framedTile.Effect,ownEffect),"Tile hover motion must never replace a tile's own effect");
 
-        var guestRoot=Path.Combine(Path.GetTempPath(),"GrevHomeBuiltInGuestTest-"+Guid.NewGuid().ToString("N"));
+        var guestRoot=Path.Combine(Path.GetTempPath(),"GrevstationBuiltInGuestTest-"+Guid.NewGuid().ToString("N"));
         try
         {
             var profilesService=new ProfileService(new AppPaths(guestRoot));
             var builtInGuest=profilesService.EnsureBuiltInGuestAsync().GetAwaiter().GetResult();
-            Check(builtInGuest.IsBuiltInGuest && builtInGuest.Role==AccountRole.Guest && builtInGuest.DisplayName=="Guest","A fixed built-in Guest must exist on a new Grev Home system");
+            Check(builtInGuest.IsBuiltInGuest && builtInGuest.Role==AccountRole.Guest && builtInGuest.DisplayName=="Guest","A fixed built-in Guest must exist on a new Grevstation system");
             var firstCreated=profilesService.CreateAsync("Owner",AccountRole.Standard).GetAwaiter().GetResult();
             Check(firstCreated.Role==AccountRole.Admin,"The built-in Guest must not prevent the first real account becoming Admin");
             var guestRenameBlocked=false;

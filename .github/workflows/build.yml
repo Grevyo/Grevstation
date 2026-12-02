@@ -1,4 +1,4 @@
-name: Build Grev Home
+name: Build Grevstation
 
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Build
-        run: dotnet build .\src\GrevHome\GrevHome.csproj --configuration Release --nologo
+        run: dotnet build .\src\Grevstation\Grevstation.csproj --configuration Release --nologo
 
       - name: Verify account restore isolation
         run: dotnet run --project .\tests\AccountRestore\AccountRestore.csproj --configuration Release
@@ -63,7 +63,7 @@ jobs:
           # ThemeCreatorView's own quick-pick swatch palette legitimately contains #7EA6FF as one
           # offered color among ten, the same way DashboardTileSettingsView's presets do - not a
           # chrome duplicate.
-          $themeColorFiles = 'src\GrevHome\App.xaml','src\GrevHome\Presentation\ThemeDefinition.cs','src\GrevHome\Presentation\AppArtworkFactory.cs','src\GrevHome\Profiles\ProfilePresentationSettings.cs','src\GrevHome\Views\ThemeCreatorView.xaml.cs'
+          $themeColorFiles = 'src\Grevstation\App.xaml','src\Grevstation\Presentation\ThemeDefinition.cs','src\Grevstation\Presentation\AppArtworkFactory.cs','src\Grevstation\Profiles\ProfilePresentationSettings.cs','src\Grevstation\Views\ThemeCreatorView.xaml.cs'
           $strayThemeColors = Get-ChildItem .\src -Recurse -File -Include *.cs,*.xaml |
             Where-Object { $themeColorFiles -notcontains $_.FullName.Substring((Resolve-Path .).Path.Length + 1) } |
             Select-String -Pattern '#090C12|#0B0E15|#11151E|#1A2130|#2B3344|#343D51|#3A465F|#7EA6FF|#080A0D|#101318|#3A4250|#151920|#1E2430|#7D93FF|#98A2B0|#161B2E|FromRgb\(11, ?14, ?21\)|FromRgb\(9, ?12, ?18\)|FromRgb\(17, ?21, ?30\)|FromRgb\(43, ?51, ?68\)|FromRgb\(52, ?61, ?81\)|FromRgb\(58, ?70, ?95\)|FromRgb\(126, ?166, ?255\)|FromRgb\(151, ?160, ?179\)'
@@ -108,19 +108,30 @@ jobs:
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
         timeout-minutes: 45
         env:
-          # Optional: with both secrets set, GrevHome.exe and the installers are code-signed.
-          GREVHOME_SIGNING_CERT_BASE64: ${{ secrets.GREVHOME_SIGNING_CERT_BASE64 }}
-          GREVHOME_SIGNING_CERT_PASSWORD: ${{ secrets.GREVHOME_SIGNING_CERT_PASSWORD }}
+          # Optional: with both secrets set, Grevstation.exe and the installers are code-signed.
+          # Falls back to the secret names used before the rename to Grevstation.
+          GREVSTATION_SIGNING_CERT_BASE64: ${{ secrets.GREVSTATION_SIGNING_CERT_BASE64 || secrets.GREVHOME_SIGNING_CERT_BASE64 }}
+          GREVSTATION_SIGNING_CERT_PASSWORD: ${{ secrets.GREVSTATION_SIGNING_CERT_PASSWORD || secrets.GREVHOME_SIGNING_CERT_PASSWORD }}
         run: .\installer\build-installer.ps1
+
+      # Installed copies from before the rename (Grev Home 0.18 and earlier) only look for an asset
+      # called GrevHomeSetup.exe. Publish the same signed installer under that name too, so they can
+      # update themselves to Grevstation. Safe to remove once no Grev Home installs remain.
+      - name: Add legacy-named installer for Grev Home updaters
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        shell: pwsh
+        run: |
+          Copy-Item dist/GrevstationSetup.exe dist/GrevHomeSetup.exe -Force
+          Copy-Item dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.sha256.txt -Force
 
       - name: Upload installer
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: actions/upload-artifact@v4
         with:
-          name: GrevHome-Installer
+          name: Grevstation-Installer
           path: |
-            dist/GrevHomeSetup.exe
-            dist/GrevHomeSetup.sha256.txt
+            dist/GrevstationSetup.exe
+            dist/GrevstationSetup.sha256.txt
           if-no-files-found: error
 
       - name: Publish GitHub release
@@ -128,7 +139,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --title "Grev Home ${{ github.ref_name }}" --generate-notes --verify-tag
+        run: gh release create "${{ github.ref_name }}" dist/GrevstationSetup.exe dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --title "Grevstation ${{ github.ref_name }}" --generate-notes --verify-tag
 
       - name: Publish installer for a new main version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -137,7 +148,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
-          [xml]$project = Get-Content src/GrevHome/GrevHome.csproj
+          [xml]$project = Get-Content src/Grevstation/Grevstation.csproj
           $version = [string]$project.Project.PropertyGroup.Version
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'A three-part release version is required.' }
           $tag = "v$version"
@@ -147,5 +158,5 @@ jobs:
             Write-Host "Release $tag already exists. Increase the project and installer versions for the next update."
             exit 0
           }
-          gh release create $tag dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --target $env:RELEASE_COMMIT --title "Grev Home $version" --generate-notes
+          gh release create $tag dist/GrevstationSetup.exe dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --target $env:RELEASE_COMMIT --title "Grevstation $version" --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'Installer release publishing failed.' }

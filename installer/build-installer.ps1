@@ -1,14 +1,19 @@
 # Build a self-contained Windows installer; never package a failed publish.
 $ErrorActionPreference = "Stop"
 
-# Code signing. Set GREVHOME_SIGNING_CERT_BASE64 (a base64-encoded .pfx) and
-# GREVHOME_SIGNING_CERT_PASSWORD (CI secrets of the same names) to sign GrevHome.exe, the
-# installer engine and GrevHomeSetup.exe. Without them the build still succeeds, unsigned, and
+# Code signing. Set GREVSTATION_SIGNING_CERT_BASE64 (a base64-encoded .pfx) and
+# GREVSTATION_SIGNING_CERT_PASSWORD (CI secrets of the same names) to sign Grevstation.exe, the
+# installer engine and GrevstationSetup.exe. Without them the build still succeeds, unsigned, and
 # Windows SmartScreen shows "unknown publisher".
+# The GREVHOME_ names from before the rename to Grevstation are still accepted.
+if (-not $env:GREVSTATION_SIGNING_CERT_BASE64 -and $env:GREVHOME_SIGNING_CERT_BASE64) {
+    $env:GREVSTATION_SIGNING_CERT_BASE64 = $env:GREVHOME_SIGNING_CERT_BASE64
+    $env:GREVSTATION_SIGNING_CERT_PASSWORD = $env:GREVHOME_SIGNING_CERT_PASSWORD
+}
 $script:SigningPfx = $null
-if ($env:GREVHOME_SIGNING_CERT_BASE64) {
-    $script:SigningPfx = Join-Path ([System.IO.Path]::GetTempPath()) ("GrevHome-signing-" + [guid]::NewGuid().ToString("N") + ".pfx")
-    [System.IO.File]::WriteAllBytes($script:SigningPfx, [Convert]::FromBase64String($env:GREVHOME_SIGNING_CERT_BASE64))
+if ($env:GREVSTATION_SIGNING_CERT_BASE64) {
+    $script:SigningPfx = Join-Path ([System.IO.Path]::GetTempPath()) ("Grevstation-signing-" + [guid]::NewGuid().ToString("N") + ".pfx")
+    [System.IO.File]::WriteAllBytes($script:SigningPfx, [Convert]::FromBase64String($env:GREVSTATION_SIGNING_CERT_BASE64))
     $script:SignTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
         Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
     if (-not $script:SignTool) { $script:SignTool = (Get-Command signtool.exe -ErrorAction Stop).Source }
@@ -19,7 +24,7 @@ if ($env:GREVHOME_SIGNING_CERT_BASE64) {
 
 function Invoke-CodeSign([string]$Path) {
     if (-not $script:SigningPfx) { return }
-    & $script:SignTool sign /fd SHA256 /tr "http://timestamp.digicert.com" /td SHA256 /f $script:SigningPfx /p $env:GREVHOME_SIGNING_CERT_PASSWORD /d "Grev Home" $Path
+    & $script:SignTool sign /fd SHA256 /tr "http://timestamp.digicert.com" /td SHA256 /f $script:SigningPfx /p $env:GREVSTATION_SIGNING_CERT_PASSWORD /d "Grevstation" $Path
     if ($LASTEXITCODE -ne 0) { throw "Code signing failed for $Path." }
     $signature = Get-AuthenticodeSignature -FilePath $Path
     if ($signature.Status -ne "Valid") { throw "Signature check failed for ${Path}: $($signature.Status)." }
@@ -37,7 +42,7 @@ function Invoke-SmokeStep([string]$Label, [string]$FilePath, [string[]]$Argument
     if (-not $process.WaitForExit($TimeoutMinutes * 60 * 1000)) {
         Write-Host "Smoke test step '$Label' did not finish within $TimeoutMinutes minutes."
         if ($LogPath -and (Test-Path $LogPath)) { Get-Content $LogPath -Tail 120 | Write-Host }
-        Get-Process | Where-Object { $_.ProcessName -match 'GrevHome|unins|_iu|is-|\.tmp|WebView|EdgeUpdate|setup' } |
+        Get-Process | Where-Object { $_.ProcessName -match 'Grevstation|unins|_iu|is-|\.tmp|WebView|EdgeUpdate|setup' } |
             Format-Table Id, ProcessName, StartTime -AutoSize | Out-String | Write-Host
         try { $process.Kill($true) } catch { }
         throw "Smoke test step '$Label' timed out."
@@ -50,10 +55,10 @@ function Invoke-SmokeStep([string]$Label, [string]$FilePath, [string[]]$Argument
 }
 Push-Location (Join-Path $PSScriptRoot "..")
 try {
-    $publishDir = Join-Path ([System.IO.Path]::GetTempPath()) ("GrevHome-publish-" + [guid]::NewGuid().ToString("N"))
-    $prerequisiteDir = Join-Path ([System.IO.Path]::GetTempPath()) ("GrevHome-prerequisites-" + [guid]::NewGuid().ToString("N"))
-    $engineDir = Join-Path ([System.IO.Path]::GetTempPath()) ("GrevHome-engine-" + [guid]::NewGuid().ToString("N"))
-    $launcherDir = Join-Path ([System.IO.Path]::GetTempPath()) ("GrevHome-launcher-" + [guid]::NewGuid().ToString("N"))
+    $publishDir = Join-Path ([System.IO.Path]::GetTempPath()) ("Grevstation-publish-" + [guid]::NewGuid().ToString("N"))
+    $prerequisiteDir = Join-Path ([System.IO.Path]::GetTempPath()) ("Grevstation-prerequisites-" + [guid]::NewGuid().ToString("N"))
+    $engineDir = Join-Path ([System.IO.Path]::GetTempPath()) ("Grevstation-engine-" + [guid]::NewGuid().ToString("N"))
+    $launcherDir = Join-Path ([System.IO.Path]::GetTempPath()) ("Grevstation-launcher-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $prerequisiteDir | Out-Null
     New-Item -ItemType Directory -Path $engineDir | Out-Null
     New-Item -ItemType Directory -Path $launcherDir | Out-Null
@@ -66,20 +71,20 @@ try {
         throw "The downloaded WebView2 prerequisite was not validly signed by Microsoft Corporation."
     }
 
-    dotnet publish src\GrevHome\GrevHome.csproj -c Release -r win-x64 --self-contained true -o $publishDir
+    dotnet publish src\Grevstation\Grevstation.csproj -c Release -r win-x64 --self-contained true -o $publishDir
     if ($LASTEXITCODE -ne 0) { throw "Publish failed; installer was not built." }
-    Invoke-CodeSign (Join-Path $publishDir "GrevHome.exe")
+    Invoke-CodeSign (Join-Path $publishDir "Grevstation.exe")
     $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
     if (-not (Test-Path $iscc)) { $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source }
-    & $iscc "/DMyPublishDir=$publishDir" "/DMyWebViewBootstrapper=$webViewBootstrapper" "/DMyOutputDir=$engineDir" "/DMyOutputBaseFilename=GrevHomeSetupEngine" installer\GrevHome.iss
+    & $iscc "/DMyPublishDir=$publishDir" "/DMyWebViewBootstrapper=$webViewBootstrapper" "/DMyOutputDir=$engineDir" "/DMyOutputBaseFilename=GrevstationSetupEngine" installer\Grevstation.iss
     if ($LASTEXITCODE -ne 0) { throw "Installer engine compilation failed." }
 
-    $enginePath = Join-Path $engineDir "GrevHomeSetupEngine.exe"
+    $enginePath = Join-Path $engineDir "GrevstationSetupEngine.exe"
     if (-not (Test-Path $enginePath)) { throw "Installer engine output was not created." }
     Invoke-CodeSign $enginePath
 
     if ($env:CI -eq "true") {
-        $smokeRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("GrevHome-smoke-" + [guid]::NewGuid().ToString("N"))
+        $smokeRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("Grevstation-smoke-" + [guid]::NewGuid().ToString("N"))
         $smokeInstall = Join-Path $smokeRoot "App"
         $smokeLog = Join-Path $smokeRoot "setup.log"
         New-Item -ItemType Directory -Path $smokeRoot | Out-Null
@@ -90,8 +95,8 @@ try {
             "/BIOSROOT=$(Join-Path $smokeRoot 'bios')",
             "/PCGAMES=1", "/APPS=1", "/EMULATORS=1", "/CONSOLES=PlayStation 2"
         ) $smokeLog
-        if (-not (Test-Path (Join-Path $smokeInstall "GrevHome.exe"))) {
-            throw "Silent installer smoke test did not install GrevHome.exe."
+        if (-not (Test-Path (Join-Path $smokeInstall "Grevstation.exe"))) {
+            throw "Silent installer smoke test did not install Grevstation.exe."
         }
         $smokePreferences = Join-Path $smokeInstall "Data\installer-first-run.ini"
         if (-not (Test-Path $smokePreferences)) {
@@ -116,15 +121,15 @@ try {
         }
     }
 
-    dotnet publish installer\Launcher\GrevHome.Installer.csproj -c Release -r win-x64 --self-contained true -o $launcherDir "-p:EnginePath=$enginePath"
+    dotnet publish installer\Launcher\Grevstation.Installer.csproj -c Release -r win-x64 --self-contained true -o $launcherDir "-p:EnginePath=$enginePath"
     if ($LASTEXITCODE -ne 0) { throw "Custom installer publish failed." }
 
     New-Item -ItemType Directory -Path dist -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $launcherDir "GrevHomeSetup.exe") -Destination dist\GrevHomeSetup.exe -Force
+    Copy-Item -LiteralPath (Join-Path $launcherDir "GrevstationSetup.exe") -Destination dist\GrevstationSetup.exe -Force
     # Signed before hashing, so the published SHA-256 (which the in-app updater checks) matches.
-    Invoke-CodeSign dist\GrevHomeSetup.exe
-    Get-FileHash dist\GrevHomeSetup.exe -Algorithm SHA256 |
-        Format-List | Out-File dist\GrevHomeSetup.sha256.txt
+    Invoke-CodeSign dist\GrevstationSetup.exe
+    Get-FileHash dist\GrevstationSetup.exe -Algorithm SHA256 |
+        Format-List | Out-File dist\GrevstationSetup.sha256.txt
 } finally {
     if ($publishDir -and (Test-Path $publishDir)) { Remove-Item -LiteralPath $publishDir -Recurse -Force }
     if ($prerequisiteDir -and (Test-Path $prerequisiteDir)) { Remove-Item -LiteralPath $prerequisiteDir -Recurse -Force }

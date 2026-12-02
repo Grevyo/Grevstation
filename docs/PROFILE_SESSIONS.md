@@ -1,10 +1,10 @@
-# Grev Home Profiles, Players & Sessions — Milestone 0.16
+# Grevstation Profiles, Players & Sessions — Milestone 0.16
 
-Milestone 0.16 finalises Grev Home's local profile, multi-user and controller-session behaviour on top of the 0.15 permanent shell/navigation contract.
+Milestone 0.16 finalises Grevstation's local profile, multi-user and controller-session behaviour on top of the 0.15 permanent shell/navigation contract.
 
 ## One live session model
 
-`SessionContext` remains the single source of truth for the active Grev Home session.
+`SessionContext` remains the single source of truth for the active Grevstation session.
 
 It owns:
 
@@ -30,7 +30,7 @@ If the current Primary User signs out while other users remain, `SessionContext`
 
 A controller assignment belongs to one signed-in session user at a time.
 
-Assigning a controller to another player reassigns that controller; Grev Home does not create duplicate physical-controller ownership records.
+Assigning a controller to another player reassigns that controller; Grevstation does not create duplicate physical-controller ownership records.
 
 A player may remain signed in with no controller assigned.
 
@@ -77,11 +77,11 @@ Signing out an additional player no longer resets the shell to Dashboard.
 
 If at least one user remains:
 
-- the current Grev Home route stays in place;
+- the current Grevstation route stays in place;
 - the player/header surfaces refresh;
 - a new Primary is selected automatically only when the old Primary left.
 
-Only signing out the final user resets Grev Home to Login.
+Only signing out the final user resets Grevstation to Login.
 
 ## Permission boundary
 
@@ -128,4 +128,4 @@ Later 0.16 passes will finalise:
 
 ## Physical validation boundary
 
-A green CI build proves compilation only. Profile flyout geometry, controller focus, Primary switching, reassignment, sign-out behavior and Add Player flow are not physically passed until exercised in Grev Home with the controller.
+A green CI build proves compilation only. Profile flyout geometry, controller focus, Primary switching, reassignment, sign-out behavior and Add Player flow are not physically passed until exercised in Grevstation with the controller.
