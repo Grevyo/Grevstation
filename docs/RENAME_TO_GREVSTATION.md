@@ -33,9 +33,14 @@ from `github.com/Grevyo/Grev-Home/releases/download/` named `GrevHomeSetup.exe`.
    0.19.0 by hand).
 3. Delete or rename the placeholder `Grevyo/Grevstation` repo, then rename `Grevyo/Grev-Home` to
    `Grevyo/Grevstation` in GitHub settings. History, releases, issues and secrets come with it.
-4. Only after that, create the new `Grev-Home` repo. Doing so removes GitHub's redirect from the
+4. Update grev.dad (the `grev-dad-site` repo): its download button points at
+   `Grevyo/Grev-Home/releases/latest/download/GrevHomeSetup.exe` (`src/site-worker.ts`), and its
+   "Grev Home" pages, widget and `grev-home-logo.png` describe this app. Point the download at
+   `Grevyo/Grevstation/releases/latest/download/GrevstationSetup.exe` and rebrand those spots to
+   Grevstation. grev.dad's own logos are not affected.
+5. Only after that, create the new `Grev-Home` repo. Doing so removes GitHub's redirect from the
    old name, so any install still on 0.18 or earlier will need 0.19.0 installed by hand.
-5. Update your local clone: `git remote set-url origin https://github.com/Grevyo/Grevstation.git`.
+6. Update your local clone: `git remote set-url origin https://github.com/Grevyo/Grevstation.git`.
 
 If a new Grev Home project ever runs on the same PC as Grevstation, give it its own data folder:
 `C:\GrevCo\GrevHome` stays as a junction into Grevstation's data.
