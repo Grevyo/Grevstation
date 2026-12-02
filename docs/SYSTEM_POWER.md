@@ -1,4 +1,4 @@
-# Grev Home system and power backbone
+# Grevstation system and power backbone
 
 Milestone 0.7 extends the 0.6 Settings framework with machine status, storage/controller hardware visibility and controller-safe Windows power actions.
 
@@ -18,7 +18,7 @@ It currently shows:
 - XInput Controller 1-4 connection state;
 - XInput battery type/level where supported.
 
-The existing Users & Controllers lobby remains the source of truth for Grev Home session-user/controller assignments. The system-status view reports hardware state rather than duplicating session ownership rules.
+The existing Users & Controllers lobby remains the source of truth for Grevstation session-user/controller assignments. The system-status view reports hardware state rather than duplicating session ownership rules.
 
 ## Power actions
 
@@ -35,7 +35,7 @@ A single controller press never performs one of these actions.
 Power uses a two-stage confirmation contract:
 
 1. select the desired power action;
-2. Grev Home arms that exact action for 8 seconds;
+2. Grevstation arms that exact action for 8 seconds;
 3. select the same action again within that window to execute it;
 4. selecting a different action arms the new action instead;
 5. Cancel clears any armed action.

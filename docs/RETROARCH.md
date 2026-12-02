@@ -1,6 +1,6 @@
 # RetroArch Profile-App Contract
 
-RetroArch is the first real Grev Home package and is deliberately a **Profile App**, not a Global App.
+RetroArch is the first real Grevstation package and is deliberately a **Profile App**, not a Global App.
 
 ## App identity
 
@@ -25,21 +25,21 @@ The same package definition supplies both Store discovery metadata and the techn
 
 ## Default presentation
 
-The Grev Home RetroArch package ships a default app identity:
+The Grevstation RetroArch package ships a default app identity:
 
 - display name: `RetroArch`;
 - default tile colour: pure black (`#000000`);
-- default artwork: the approved white RetroArch mark supplied for Grev Home;
+- default artwork: the approved white RetroArch mark supplied for Grevstation;
 - artwork is centred and contained rather than cropped;
 - the default app tile contains no technical/category text beyond the app name.
 
-Each GrevID may later layer its own display name, icon/artwork, tile colour, tile image/GIF and hero image/GIF over these defaults without editing RetroArch or the package definition. Resetting app presentation reveals the Grev Home defaults again.
+Each GrevID may later layer its own display name, icon/artwork, tile colour, tile image/GIF and hero image/GIF over these defaults without editing RetroArch or the package definition. Resetting app presentation reveals the Grevstation defaults again.
 
 See `docs/GREV_STORE.md` for the general Store/presentation contract.
 
 ## Why RetroArch is profile-owned
 
-Each Grev Home user must be able to maintain an independent RetroArch environment without conflicts with another local user. That includes:
+Each Grevstation user must be able to maintain an independent RetroArch environment without conflicts with another local user. That includes:
 
 - RetroAchievements identity/login;
 - RetroArch configuration;
@@ -59,12 +59,12 @@ No RetroArch configuration or RetroAchievements account may silently leak betwee
 For a profile `<GrevID>`, the intended ownership is:
 
 ```text
-C:\GrevHome\Profiles\<GrevID>\
+C:\GrevCo\Grevstation\Profiles\<GrevID>\
 ├── Apps\
 │   └── retroarch\
 │       ├── retroarch.exe
 │       ├── RetroArch package/runtime files
-│       └── retroarch.cfg (initial Grev Home launch configuration)
+│       └── retroarch.cfg (initial Grevstation launch configuration)
 ├── AppData\
 │   └── retroarch\
 │       ├── remaps\
@@ -94,7 +94,7 @@ The first installer writes `retroarch.cfg` beside the profile-owned executable b
 
 RetroArch must not open a normal Windows setup wizard from Grev Store.
 
-The trusted installer performs the installation inside Grev Home:
+The trusted installer performs the installation inside Grevstation:
 
 1. require a persistent local Primary GrevID;
 2. obtain the official Windows x86_64 portable-package SHA-256;
@@ -125,23 +125,23 @@ The initial extractor is Windows' inbox `tar.exe`/libarchive process launched wi
 
 ## Launch ownership
 
-Grev Home launches the RetroArch installation belonging to the **current Primary User's GrevID**.
+Grevstation launches the RetroArch installation belonging to the **current Primary User's GrevID**.
 
 Example:
 
 ```text
 Grev is Primary
 → launch RetroArch
-→ C:\GrevHome\Profiles\<GrevGrevID>\Apps\retroarch\retroarch.exe
+→ C:\GrevCo\Grevstation\Profiles\<GrevGrevID>\Apps\retroarch\retroarch.exe
 
 Player 2 becomes Primary
 → launch RetroArch
-→ C:\GrevHome\Profiles\<Player2GrevID>\Apps\retroarch\retroarch.exe
+→ C:\GrevCo\Grevstation\Profiles\<Player2GrevID>\Apps\retroarch\retroarch.exe
 ```
 
 Changing Primary affects future launches only; it never mutates a RetroArch instance that is already running.
 
-Other signed-in users may still be recorded as launch participants by Grev Home, but the running RetroArch process/configuration belongs to the Primary user's profile. RetroAchievements credentials must never be combined across participants.
+Other signed-in users may still be recorded as launch participants by Grevstation, but the running RetroArch process/configuration belongs to the Primary user's profile. RetroAchievements credentials must never be combined across participants.
 
 ## RetroAchievements ownership
 
@@ -149,7 +149,7 @@ RetroAchievements is a **GrevID/profile connection**, not a machine-global conne
 
 RetroArch is the first consumer of that connection. Future supported emulators may use the same GrevID's RetroAchievements identity without creating a second machine-global account or reading another user's credentials.
 
-Connection secrets must not be placed in global Grev Home configuration or another profile's folder. The eventual credential-storage mechanism must be designed separately from public profile metadata.
+Connection secrets must not be placed in global Grevstation configuration or another profile's folder. The eventual credential-storage mechanism must be designed separately from public profile metadata.
 
 ## Install, update, repair and uninstall safety
 
@@ -170,7 +170,7 @@ When the current Primary GrevID owns RetroArch, its Store product page exposes O
 
 ## Package philosophy
 
-RetroArch does not establish a universal arbitrary installer-script system. It is the first implementation of Grev Home's supported-package infrastructure.
+RetroArch does not establish a universal arbitrary installer-script system. It is the first implementation of Grevstation's supported-package infrastructure.
 
 Every future supported app receives its own trusted install/update/repair/uninstall workflow because different applications distribute and configure themselves differently.
 
