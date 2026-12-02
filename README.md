@@ -1,6 +1,6 @@
-# Grev Home
+# Grevstation
 
-Grev Home is a controller-first Windows console shell designed to make a PC usable from boot without requiring a keyboard or mouse. Keyboard and mouse remain fully supported, but every core feature is designed around controller operation first.
+Grevstation is a controller-first Windows console shell designed to make a PC usable from boot without requiring a keyboard or mouse. Keyboard and mouse remain fully supported, but every core feature is designed around controller operation first.
 
 ## Product rules
 
@@ -11,15 +11,15 @@ Grev Home is a controller-first Windows console shell designed to make a PC usab
 - **DisplayName is separate from Username.** It starts equal to Username but may later be changed freely without changing GrevID, Username or folders.
 - A true Username change is a last-resort account migration, not a rename: a new account/new GrevID/new filesystem structure will be created and data copied across under an explicit migration flow.
 - A session supports multiple signed-in users and controller assignments, with one Primary User selected only for that current session.
-- Grev Home uses one persistent fullscreen shell rather than opening separate fullscreen windows for each area.
+- Grevstation uses one persistent fullscreen shell rather than opening separate fullscreen windows for each area.
 - Home, Library, Files, Running Apps, App Killer, Settings and future features share one dashboard-style navigation system.
 - Local and Guest accounts work without an online dependency. Grev.dad is an optional account / sync / community layer.
 - Apps are described by a generic app definition instead of being hard-coded into the UI.
-- Grev Home remains resident while launched apps run so controller system shortcuts can restore the shell or open the Grev Overlay.
+- Grevstation remains resident while launched apps run so controller system shortcuts can restore the shell or open the Grev Overlay.
 - Global controller shortcuts are configuration-driven and may be remapped without changing application code.
 - Grev Store/package installers are deliberately deferred until the core operating environment is mature.
 - Themes/Theme Studio are deliberately late-stage work. Behavior, recovery, system controls, files, storage, accounts and runtime stability come first.
-- Normal Grev Home runtime data lives under **`C:\GrevHome`**, which the app creates automatically on first run.
+- Normal Grevstation runtime data lives under **`C:\GrevCo\Grevstation`**, which the app creates automatically on first run.
 
 ## Identity example
 
@@ -47,7 +47,7 @@ Profiles\G4P7KGrev9Q2\
 
 Username and GrevID remain fixed. The readable username portion of GrevID is a filesystem-safe snapshot created once when the account is created.
 
-This stable identity is intended to support future **local-profile export/import and sharing**. A transferred account can retain its GrevID, Username and profile data on another Grev Home machine instead of being re-created as a different identity.
+This stable identity is intended to support future **local-profile export/import and sharing**. A transferred account can retain its GrevID, Username and profile data on another Grevstation machine instead of being re-created as a different identity.
 
 ## Milestone 0.1
 
@@ -55,7 +55,7 @@ This stable identity is intended to support future **local-profile export/import
 
 ## Milestone 0.2
 
-0.2 turns placeholder identities into real local Grev Home accounts and establishes the multi-user session model:
+0.2 turns placeholder identities into real local Grevstation accounts and establishes the multi-user session model:
 
 1. Persistent local accounts with permanent portable GrevIDs.
 2. Immutable Username stored with the account.
@@ -88,14 +88,14 @@ See [`docs/APP_MODEL.md`](docs/APP_MODEL.md).
 0.4 introduces the first real app runtime:
 
 1. Installed apps launch through a central resolver/runtime manager rather than Dashboard click handlers.
-2. Grev Home hides while a launched app is foreground but remains resident and continues polling controllers.
+2. Grevstation hides while a launched app is foreground but remains resident and continues polling controllers.
 3. The runtime tracks the root PID plus descendant processes.
 4. A short exit grace period supports starter-process → child-process hand-offs.
 5. All users signed in at launch are snapshotted as session participants.
 6. The Primary User's GrevID supplies per-account app data for that launch.
 7. When the process tree exits, elapsed time is recorded to every participant's stats.
 8. Running Apps is a live dashboard surface showing active sessions, elapsed time, participants and process count.
-9. Natural app exit restores the Grev Home route that was already active while the shell was hidden.
+9. Natural app exit restores the Grevstation route that was already active while the shell was hidden.
 10. The direct Home action separately returns to Dashboard while leaving the external app running.
 
 See [`docs/RUNTIME.md`](docs/RUNTIME.md).
@@ -130,18 +130,31 @@ See [`docs/OVERLAY.md`](docs/OVERLAY.md) and [`docs/CONTROLLER_SHORTCUTS.md`](do
 
 See [`docs/SETTINGS.md`](docs/SETTINGS.md).
 
+## Theme Creator
+
+A minimal Theme Engine and in-app Theme Creator recolor the shell's shared chrome - buttons,
+tiles, cards and role badges - live, with four built-in themes and unlimited saved custom themes.
+See [`docs/THEMES.md`](docs/THEMES.md).
+
+## Cloud saves
+
+An optional, per-app opt-in bridge uploads a linked GrevID's save data to Grev.dad after a
+completed play session and can restore it on another Grevstation machine, the same local-first
+guarantee as every other Grev.dad feature: local save data stays authoritative, and Grev.dad being
+unreachable never blocks or interrupts playing. See [`docs/CLOUD_SAVES.md`](docs/CLOUD_SAVES.md).
+
 ## Runtime data layout
 
-By default Grev Home creates and uses:
+By default Grevstation creates and uses:
 
 ```text
-C:\GrevHome\
+C:\GrevCo\Grevstation\
 ```
 
-For development/testing only, the root can be redirected with `GREV_HOME_ROOT`.
+For development/testing only, the root can be redirected with `GREVSTATION_ROOT`.
 
 ```text
-C:\GrevHome\
+C:\GrevCo\Grevstation\
 ├── Data\
 │   ├── Apps\
 │   ├── Runtime\
@@ -173,7 +186,7 @@ C:\GrevHome\
 └── Logs\
 ```
 
-`Primary User` never appears in this path model. At launch time the session chooses a signed-in user as Primary, then Grev Home resolves that account's GrevID and uses `Profiles\<GrevID>\...` for account-owned data.
+`Primary User` never appears in this path model. At launch time the session chooses a signed-in user as Primary, then Grevstation resolves that account's GrevID and uses `Profiles\<GrevID>\...` for account-owned data.
 
 ## Username changes
 
@@ -199,7 +212,7 @@ The two system combinations above are defaults, not hard-coded behavior. They ar
 ## Run
 
 ```powershell
-dotnet run --project .\src\GrevHome\GrevHome.csproj
+dotnet run --project .\src\Grevstation\Grevstation.csproj
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the decisions that future milestones must preserve.

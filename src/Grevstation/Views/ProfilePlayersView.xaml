@@ -1,0 +1,58 @@
+<UserControl x:Class="Grevstation.Views.ProfilePlayersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="72,42" MaxWidth="1180">
+            <TextBlock Text="Profile &amp; Players" FontSize="40" FontWeight="SemiBold" />
+            <TextBlock x:Name="SummaryText" Margin="0,6,0,22" FontSize="16" Foreground="{DynamicResource MutedBrush}" Text="Manage profiles, additional players and controller assignments." />
+
+            <TextBlock Text="PRIMARY PROFILE" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="2,0,0,8" />
+            <Border x:Name="PrimaryProfileCard" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource GuestRoleBrush}" BorderThickness="2" CornerRadius="{DynamicResource PanelCornerRadius}" Padding="22" Margin="0,0,0,26">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="PrimaryAvatarBorder" Width="72" Height="72" CornerRadius="36" Background="#1F283A" BorderBrush="{DynamicResource GuestRoleBrush}" BorderThickness="2" Margin="0,0,18,0" ClipToBounds="True">
+                        <Grid>
+                            <Image x:Name="PrimaryAvatarImage" Stretch="UniformToFill" Visibility="Collapsed">
+                                <Image.Clip>
+                                    <EllipseGeometry Center="36,36" RadiusX="36" RadiusY="36" />
+                                </Image.Clip>
+                            </Image>
+                            <TextBlock x:Name="PrimaryAvatarText" Text="G" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="PrimaryNameText" Text="Primary profile" FontSize="25" FontWeight="SemiBold" />
+                        <TextBlock x:Name="PrimaryIdentityText" Margin="0,5,0,0" Foreground="{DynamicResource MutedBrush}" />
+                    </StackPanel>
+                    <WrapPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <Button x:Name="ViewPrimaryButton" Content="View Profile" Width="150" Height="50" Margin="4" Click="ViewProfile_Click" />
+                        <Button x:Name="EditPrimaryButton" Content="Edit Profile" Width="150" Height="50" Margin="4" Click="EditProfile_Click" />
+                        <Button x:Name="CustomisePrimaryButton" Content="Customise Profile" Width="170" Height="50" Margin="4" Click="CustomiseProfile_Click" />
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <TextBlock Text="SIGNED-IN PLAYERS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="2,0,0,8" />
+            <StackPanel x:Name="PlayersPanel" />
+
+            <WrapPanel Margin="0,14,0,0">
+                <Button x:Name="AddPlayerButton" Content="Player 2 Sign In" Width="220" Height="58" Margin="0,0,10,10" Click="AddPlayer_Click" />
+                <Button Content="End Session" Width="170" Height="58" Margin="0,0,10,10" Click="Logout_Click" />
+            </WrapPanel>
+
+            <StackPanel x:Name="ManageProfilesSection" Margin="0,28,0,0" Visibility="Collapsed">
+                <TextBlock Text="MANAGE LOCAL PROFILES" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="2,0,0,8" />
+                <TextBlock Text="Admin only. Signed-in profiles, the built-in Guest and the final Admin are protected."
+                           Margin="2,0,0,12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                <StackPanel x:Name="LocalProfilesPanel" />
+            </StackPanel>
+
+            <TextBlock x:Name="StatusText" Margin="2,10,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Text="Connected controllers can be assigned, reassigned or unassigned below." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

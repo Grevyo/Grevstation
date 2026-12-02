@@ -1,12 +1,12 @@
-# Grev Home ↔ Grev.dad identity backbone
+# Grevstation ↔ Grev.dad identity backbone
 
-Grev Home and Grev.dad have related identities, but they are **not the same identity store**.
+Grevstation and Grev.dad have related identities, but they are **not the same identity store**.
 
-A local Grev Home account must continue working as a complete local account if Grev.dad is offline, the internet is unavailable, the remote account is suspended, or the user deliberately unlinks the website.
+A local Grevstation account must continue working as a complete local account if Grev.dad is offline, the internet is unavailable, the remote account is suspended, or the user deliberately unlinks the website.
 
 ## Permanent identities
 
-### Grev Home
+### Grevstation
 
 The permanent local identity is the GrevID.
 
@@ -33,40 +33,40 @@ A link is an explicit one-to-one relationship:
 local GrevID  ⇄  grev.dad user UUID
 ```
 
-The relationship may have multiple device credentials over time so the same GrevID can later be used on another authorised Grev Home machine without changing either permanent identity.
+The relationship may have multiple device credentials over time so the same GrevID can later be used on another authorised Grevstation machine without changing either permanent identity.
 
 Linking must never:
 
 - replace the local GrevID with the server UUID;
 - replace the server UUID with a GrevID;
-- copy a Grev.dad password into Grev Home;
-- copy a browser session cookie into Grev Home;
+- copy a Grev.dad password into Grevstation;
+- copy a browser session cookie into Grevstation;
 - grant local machine Admin because the website user is an Owner/Admin;
-- grant site permissions because the local profile is a Grev Home Admin.
+- grant site permissions because the local profile is a Grevstation Admin.
 
 ## Device-authorisation flow
 
-1. Grev Home submits its GrevID, local Username/Display Name and device name to the Grev.dad link-start endpoint.
+1. Grevstation submits its GrevID, local Username/Display Name and device name to the Grev.dad link-start endpoint.
 2. Grev.dad returns a short-lived random device secret plus a human approval code.
-3. Grev Home keeps the device secret in Windows Credential Manager.
+3. Grevstation keeps the device secret in Windows Credential Manager.
 4. The user opens Grev.dad in a browser and signs into the website using the normal website session system.
 5. The approval page shows the GrevID and device being linked.
 6. The user approves or denies the request.
-7. Grev Home polls with the short-lived device secret.
+7. Grevstation polls with the short-lived device secret.
 8. After approval, Grev.dad issues a dedicated revocable desktop access token.
-9. Grev Home stores the access token in Windows Credential Manager and stores only non-secret link metadata/cache in the profile tree.
+9. Grevstation stores the access token in Windows Credential Manager and stores only non-secret link metadata/cache in the profile tree.
 
 The website password never crosses this boundary.
 
 ## Data authority matrix
 
-| Data | Authority | Grev Home behaviour |
+| Data | Authority | Grevstation behaviour |
 | --- | --- | --- |
-| GrevID | Local Grev Home | Never changed by Grev.dad |
-| Local Username | Local Grev Home | Never changed by Grev.dad |
-| Local Display Name | Local Grev Home | Independent from site display name |
-| Local avatar/profile files | Local Grev Home | No automatic overwrite by website |
-| Local Admin/Standard/Guest role | Local Grev Home | Never derived from site permissions |
+| GrevID | Local Grevstation | Never changed by Grev.dad |
+| Local Username | Local Grevstation | Never changed by Grev.dad |
+| Local Display Name | Local Grevstation | Independent from site display name |
+| Local avatar/profile files | Local Grevstation | No automatic overwrite by website |
+| Local Admin/Standard/Guest role | Local Grevstation | Never derived from site permissions |
 | Grev.dad user UUID | Grev.dad | Cached as remote identity only |
 | Grev.dad username | Grev.dad | Read as remote identity |
 | Grev.dad display name | Grev.dad | Read as remote identity |
@@ -74,8 +74,8 @@ The website password never crosses this boundary.
 | Link status | Grev.dad + local credential | Server can revoke; local client can unlink |
 | Friends / requests | Grev.dad | Server authoritative |
 | Blocks | Grev.dad | Server authoritative and override friendship |
-| Presence | Grev.dad ephemeral state | Grev Home publishes heartbeat; expiry prevents ghost-online state |
-| Playing activity | Grev Home event → Grev.dad | Server stores only after authenticated device submission |
+| Presence | Grev.dad ephemeral state | Grevstation publishes heartbeat; expiry prevents ghost-online state |
+| Playing activity | Grevstation event → Grev.dad | Server stores only after authenticated device submission |
 | Social activity feed | Grev.dad | Cached locally for offline display only |
 
 Future profile synchronisation must add new fields to this matrix before code is allowed to copy them between local and server profiles.
@@ -107,7 +107,7 @@ The server stores hashes of link device secrets and access tokens, not plaintext
 
 ## Social foundation
 
-Friends are a server-side relationship between two Grev.dad user UUIDs. They are not controller assignments, local Grev Home users, or profile subscriptions.
+Friends are a server-side relationship between two Grev.dad user UUIDs. They are not controller assignments, local Grevstation users, or profile subscriptions.
 
 The social graph supports:
 
@@ -140,9 +140,9 @@ Activity type uses the existing Grev.dad presence vocabulary:
 - `watching`
 - `working`
 
-Grev Home currently publishes `playing` for a managed app session and refreshes the heartbeat while relevant local/runtime sessions remain active. Server expiry ensures a crashed PC cannot remain online indefinitely.
+Grevstation currently publishes `playing` for a managed app session and refreshes the heartbeat while relevant local/runtime sessions remain active. Server expiry ensures a crashed PC cannot remain online indefinitely.
 
-Durable Grev Home activity uses explicit events such as:
+Durable Grevstation activity uses explicit events such as:
 
 - `app.started`
 - `app.stopped`

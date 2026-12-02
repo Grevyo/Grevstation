@@ -1,4 +1,4 @@
-# Grev Home individual-game library
+# Grevstation individual-game library
 
 The game library is a profile-owned content layer beside the installed-app library. A game image
 is not registered as another emulator installation and does not create an
@@ -24,7 +24,7 @@ Home exposes one **Your Games** navigation tile rather than rendering the comple
 as a permanent dashboard section. Selecting it opens Installed Apps with the Games filter already
 active, where the complete per-GrevID library and its controller action menus remain available.
 
-Grev Home stores the location only. It does not copy disc images into `C:\GrevHome`, and it never
+Grevstation stores the location only. It does not copy disc images into `C:\GrevCo\Grevstation`, and it never
 shares one profile's library tiles with another Primary GrevID.
 
 ## First supported platform
@@ -54,7 +54,7 @@ PS2 game tile
 ```
 
 The runtime entry borrows the owning GrevID's real PCSX2 binary and data roots. That preserves the
-same profile's BIOS, configuration and memory cards while Grev Home displays and records the
+same profile's BIOS, configuration and memory cards while Grevstation displays and records the
 individual game name. If PCSX2, the game file or its drive is unavailable, launch stops with a
 visible explanation instead of guessing another emulator or path.
 

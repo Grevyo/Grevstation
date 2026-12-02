@@ -1,4 +1,4 @@
-name: Build Grev Home
+name: Build Grevstation
 
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Build
-        run: dotnet build .\src\GrevHome\GrevHome.csproj --configuration Release --nologo
+        run: dotnet build .\src\Grevstation\Grevstation.csproj --configuration Release --nologo
 
       - name: Verify account restore isolation
         run: dotnet run --project .\tests\AccountRestore\AccountRestore.csproj --configuration Release
@@ -46,7 +46,7 @@ jobs:
           # The only production code allowed to know the pre-GrevCo C:\GrevHome path is the
           # dedicated one-time migration service. Any other reference is a regression back to the
           # old install/storage convention.
-          $allowedLegacyFile = [IO.Path]::GetFullPath((Join-Path $PWD 'src\GrevHome\Storage\LegacyDataMigrationService.cs'))
+          $allowedLegacyFile = [IO.Path]::GetFullPath((Join-Path $PWD 'src\Grevstation\Storage\LegacyDataMigrationService.cs'))
           $legacyRootReferences = Get-ChildItem .\src,.\installer -Recurse -File |
             Where-Object { $_.Extension -in '.cs','.xaml','.iss' } |
             Select-String -SimpleMatch 'C:\GrevHome'
@@ -56,6 +56,30 @@ jobs:
           if ($unexpectedLegacyReferences) {
             $unexpectedLegacyReferences | ForEach-Object { Write-Host "Unexpected legacy root reference: $($_.Path):$($_.LineNumber): $($_.Line.Trim())" }
             throw 'Production source contains the legacy C:\GrevHome root outside the migration service.'
+          }
+          $legacyDocumentationReferences = Get-ChildItem .\README.md,.\docs -Recurse -File -Include *.md | Select-String -SimpleMatch 'C:\GrevHome'
+          if ($legacyDocumentationReferences) {
+            $legacyDocumentationReferences | ForEach-Object { Write-Host "Legacy documentation reference: $($_.Path):$($_.LineNumber): $($_.Line.Trim())" }
+            throw 'Maintained documentation still contains the legacy C:\GrevHome root.'
+          }
+
+      - name: Verify no theme colors are hardcoded outside the theme engine
+        shell: pwsh
+        run: |
+          # Covers both spellings a color literal can take in this codebase: a XAML/string hex
+          # code, and the equivalent decimal Color.FromRgb(r, g, b) used in C# object initializers.
+          # The FromRgb form is how this exact duplication got past the first version of this
+          # guard: same color, different syntax, so the hex-only pattern below missed it entirely.
+          # ThemeCreatorView's own quick-pick swatch palette legitimately contains #7EA6FF as one
+          # offered color among ten, the same way DashboardTileSettingsView's presets do - not a
+          # chrome duplicate.
+          $themeColorFiles = 'src\Grevstation\App.xaml','src\Grevstation\Presentation\ThemeDefinition.cs','src\Grevstation\Presentation\AppArtworkFactory.cs','src\Grevstation\Profiles\ProfilePresentationSettings.cs','src\Grevstation\Views\ThemeCreatorView.xaml.cs'
+          $strayThemeColors = Get-ChildItem .\src -Recurse -File -Include *.cs,*.xaml |
+            Where-Object { $themeColorFiles -notcontains $_.FullName.Substring((Resolve-Path .).Path.Length + 1) } |
+            Select-String -Pattern '#090C12|#0B0E15|#11151E|#1A2130|#2B3344|#343D51|#3A465F|#7EA6FF|#080A0D|#101318|#3A4250|#151920|#1E2430|#7D93FF|#98A2B0|#161B2E|FromRgb\(11, ?14, ?21\)|FromRgb\(9, ?12, ?18\)|FromRgb\(17, ?21, ?30\)|FromRgb\(43, ?51, ?68\)|FromRgb\(52, ?61, ?81\)|FromRgb\(58, ?70, ?95\)|FromRgb\(126, ?166, ?255\)|FromRgb\(151, ?160, ?179\)'
+          if ($strayThemeColors) {
+            $strayThemeColors | ForEach-Object { Write-Host "Stray theme color literal: $($_.Path):$($_.LineNumber): $($_.Line.Trim())" }
+            throw 'A shell chrome color is hardcoded outside the theme engine, as a hex string or a decimal Color.FromRgb. Use the matching theme brush (DynamicResource in XAML, (Brush)FindResource in code-behind) instead so themes actually reach it.'
           }
 
       - name: Verify official installer publishers without executing installers
@@ -70,24 +94,54 @@ jobs:
       - name: Verify profile tile grid contract and controller-first editing
         run: dotnet run --project .\tests\ProfileTiles\ProfileTiles.csproj --configuration Release
 
+      - name: Verify emulator controller defaults and first-run prompts
+        run: dotnet run --project .\tests\EmulatorSetup\EmulatorSetup.csproj --configuration Release
+
+      - name: Verify theme scopes, sharing and fallback
+        run: dotnet run --project .\tests\Themes\Themes.csproj --configuration Release
+
+      - name: Verify Wi-Fi joining and start-with-Windows
+        run: dotnet run --project .\tests\MachineSetup\MachineSetup.csproj --configuration Release
+
+      - name: Verify installer controller support
+        run: dotnet run --project .\tests\InstallerController\InstallerController.csproj --configuration Release
+
+      # The installer is also built and smoke-tested on pull requests, so a broken installer is
+      # caught before it reaches main; only main and tags upload or publish it.
       - name: Install Inno Setup
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
         run: |
           choco install innosetup --no-progress -y
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
 
       - name: Build installer
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+        timeout-minutes: 45
+        env:
+          # Optional: with both secrets set, Grevstation.exe and the installers are code-signed.
+          # Falls back to the secret names used before the rename to Grevstation.
+          GREVSTATION_SIGNING_CERT_BASE64: ${{ secrets.GREVSTATION_SIGNING_CERT_BASE64 || secrets.GREVHOME_SIGNING_CERT_BASE64 }}
+          GREVSTATION_SIGNING_CERT_PASSWORD: ${{ secrets.GREVSTATION_SIGNING_CERT_PASSWORD || secrets.GREVHOME_SIGNING_CERT_PASSWORD }}
         run: .\installer\build-installer.ps1
+
+      # Installed copies from before the rename (Grev Home 0.18 and earlier) only look for an asset
+      # called GrevHomeSetup.exe. Publish the same signed installer under that name too, so they can
+      # update themselves to Grevstation. Safe to remove once no Grev Home installs remain.
+      - name: Add legacy-named installer for Grev Home updaters
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        shell: pwsh
+        run: |
+          Copy-Item dist/GrevstationSetup.exe dist/GrevHomeSetup.exe -Force
+          Copy-Item dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.sha256.txt -Force
 
       - name: Upload installer
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: actions/upload-artifact@v4
         with:
-          name: GrevHome-Installer
+          name: Grevstation-Installer
           path: |
-            dist/GrevHomeSetup.exe
-            dist/GrevHomeSetup.sha256.txt
+            dist/GrevstationSetup.exe
+            dist/GrevstationSetup.sha256.txt
           if-no-files-found: error
 
       - name: Publish GitHub release
@@ -95,7 +149,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --title "Grev Home ${{ github.ref_name }}" --generate-notes --verify-tag
+        run: gh release create "${{ github.ref_name }}" dist/GrevstationSetup.exe dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --title "Grevstation ${{ github.ref_name }}" --generate-notes --verify-tag
 
       - name: Publish installer for a new main version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -104,7 +158,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
-          [xml]$project = Get-Content src/GrevHome/GrevHome.csproj
+          [xml]$project = Get-Content src/Grevstation/Grevstation.csproj
           $version = [string]$project.Project.PropertyGroup.Version
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'A three-part release version is required.' }
           $tag = "v$version"
@@ -114,5 +168,5 @@ jobs:
             Write-Host "Release $tag already exists. Increase the project and installer versions for the next update."
             exit 0
           }
-          gh release create $tag dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --target $env:RELEASE_COMMIT --title "Grev Home $version" --generate-notes
+          gh release create $tag dist/GrevstationSetup.exe dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --target $env:RELEASE_COMMIT --title "Grevstation $version" --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'Installer release publishing failed.' }

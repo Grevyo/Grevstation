@@ -6,5 +6,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/GrevHome/GrevHome.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/Grevstation/Grevstation.csproj" /></ItemGroup>
 </Project>

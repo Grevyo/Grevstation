@@ -1,18 +1,18 @@
 # Controller system shortcuts
 
-Grev Home system shortcuts are configuration, not hard-coded controller combinations.
+Grevstation system shortcuts are configuration, not hard-coded controller combinations.
 
 The runtime reads:
 
 ```text
-C:\GrevHome\Data\Input\controller-shortcuts.json
+C:\GrevCo\Grevstation\Data\Input\controller-shortcuts.json
 ```
 
-`GREV_HOME_ROOT` can redirect the entire Grev Home data root for development/testing. Normal Grev Home operation uses `C:\GrevHome`, which is created automatically on first run.
+`GREVSTATION_ROOT` can redirect the entire Grevstation data root for development/testing. Normal Grevstation operation uses `C:\GrevCo\Grevstation`, which is created automatically on first run.
 
 ## Default configuration
 
-On first run Grev Home creates the shortcut file with the current defaults:
+On first run Grevstation creates the shortcut file with the current defaults:
 
 ```json
 {
@@ -112,21 +112,21 @@ Or the same action can have several alternative combinations:
 }
 ```
 
-Both bindings can exist at the same time. Grev Home treats them as alternative ways to request the same system action.
+Both bindings can exist at the same time. Grevstation treats them as alternative ways to request the same system action.
 
 ## Overlapping combinations
 
 Bindings define **required inputs**, so unrelated extra held buttons do not invalidate a combination.
 
-If two configured combinations overlap, Grev Home prefers the most specific active binding — the one containing the largest number of required inputs. This allows, for example, a three-button shortcut and a four-button shortcut to share some buttons without both firing when the four-button chord is held.
+If two configured combinations overlap, Grevstation prefers the most specific active binding — the one containing the largest number of required inputs. This allows, for example, a three-button shortcut and a four-button shortcut to share some buttons without both firing when the four-button chord is held.
 
 The exact same combination cannot be assigned to two different system actions because that would be ambiguous.
 
 ## Safety and recovery
 
-`ReturnHome` is Grev Home's controller recovery path. It is fully remappable, but at least one enabled Return Home binding must exist. A configuration with no enabled Return Home binding is rejected for that session and Grev Home runs the safe defaults instead.
+`ReturnHome` is Grevstation's controller recovery path. It is fully remappable, but at least one enabled Return Home binding must exist. A configuration with no enabled Return Home binding is rejected for that session and Grevstation runs the safe defaults instead.
 
-If the shortcut JSON is malformed, unsupported, unreadable or otherwise invalid, Grev Home leaves that file untouched for later repair and runs the safe defaults for that session rather than risking a machine with no controller escape route.
+If the shortcut JSON is malformed, unsupported, unreadable or otherwise invalid, Grevstation leaves that file untouched for later repair and runs the safe defaults for that session rather than risking a machine with no controller escape route.
 
 ## Future Settings UI
 

@@ -1,12 +1,12 @@
-# Grev Home Shell & Navigation — Milestone 0.15
+# Grevstation Shell & Navigation — Milestone 0.15
 
 Milestone 0.15 freezes the permanent-window shell and controller navigation contract before further package catalogue expansion.
 
-The goal is that every Grev Home surface behaves like one console UI rather than a collection of independent WPF pages.
+The goal is that every Grevstation surface behaves like one console UI rather than a collection of independent WPF pages.
 
 ## Permanent shell boundary
 
-Normal Grev Home navigation stays inside the permanent `MainWindow` shell.
+Normal Grevstation navigation stays inside the permanent `MainWindow` shell.
 
 - route content is hosted in `RouteHost`;
 - the header remains persistent;
@@ -188,7 +188,7 @@ Dashboard may expose a small status line for real runtime/permission feedback su
 
 The persistent header contains only shell-level actions/status that make sense across routes:
 
-- Grev Home identity;
+- Grevstation identity;
 - Back only when Back is actually available;
 - signed-in profile/controller identity surface;
 - Settings;
@@ -285,4 +285,4 @@ Implemented/under physical validation:
 
 ## Physical validation boundary
 
-A green CI build proves only that the WPF code compiles. Controller focus geometry, scroll landing and route restoration are not considered physically validated until tested in the running Grev Home UI.
+A green CI build proves only that the WPF code compiles. Controller focus geometry, scroll landing and route restoration are not considered physically validated until tested in the running Grevstation UI.

@@ -1,14 +1,14 @@
 # Grev package installer architecture
 
-Grev Home does **not** use one universal installation procedure for all software.
+Grevstation does **not** use one universal installation procedure for all software.
 
-The common package system defines how Grev Home describes, presents, tracks and owns installable content. The actual download/install/update/uninstall workflow is implemented **individually for each package or package family** because different applications distribute and configure themselves differently.
+The common package system defines how Grevstation describes, presents, tracks and owns installable content. The actual download/install/update/uninstall workflow is implemented **individually for each package or package family** because different applications distribute and configure themselves differently.
 
 ## Core rule
 
 > Generalise the package contract and reusable infrastructure. Do not generalise the software-specific installation workflow.
 
-Examples of differences Grev Home must support include:
+Examples of differences Grevstation must support include:
 
 - a portable ZIP downloaded from a fixed URL;
 - a GitHub release whose current asset URL must be discovered first;
@@ -17,7 +17,7 @@ Examples of differences Grev Home must support include:
 - an application with its own updater;
 - a launcher such as Steam/Epic/Riot that installs games separately;
 - an emulator that needs GrevID-specific config/save paths after extraction;
-- software already installed by Windows that Grev Home only needs to detect/register;
+- software already installed by Windows that Grevstation only needs to detect/register;
 - an application requiring prerequisites or a reboot;
 - an application whose install location cannot be freely chosen.
 
@@ -25,7 +25,7 @@ Trying to force all of those through one generic sequence would make packages fr
 
 ## Common package contract
 
-Every package can still expose common metadata to Grev Home:
+Every package can still expose common metadata to Grevstation:
 
 ```text
 PackageId
@@ -46,7 +46,7 @@ Update availability
 
 This is what Store, Library, Downloads and package-management UI consume.
 
-`InstallScope` and `DataScope` remain independent from the installer implementation. A package-specific installer still resolves its destination through the normal Grev Home storage rules:
+`InstallScope` and `DataScope` remain independent from the installer implementation. A package-specific installer still resolves its destination through the normal Grevstation storage rules:
 
 ```text
 Global app
@@ -150,7 +150,7 @@ A handler can skip phases that do not apply.
 
 Community/package metadata must not become an unrestricted arbitrary-script execution system.
 
-A manifest may select a trusted/known installer handler and supply validated data that handler explicitly accepts. Package-specific code that can download, execute, write outside Grev Home storage or request elevation remains a trusted Grev Home component and must be reviewed individually.
+A manifest may select a trusted/known installer handler and supply validated data that handler explicitly accepts. Package-specific code that can download, execute, write outside Grevstation storage or request elevation remains a trusted Grevstation component and must be reviewed individually.
 
 This still allows a future community ecosystem for safe data-only content such as themes and some portable packages without giving every downloaded manifest arbitrary Windows command execution.
 
@@ -164,7 +164,7 @@ For each package:
 2. decide Global vs GrevID-local binary ownership and data ownership;
 3. implement its dedicated handler;
 4. implement detection and verification;
-5. test install and launch through Grev Home;
+5. test install and launch through Grevstation;
 6. test update/repair/uninstall where applicable;
 7. confirm controller-only user flow;
 8. only then publish it in Grev Store.

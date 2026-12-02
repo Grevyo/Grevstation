@@ -18,7 +18,7 @@ Choose Browse page: D-pad next/previous, A activate, B browser toolbar. Text fie
 open the shared keyboard; Symbols supports email/password punctuation. Password
 preview is masked and cleared on close; the existing page password is never read.
 Dropdowns use controller-selectable choices. Submitting a form requires a separate
-activation, not merely finishing typing. Back to Grev Home restores the source
+activation, not merely finishing typing. Back to Grevstation restores the source
 screen; the existing link poll resumes when Profile Edit is reopened.
 
 Requires Microsoft Edge WebView2 Runtime. Missing runtime or network failures show

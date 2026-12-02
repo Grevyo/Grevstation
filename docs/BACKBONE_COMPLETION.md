@@ -1,6 +1,6 @@
-# Grev Home backbone-completion boundary
+# Grevstation backbone-completion boundary
 
-Grev Home does **not** move into broad feature completion, catalogue expansion, themes or release packaging until the platform backbone is complete enough that adding a new feature no longer requires inventing a new identity, storage, network, permissions, runtime or shell contract.
+Grevstation does **not** move into broad feature completion, catalogue expansion, themes or release packaging until the platform backbone is complete enough that adding a new feature no longer requires inventing a new identity, storage, network, permissions, runtime or shell contract.
 
 The project order is:
 
@@ -22,11 +22,11 @@ Apps and themes are not evidence that the backbone is complete. They consume the
 
 **Grev.dad is always optional.**
 
-A Grev Home machine and every permanent local GrevID must remain fully usable without ever creating, linking or contacting a Grev.dad account. Grev.dad is an additive online/social/cloud service only.
+A Grevstation machine and every permanent local GrevID must remain fully usable without ever creating, linking or contacting a Grev.dad account. Grev.dad is an additive online/social/cloud service only.
 
 A Grev.dad connection must never become:
 
-- a Grev Home login requirement;
+- a Grevstation login requirement;
 - an entitlement check for local features;
 - an app-launch or runtime requirement;
 - a save/configuration dependency;
@@ -34,7 +34,7 @@ A Grev.dad connection must never become:
 - a requirement for machine Admin/Standard/Guest permissions;
 - a requirement for controller, Files, Settings or other local appliance functions.
 
-If Grev.dad is unavailable, revoked, expired or never linked, Grev Home continues locally. Online-only/social data may be stale or unavailable, but the appliance itself does not degrade.
+If Grev.dad is unavailable, revoked, expired or never linked, Grevstation continues locally. Online-only/social data may be stale or unavailable, but the appliance itself does not degrade.
 
 ## Backbone already present
 
@@ -62,7 +62,7 @@ These remain backbone and may still need hardening, but they are no longer separ
 
 ### 1. Optional Grev.dad online identity link
 
-A local Grev Home profile may link to exactly one Grev.dad account without replacing its local GrevID or requiring the website password to be stored on the PC. Choosing not to link must leave all local Grev Home functionality intact.
+A local Grevstation profile may link to exactly one Grev.dad account without replacing its local GrevID or requiring the website password to be stored on the PC. Choosing not to link must leave all local Grevstation functionality intact.
 
 Required contracts:
 
@@ -70,14 +70,14 @@ Required contracts:
 - Grev.dad keeps its own server-side user UUID as its database identity;
 - the relationship between them is explicit, optional and revocable;
 - linking uses a one-time approval/device flow rather than copying browser cookies;
-- Grev Home receives a dedicated revocable device credential after the user approves the link on Grev.dad;
+- Grevstation receives a dedicated revocable device credential after the user approves the link on Grev.dad;
 - the server stores only hashes of device credentials;
 - the local secret is stored with a Windows-protected secret mechanism, not plain JSON;
 - unlink/revoke works from either side;
-- account suspension/disable/revocation immediately prevents online API use without breaking the local Grev Home account;
-- no network outage may stop a linked local profile from signing into or using Grev Home locally.
+- account suspension/disable/revocation immediately prevents online API use without breaking the local Grevstation account;
+- no network outage may stop a linked local profile from signing into or using Grevstation locally.
 
-### 2. Online account/session service in Grev Home
+### 2. Online account/session service in Grevstation
 
 The shell needs one network/account service boundary that owns Grev.dad communication.
 
@@ -91,11 +91,11 @@ It must provide:
 - no feature-specific direct HTTP calls scattered across views;
 - events/snapshots that future Friends, Activity, profile-sync and community features consume.
 
-### 3. Grev.dad API boundary for Grev Home
+### 3. Grev.dad API boundary for Grevstation
 
-Grev.dad has browser-cookie authentication and existing profile/community/presence systems. Grev Home uses a separate API authentication boundary for optional linked desktop clients.
+Grev.dad has browser-cookie authentication and existing profile/community/presence systems. Grevstation uses a separate API authentication boundary for optional linked desktop clients.
 
-The desktop API initially exposes only the minimum identity/session surface, then becomes the common authenticated path used by later Grev Home social features.
+The desktop API initially exposes only the minimum identity/session surface, then becomes the common authenticated path used by later Grevstation social features.
 
 Minimum backbone endpoints:
 
@@ -108,7 +108,7 @@ Minimum backbone endpoints:
 
 ### 4. Social graph contract
 
-Grev.dad already has member discovery, profile subscriptions, profile interaction and presence concepts, but Grev Home needs a stable social-graph contract before a Friends UI is added.
+Grev.dad already has member discovery, profile subscriptions, profile interaction and presence concepts, but Grevstation needs a stable social-graph contract before a Friends UI is added.
 
 The backbone must decide and persist:
 
@@ -118,13 +118,13 @@ The backbone must decide and persist:
 - who may discover/request whom;
 - server-side privacy/permission filtering;
 - friend removal and request cancellation;
-- API payload shape reused by the site and Grev Home.
+- API payload shape reused by the site and Grevstation.
 
 A Friends screen is a feature. The friendship model/API it relies on is backbone.
 
 ### 5. Presence + activity contract
 
-Grev.dad already has `user_presence`, notifications and profile/content activity concepts. Grev Home connects to those through an explicit device-authenticated contract rather than inventing a second incompatible activity system.
+Grev.dad already has `user_presence`, notifications and profile/content activity concepts. Grevstation connects to those through an explicit device-authenticated contract rather than inventing a second incompatible activity system.
 
 Backbone requirements:
 
@@ -140,24 +140,24 @@ The visual Friends/Activity feed comes later.
 
 ### 6. Local session history + progression bridge
 
-Grev Home owns its own progression whether or not Grev.dad exists.
+Grevstation owns its own progression whether or not Grev.dad exists.
 
 Backbone requirements:
 
 - every completed managed-app run is written to a durable GrevID-owned local session-history journal;
 - session history records have stable unique IDs so optional online replay is idempotent;
 - aggregate playtime remains local and independent from online sync;
-- Grev Home calculates its own XP, level and milestones locally from its own trusted local data;
-- Grev.dad never sends a level/XP value that Grev Home is required to accept;
-- when a GrevID is linked, Grev Home may upload completed-session history to Grev.dad;
+- Grevstation calculates its own XP, level and milestones locally from its own trusted local data;
+- Grev.dad never sends a level/XP value that Grevstation is required to accept;
+- when a GrevID is linked, Grevstation may upload completed-session history to Grev.dad;
 - sessions completed while offline remain local and can be uploaded later;
 - replaying/retrying the same session must not create duplicate history;
-- Grev.dad stores the Grev Home XP contribution separately enough to make its source clear and only credits increases in the Grev Home high-water mark;
-- the linked Grev Home XP contribution may increase the broader Grev.dad account XP/level alongside XP earned directly on Grev.dad;
-- unlinking does not remove, reduce or invalidate the local Grev Home level/history;
-- remote deletion/revocation can remove online copies/credentials without touching local Grev Home history.
+- Grev.dad stores the Grevstation XP contribution separately enough to make its source clear and only credits increases in the Grevstation high-water mark;
+- the linked Grevstation XP contribution may increase the broader Grev.dad account XP/level alongside XP earned directly on Grev.dad;
+- unlinking does not remove, reduce or invalidate the local Grevstation level/history;
+- remote deletion/revocation can remove online copies/credentials without touching local Grevstation history.
 
-This allows Grev.dad later to show game/app history, recent activity, playtime and Grev Home-derived progression while remaining purely optional.
+This allows Grev.dad later to show game/app history, recent activity, playtime and Grevstation-derived progression while remaining purely optional.
 
 ### 7. Online/offline data ownership rules
 
@@ -171,7 +171,7 @@ Before social/profile-sync features are added, every field needs a declared auth
 
 At minimum this must cover Username, DisplayName, avatar, bio/status, GrevID, website user UUID, roles/permissions, friends, presence, activity, local session history and progression.
 
-Local Grev Home Admin/Standard/Guest roles must **not** silently become Grev.dad site roles, and Grev.dad verification/admin state must **not** silently grant machine permissions.
+Local Grevstation Admin/Standard/Guest roles must **not** silently become Grev.dad site roles, and Grev.dad verification/admin state must **not** silently grant machine permissions.
 
 ### 8. Network resilience and sync queue
 
@@ -192,14 +192,14 @@ Required behaviour:
 
 Backbone is complete only when all of the following are true:
 
-1. Grev Home is fully usable with no Grev.dad account, no network and no online configuration;
+1. Grevstation is fully usable with no Grev.dad account, no network and no online configuration;
 2. a user who chooses to can securely link/unlink a local GrevID to a Grev.dad account;
-3. the optional link survives Grev Home restarts without storing a plaintext site password/token;
-4. Grev Home can authenticate to a dedicated grev.dad desktop API and retrieve its linked remote identity;
+3. the optional link survives Grevstation restarts without storing a plaintext site password/token;
+4. Grevstation can authenticate to a dedicated grev.dad desktop API and retrieve its linked remote identity;
 5. local sign-in and every local appliance foundation still work normally with no internet or when grev.dad is unavailable;
 6. friendship, presence and activity have server-side models/API contracts even if their final UI is not built yet;
 7. completed local session history exists independently of Grev.dad and can be replayed idempotently when a link is available;
-8. Grev Home XP/level remains local-authoritative while an optional linked contribution can affect Grev.dad progression without creating a reverse dependency;
+8. Grevstation XP/level remains local-authoritative while an optional linked contribution can affect Grev.dad progression without creating a reverse dependency;
 9. future Friends, Activity, game-history, profile-sync and community screens can be implemented as consumers of these contracts rather than creating new identity/network systems;
 10. CI is clean and the shell has no known architectural blocker requiring another foundation rewrite.
 
@@ -211,7 +211,9 @@ These are features/presentation work and must not distract from the backbone gat
 
 - additional emulator/app catalogue work;
 - moving every installer download through the transfer UI;
-- Theme engine / Theme Maker / visual theme packs;
+- visual theme packs and a shareable theme marketplace/format (a minimal Theme Engine/Theme
+  Creator shipped early at explicit product-owner request; see `docs/THEMES.md` and the theme
+  contract in `docs/ARCHITECTURE.md` for the boundary it stays inside of);
 - Friends list screen and social UI polish;
 - Activity feed UI;
 - visual game-history/profile presentation;
