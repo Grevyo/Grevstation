@@ -4,107 +4,119 @@
              xmlns:local="clr-namespace:Grevstation.Views"
              Focusable="False">
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="72,42" HorizontalAlignment="Center" Width="960">
-                <TextBlock Text="Welcome to Grevstation"
-                           HorizontalAlignment="Center"
-                           FontSize="42"
-                           FontWeight="SemiBold" />
-                <TextBlock Text="Choose where Grevstation should keep your games and BIOS files. These two folders are shared by every profile on this PC, and apps installed through Grevstation will use them automatically for silent installs and configuration - no re-asking, no per-app setup."
-                           HorizontalAlignment="Center"
-                           TextAlignment="Center"
-                           TextWrapping="Wrap"
-                           Margin="0,10,0,34"
-                           FontSize="16"
-                           Foreground="{DynamicResource MutedBrush}" />
-                <TextBlock x:Name="SelectedConsolesText"
-                           Margin="0,0,0,24"
-                           TextAlignment="Center"
-                           TextWrapping="Wrap"
-                           FontSize="16"
-                           Foreground="{DynamicResource AccentBrush}" />
+        <Grid x:Name="SetupContent">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="72,42" HorizontalAlignment="Center" Width="960">
+                    <TextBlock Text="Welcome to Grevstation"
+                               HorizontalAlignment="Center"
+                               FontSize="42"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="Choose where Grevstation should keep games and BIOS files. Your primary Games folder is used by Grev-managed installers; add extra Games locations if your library spans more than one drive. These folders are shared by every profile on this PC."
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="0,10,0,34"
+                               FontSize="16"
+                               Foreground="{DynamicResource MutedBrush}" />
+                    <TextBlock x:Name="SelectedConsolesText"
+                               Margin="0,0,0,24"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               FontSize="16"
+                               Foreground="{DynamicResource AccentBrush}" />
 
-                <TextBlock Text="GAMES FOLDER" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-                <TextBlock Text="Where installed games are stored." Margin="0,2,0,8" Foreground="{DynamicResource MutedBrush}" />
-                <TextBox x:Name="GamesPathText"
-                         Height="52"
-                         Padding="14,8"
-                         FontSize="17"
-                         IsReadOnly="True"
-                         IsTabStop="False"
-                         Margin="0,0,0,10" />
-                <WrapPanel x:Name="GamesDriveOptions" Margin="0,0,0,4" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,30">
-                    <Button Content="Use Default" Width="180" Height="50" Margin="0,0,10,0" Click="GamesUseDefault_Click" />
-                    <Button Content="Custom Location…" Width="220" Height="50" Click="GamesCustom_Click" />
+                    <TextBlock Text="PRIMARY GAMES FOLDER" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="Default location for installed games and emulator-managed content." Margin="0,2,0,8" Foreground="{DynamicResource MutedBrush}" />
+                    <TextBox x:Name="GamesPathText"
+                             Height="52"
+                             Padding="14,8"
+                             FontSize="17"
+                             IsReadOnly="True"
+                             IsTabStop="False"
+                             Margin="0,0,0,10" />
+                    <WrapPanel x:Name="GamesDriveOptions" Margin="0,0,0,4" />
+                    <WrapPanel Margin="0,0,0,12">
+                        <Button Content="Use Default" Width="180" Height="50" Margin="0,0,10,8" Click="GamesUseDefault_Click" />
+                        <Button Content="Browse…" Width="180" Height="50" Margin="0,0,10,8" Click="GamesCustom_Click" />
+                        <Button Content="+ Add Another Games Location" MinWidth="260" Height="50" Margin="0,0,10,8" Click="GamesAddLocation_Click" />
+                    </WrapPanel>
+
+                    <TextBlock x:Name="AdditionalGamesHeading"
+                               Text="ADDITIONAL GAMES LOCATIONS"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource AccentBrush}"
+                               Visibility="Collapsed"
+                               Margin="0,0,0,8" />
+                    <StackPanel x:Name="AdditionalGamesRootsPanel" Margin="0,0,0,24" />
+
+                    <StackPanel x:Name="BiosSection">
+                        <TextBlock Text="BIOS FOLDER" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="Shared emulator BIOS / firmware location." Margin="0,2,0,8" Foreground="{DynamicResource MutedBrush}" />
+                        <TextBox x:Name="BiosPathText"
+                                 Height="52"
+                                 Padding="14,8"
+                                 FontSize="17"
+                                 IsReadOnly="True"
+                                 IsTabStop="False"
+                                 Margin="0,0,0,10" />
+                        <WrapPanel x:Name="BiosDriveOptions" Margin="0,0,0,4" />
+                        <WrapPanel Margin="0,0,0,30">
+                            <Button Content="Use Default" Width="180" Height="50" Margin="0,0,10,8" Click="BiosUseDefault_Click" />
+                            <Button Content="Browse…" Width="180" Height="50" Margin="0,0,10,8" Click="BiosCustom_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <TextBlock Text="NETWORK" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="Connect to the internet now to link a grev.dad account, restore cloud saves and use the Grev Store. You can skip this and connect later in Settings."
+                               Margin="0,2,0,8"
+                               Foreground="{DynamicResource MutedBrush}"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="WifiStatusText" Margin="0,0,0,8" TextWrapping="Wrap" />
+                    <Button x:Name="FindWifiButton" Content="Find Wi-Fi networks" MinWidth="300" Height="50" HorizontalAlignment="Left" Click="FindWifi_Click" />
+                    <StackPanel x:Name="WifiNetworksPanel" Margin="0,8,0,30" />
+
+                    <TextBlock Text="STARTUP" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="Open Grevstation when you sign in to Windows. With automatic sign-in turned on in Windows, the PC boots straight into Grevstation."
+                               Margin="0,2,0,8"
+                               Foreground="{DynamicResource MutedBrush}"
+                               TextWrapping="Wrap" />
+                    <Button x:Name="StartupChoiceButton"
+                            Content="✓  Start Grevstation when Windows starts"
+                            MinWidth="420"
+                            Height="50"
+                            Margin="0,0,0,30"
+                            HorizontalAlignment="Left"
+                            Click="ToggleStartupChoice_Click" />
+
+                    <TextBlock Text="EXISTING GAMES" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="Grevstation can open Scan Directory at your primary Games folder after the first account signs in. Your other Games locations are also shown as quick locations inside Scan Directory."
+                               Margin="0,2,0,8"
+                               Foreground="{DynamicResource MutedBrush}"
+                               TextWrapping="Wrap" />
+                    <Button x:Name="ScanChoiceButton"
+                            Content="✓  Scan my primary Games folder after I create my account"
+                            MinWidth="520"
+                            Height="50"
+                            Margin="0,0,0,30"
+                            HorizontalAlignment="Left"
+                            Click="ToggleScanChoice_Click" />
+
+                    <TextBlock x:Name="StatusText"
+                               Margin="0,0,0,20"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource MutedBrush}" />
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Content="Continue" Width="220" Height="56" Margin="6" Click="Continue_Click" />
+                    </StackPanel>
                 </StackPanel>
+            </ScrollViewer>
+        </Grid>
 
-                <StackPanel x:Name="BiosSection">
-                <TextBlock Text="BIOS FOLDER" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-                <TextBlock Text="Where emulator BIOS / firmware files are stored." Margin="0,2,0,8" Foreground="{DynamicResource MutedBrush}" />
-                <TextBox x:Name="BiosPathText"
-                         Height="52"
-                         Padding="14,8"
-                         FontSize="17"
-                         IsReadOnly="True"
-                         IsTabStop="False"
-                         Margin="0,0,0,10" />
-                <WrapPanel x:Name="BiosDriveOptions" Margin="0,0,0,4" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,30">
-                    <Button Content="Use Default" Width="180" Height="50" Margin="0,0,10,0" Click="BiosUseDefault_Click" />
-                    <Button Content="Custom Location…" Width="220" Height="50" Click="BiosCustom_Click" />
-                </StackPanel>
-                </StackPanel>
-
-                <TextBlock Text="NETWORK" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-                <TextBlock Text="Connect to the internet now to link a grev.dad account, restore cloud saves and use the Grev Store. You can skip this and connect later in Settings."
-                           Margin="0,2,0,8"
-                           Foreground="{DynamicResource MutedBrush}"
-                           TextWrapping="Wrap" />
-                <TextBlock x:Name="WifiStatusText" Margin="0,0,0,8" TextWrapping="Wrap" />
-                <Button x:Name="FindWifiButton" Content="Find Wi-Fi networks" MinWidth="300" Height="50" HorizontalAlignment="Left" Click="FindWifi_Click" />
-                <StackPanel x:Name="WifiNetworksPanel" Margin="0,8,0,30" />
-
-                <TextBlock Text="STARTUP" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-                <TextBlock Text="Open Grevstation when you sign in to Windows. With automatic sign-in turned on in Windows, the PC boots straight into Grevstation."
-                           Margin="0,2,0,8"
-                           Foreground="{DynamicResource MutedBrush}"
-                           TextWrapping="Wrap" />
-                <Button x:Name="StartupChoiceButton"
-                        Content="✓  Start Grevstation when Windows starts"
-                        MinWidth="420"
-                        Height="50"
-                        Margin="0,0,0,30"
-                        HorizontalAlignment="Left"
-                        Click="ToggleStartupChoice_Click" />
-
-                <TextBlock Text="EXISTING GAMES" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-                <TextBlock Text="If your Games folder already has games in it, Grevstation can scan it and add them for you."
-                           Margin="0,2,0,8"
-                           Foreground="{DynamicResource MutedBrush}"
-                           TextWrapping="Wrap" />
-                <Button x:Name="ScanChoiceButton"
-                        Content="✓  Scan for games after I create my account"
-                        MinWidth="420"
-                        Height="50"
-                        Margin="0,0,0,30"
-                        HorizontalAlignment="Left"
-                        Click="ToggleScanChoice_Click" />
-
-                <TextBlock x:Name="StatusText"
-                           Margin="0,0,0,20"
-                           HorizontalAlignment="Center"
-                           TextAlignment="Center"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource MutedBrush}" />
-
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Content="Continue" Width="220" Height="56" Margin="6" Click="Continue_Click" />
-                </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
-
-        <local:ControllerQwertyKeyboard x:Name="PathKeyboard" Panel.ZIndex="100" />
-        <local:ControllerQwertyKeyboard x:Name="WifiKeyboard" Panel.ZIndex="100" />
+        <local:FolderPickerView x:Name="FolderPicker" Panel.ZIndex="100" />
+        <local:ControllerQwertyKeyboard x:Name="WifiKeyboard" Panel.ZIndex="110" />
     </Grid>
 </UserControl>
