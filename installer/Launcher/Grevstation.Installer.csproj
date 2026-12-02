@@ -19,6 +19,7 @@
     <Resource Include="Assets\GrevMark.png" />
     <Resource Include="Assets\GrevCo.jpeg" />
     <Resource Include="..\..\src\Grevstation\Assets\Brand\GrevstationLogo.png" Link="Assets\GrevstationLogo.png" />
+    <Resource Include="..\..\src\Grevstation\Assets\Brand\GrevstationWordmark.png" Link="Assets\GrevstationWordmark.png" />
     <EmbeddedResource Include="$(EnginePath)"
                       LogicalName="GrevstationSetupEngine.exe"
                       Condition="'$(EnginePath)' != ''" />

@@ -92,9 +92,9 @@
 
             <Border Grid.Column="0" Background="#B20D1221" CornerRadius="26,0,0,26" BorderBrush="#26304A" BorderThickness="0,0,1,0">
                 <Grid Margin="27,28,27,25"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal">
-                        <Image Source="Assets/GrevstationLogo.png" Width="52" Height="52" Stretch="Uniform"/>
-                        <StackPanel Margin="12,6,0,0"><TextBlock Text="GREVSTATION" FontSize="16" FontWeight="Bold"/><TextBlock x:Name="SetupVersionText" Text="SETUP" Foreground="#66DFFF" FontSize="10" FontWeight="SemiBold"/></StackPanel>
+                    <StackPanel HorizontalAlignment="Left">
+                        <Image Source="Assets/GrevstationWordmark.png" Height="62" HorizontalAlignment="Left" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock x:Name="SetupVersionText" Text="SETUP" Foreground="#66DFFF" FontSize="10" FontWeight="SemiBold" Margin="4,4,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Row="1" VerticalAlignment="Center">
                         <TextBlock Text="YOUR SETUP" Foreground="#74809B" FontWeight="Bold" FontSize="10" Margin="3,0,0,14"/>
