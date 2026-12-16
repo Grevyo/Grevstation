@@ -228,7 +228,8 @@ public sealed class SystemFilesService
 
     private static bool NeedsFiles(string appId, string binaryRoot, string dataRoot, string biosRoot) => appId.ToLowerInvariant() switch
     {
-        "pcsx2" => FindInBios(biosRoot, SystemFileKind.PlayStation2Bios).Count == 0,
+        "pcsx2" => ConfiguredPcsx2Bios(dataRoot, Path.Combine(dataRoot, "PCSX2.ini")) is null &&
+                   FindInBios(biosRoot, SystemFileKind.PlayStation2Bios).Count == 0,
         "rpcs3" => !Directory.Exists(Path.Combine(binaryRoot, "dev_flash", "vsh")) && FindInBios(biosRoot, SystemFileKind.PlayStation3Firmware).Count == 0,
         "vita3k" => !Directory.Exists(Path.Combine(dataRoot, "vs0")) && FindInBios(biosRoot, SystemFileKind.VitaFirmware).Count == 0,
         "xemu" => !StandaloneEmulatorReadiness.Inspect("xemu", binaryRoot, dataRoot, biosRoot).IsReady &&
@@ -242,11 +243,13 @@ public sealed class SystemFilesService
 
     internal static string? PreparePcsx2(string dataRoot, string biosRoot)
     {
+        var iniPath = Path.Combine(dataRoot, "PCSX2.ini");
+        if (ConfiguredPcsx2Bios(dataRoot, iniPath) is not null) return null; // the player's own working setup stands
+
         var bioses = FindInBios(biosRoot, SystemFileKind.PlayStation2Bios);
         if (bioses.Count == 0)
             return $"PCSX2 needs a BIOS dumped from a PlayStation 2 you own. Put it in {biosRoot} (or in Downloads, or on a USB stick) and Grevstation sets it up by itself.";
 
-        var iniPath = Path.Combine(dataRoot, "PCSX2.ini");
         if (!File.Exists(iniPath)) return null;
         var lines = File.ReadAllLines(iniPath).ToList();
         var current = IniFile.Get(lines, "Filenames", "BIOS");
@@ -255,6 +258,22 @@ public sealed class SystemFilesService
             changed |= IniFile.Set(lines, "Filenames", "BIOS", Path.GetFileName(PreferredBios(bioses)));
         if (changed) File.WriteAllLines(iniPath, lines, new UTF8Encoding(false));
         return null;
+    }
+
+    /// <summary>The BIOS PCSX2 is already set to use, if that file really exists (relative folders are inside dataRoot).</summary>
+    internal static string? ConfiguredPcsx2Bios(string dataRoot, string iniPath)
+    {
+        if (!File.Exists(iniPath)) return null;
+        var lines = File.ReadAllLines(iniPath).ToList();
+        var folder = IniFile.Get(lines, "Folders", "Bios");
+        var file = IniFile.Get(lines, "Filenames", "BIOS");
+        if (string.IsNullOrWhiteSpace(folder) || string.IsNullOrWhiteSpace(file)) return null;
+        try
+        {
+            var path = Path.Combine(Path.IsPathRooted(folder) ? folder : Path.Combine(dataRoot, folder), file);
+            return File.Exists(path) ? path : null;
+        }
+        catch (ArgumentException) { return null; }
     }
 
     /// <summary>Prefers a USA (SCPH-xxxx1) or Europe (xxxx2) BIOS, then the newest-looking one.</summary>
