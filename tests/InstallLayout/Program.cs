@@ -2,6 +2,7 @@ using Grevstation.Storage;
 
 var previousOverride = Environment.GetEnvironmentVariable("GREVSTATION_ROOT");
 var previousLegacyOverride = Environment.GetEnvironmentVariable(AppPaths.LegacyRootEnvironmentVariable);
+var testRoot = Path.Combine(Path.GetTempPath(), "Grevstation-InstallLayout-" + Guid.NewGuid().ToString("N"));
 try
 {
     Environment.SetEnvironmentVariable("GREVSTATION_ROOT", null);
@@ -68,12 +69,34 @@ try
     Check(PathsEqual(alternateDriveRoot, @"D:\GrevCo\Grevstation"),
         "Drive choices must use <drive>:\\GrevCo\\Grevstation, never <drive>:\\Grevstation.");
 
-    Console.WriteLine("Install layout tests passed: Grev-owned defaults and installer choices are handed off correctly.");
+    // Multiple Games locations are machine-wide library roots, with the primary first. This uses a
+    // temporary custom AppPaths root so the test never touches the runner's real C:\GrevCo tree.
+    var testPaths = new AppPaths(testRoot);
+    testPaths.EnsureMachineLayout();
+    var testDefaults = new MachineDefaultsService(testPaths);
+    var primaryGames = Path.Combine(testRoot, "Libraries", "Primary");
+    var extraOne = Path.Combine(testRoot, "Libraries", "Arcade");
+    var extraTwo = Path.Combine(testRoot, "Libraries", "Retro");
+    var bios = Path.Combine(testRoot, "Firmware");
+
+    await testDefaults.SaveAsync(primaryGames, bios, [extraOne, extraTwo, extraOne]);
+    var saved = await testDefaults.GetAsync();
+    Check(saved.SetupCompleted, "Saving machine library locations must complete first-run setup.");
+    Check(saved.AdditionalGamesRoots?.Count == 2, "Additional Games roots must be persisted and de-duplicated.");
+
+    var roots = await testDefaults.GetGamesRootsAsync();
+    Check(roots.Count == 3, "GetGamesRootsAsync must return primary plus every additional Games location.");
+    Check(PathsEqual(roots[0], primaryGames), "The primary Games root must remain first.");
+    Check(roots.Skip(1).Any(path => PathsEqual(path, extraOne)) && roots.Skip(1).Any(path => PathsEqual(path, extraTwo)),
+        "Every configured additional Games location must round-trip through machine defaults.");
+
+    Console.WriteLine("Install layout tests passed: Grev-owned defaults, installer choices and multiple Games roots are handled correctly.");
 }
 finally
 {
     Environment.SetEnvironmentVariable("GREVSTATION_ROOT", previousOverride);
     Environment.SetEnvironmentVariable(AppPaths.LegacyRootEnvironmentVariable, previousLegacyOverride);
+    try { if (Directory.Exists(testRoot)) Directory.Delete(testRoot, recursive: true); } catch { }
 }
 
 static bool PathsEqual(string left, string right) =>
