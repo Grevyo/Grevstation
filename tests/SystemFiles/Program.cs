@@ -90,6 +90,18 @@ try
     Check(SystemFilesService.PreparePcsx2(pcsx2Data, Path.Combine(root, "empty-grev-bios")) is null, "Own working BIOS setup counts as ready");
     Check(File.ReadAllText(ini).Contains($"Bios = {ownBiosFolder}"), "Own BIOS folder is not replaced");
 
+    // PCSX2's shutdown question is switched off once; a player's later choice stands.
+    var confirmData = Path.Combine(root, "pcsx2-confirm");
+    Directory.CreateDirectory(confirmData);
+    var confirmIni = Path.Combine(confirmData, "PCSX2.ini");
+    File.WriteAllLines(confirmIni, ["[UI]", "ConfirmShutdown = true", "StartFullscreen = true"]);
+    SystemFilesService.DisableShutdownConfirmationOnce(confirmData, confirmIni);
+    Check(File.ReadAllText(confirmIni).Contains("ConfirmShutdown = false") && File.ReadAllText(confirmIni).Contains("StartFullscreen = true"),
+        "PCSX2 shutdown confirmation off, other settings kept");
+    File.WriteAllLines(confirmIni, ["[UI]", "ConfirmShutdown = true"]);
+    SystemFilesService.DisableShutdownConfirmationOnce(confirmData, confirmIni);
+    Check(File.ReadAllText(confirmIni).Contains("ConfirmShutdown = true"), "Turned back on by the player: left on");
+
     // ---- xemu: [sys.files] filled in with the real key names ----
     var xemuRoot = Path.Combine(root, "xemu");
     Directory.CreateDirectory(xemuRoot);
