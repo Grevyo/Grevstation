@@ -530,6 +530,8 @@ public partial class MainWindow
         }
     }
 
+    private bool _gameLaunchInProgress;
+
     private async Task LaunchGameAsync(GameLibraryEntry game)
     {
         var primary = _session.PrimaryUser;
@@ -539,6 +541,15 @@ public partial class MainWindow
             return;
         }
 
+        // Preparing a game can take minutes the first time (a core download, a firmware install);
+        // a second press of A must not start a second copy of that work.
+        if (_gameLaunchInProgress)
+        {
+            ShowGameLaunchProgress("Still getting the last game ready…");
+            return;
+        }
+
+        _gameLaunchInProgress = true;
         try
         {
             var installedApps = await _installedApps.GetInstalledForUserAsync(primary.GrevId);
@@ -567,6 +578,10 @@ public partial class MainWindow
         {
             ShowGameLaunchError(ex.Message);
         }
+        finally
+        {
+            _gameLaunchInProgress = false;
+        }
     }
 
     /// <summary>
@@ -584,7 +599,7 @@ public partial class MainWindow
             if (retroArch is not null)
                 await new RetroArchCoreService().EnsureCoreAsync(retroArch.BinaryRoot, game.Platform,
                     RetroArchCoreService.ReadSystemDirectory(retroArch.DataRoot),
-                    new Progress<string>(status => _dashboardView.ShowStatus(status)));
+                    new Progress<string>(ShowGameLaunchProgress));
             return;
         }
 
@@ -596,8 +611,15 @@ public partial class MainWindow
         var dataRoot = hostAppId == "pcsx2" ? _paths.GetProfileAppDataRoot(grevId, "pcsx2") : host.DataRoot ?? host.BinaryRoot;
         var message = await new Store.SystemFiles.SystemFilesService(_machineDefaults).PrepareEmulatorAsync(
             hostAppId, host.BinaryRoot, dataRoot,
-            new Progress<string>(status => _dashboardView.ShowStatus(status)));
+            new Progress<string>(ShowGameLaunchProgress));
         if (message is not null) throw new InvalidOperationException(message);
+    }
+
+    /// <summary>One-time launch preparation (a core download, a firmware install) is shown where the game was started from.</summary>
+    private void ShowGameLaunchProgress(string message)
+    {
+        if (_navigation.Current == Route.Dashboard) _dashboardView.ShowStatus(message);
+        else _installedLibraryView.ShowStatus(message);
     }
 
     private void ShowGameLaunchError(string message)

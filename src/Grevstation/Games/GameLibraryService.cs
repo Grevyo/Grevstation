@@ -605,7 +605,8 @@ public sealed class GameLibraryService
         }
 
         var extension = Path.GetExtension(fullPath);
-        if (!GetSupportedExtensions(platform).Contains(extension))
+        if (!GetSupportedExtensions(platform).Contains(extension) &&
+            !(platform == GamePlatform.PlayStation3 && IsPlayStation3FolderBoot(fullPath)))
         {
             throw new InvalidDataException(
                 $"{GetPlatformDisplayName(platform)} does not accept '{extension}' files in this Grevstation build.");
@@ -640,7 +641,21 @@ public sealed class GameLibraryService
             return false;
         }
 
-        return GetSupportedExtensions(game.Platform).Contains(Path.GetExtension(game.SourcePath));
+        return GetSupportedExtensions(game.Platform).Contains(Path.GetExtension(game.SourcePath)) ||
+               game.Platform == GamePlatform.PlayStation3 && IsPlayStation3FolderBoot(game.SourcePath);
+    }
+
+    /// <summary>
+    /// A PS3 disc dumped as a folder boots from <c>PS3_GAME\USRDIR\EBOOT.BIN</c>, which RPCS3
+    /// opens directly. Only that exact layout counts, so ordinary .bin files never become PS3 games.
+    /// </summary>
+    public static bool IsPlayStation3FolderBoot(string path)
+    {
+        var usrdir = Path.GetDirectoryName(path);
+        var ps3Game = usrdir is null ? null : Path.GetDirectoryName(usrdir);
+        return Path.GetFileName(path).Equals("EBOOT.BIN", StringComparison.OrdinalIgnoreCase) &&
+               usrdir is not null && Path.GetFileName(usrdir).Equals("USRDIR", StringComparison.OrdinalIgnoreCase) &&
+               ps3Game is not null && Path.GetFileName(ps3Game).Equals("PS3_GAME", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool PathsEqual(string left, string right)
