@@ -4,3 +4,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("EmulatorSetup")]
 [assembly: InternalsVisibleTo("ProfileTiles")]
 [assembly: InternalsVisibleTo("Themes")]
+[assembly: InternalsVisibleTo("SystemFiles")]

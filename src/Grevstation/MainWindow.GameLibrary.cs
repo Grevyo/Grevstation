@@ -542,6 +542,7 @@ public partial class MainWindow
         try
         {
             var installedApps = await _installedApps.GetInstalledForUserAsync(primary.GrevId);
+            await PrepareEmulatorSystemFilesAsync(game, installedApps, primary.GrevId);
             var runtimeEntry = _gameLaunchResolver.Resolve(game, installedApps, primary.GrevId);
             // The game runs under its own GameId, but its saves live in the emulator's folders,
             // so the cloud-save gate uses the emulator's setting.
@@ -566,6 +567,36 @@ public partial class MainWindow
         {
             ShowGameLaunchError(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Sets the game's emulator up with BIOS, firmware and keys the player already has, right
+    /// before launch, so a missing selection never stops a game behind an emulator error screen.
+    /// </summary>
+    private async Task PrepareEmulatorSystemFilesAsync(GameLibraryEntry game, IReadOnlyList<Apps.InstalledAppEntry> installedApps, string grevId)
+    {
+        var hostAppId = GameLaunchResolver.GetHostAppId(game.Platform);
+        if (hostAppId == "retroarch")
+        {
+            var retroArch = installedApps.FirstOrDefault(entry =>
+                string.Equals(entry.Manifest.Definition.AppId, "retroarch", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(entry.Manifest.OwnerGrevId, grevId, StringComparison.OrdinalIgnoreCase));
+            if (retroArch is not null)
+                await new RetroArchCoreService().EnsureCoreAsync(retroArch.BinaryRoot, game.Platform,
+                    new Progress<string>(status => _dashboardView.ShowStatus(status)));
+            return;
+        }
+
+        if (Store.SystemFiles.SystemFilesService.KindsFor(hostAppId).Count == 0) return;
+        var host = installedApps.FirstOrDefault(entry =>
+            string.Equals(entry.Manifest.Definition.AppId, hostAppId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(entry.Manifest.OwnerGrevId, grevId, StringComparison.OrdinalIgnoreCase));
+        if (host is null) return;
+        var dataRoot = hostAppId == "pcsx2" ? _paths.GetProfileAppDataRoot(grevId, "pcsx2") : host.DataRoot ?? host.BinaryRoot;
+        var message = await new Store.SystemFiles.SystemFilesService(_machineDefaults).PrepareEmulatorAsync(
+            hostAppId, host.BinaryRoot, dataRoot,
+            new Progress<string>(status => _dashboardView.ShowStatus(status)));
+        if (message is not null) throw new InvalidOperationException(message);
     }
 
     private void ShowGameLaunchError(string message)

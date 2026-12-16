@@ -201,7 +201,7 @@ try
     var xemuRoot = Path.Combine(root, "xemu-readiness");
     Directory.CreateDirectory(xemuRoot);
     File.WriteAllText(Path.Combine(xemuRoot, "xemu.toml"),
-        "[sys.files]\nbootrom_path = 'mcpx.bin'\nflashrom_path = 'flash.bin'\nhard_disk_path = 'xbox_hdd.qcow2'\n");
+        "[sys.files]\nbootrom_path = 'mcpx.bin'\nflashrom_path = 'flash.bin'\nhdd_path = 'xbox_hdd.qcow2'\n");
     Check(StandaloneEmulatorReadiness.Inspect("xemu", xemuRoot, readinessData).IsReady,
         "xemu must become ready only after all three system-file values are configured");
     var themeService = new ThemeService(paths);

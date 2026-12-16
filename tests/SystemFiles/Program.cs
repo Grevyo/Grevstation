@@ -1,0 +1,108 @@
+using System.IO;
+using System.Text;
+using Grevstation.Store.SystemFiles;
+
+var failures = 0;
+void Check(bool condition, string name)
+{
+    if (condition) return;
+    failures++;
+    Console.Error.WriteLine("FAIL: " + name);
+}
+
+var root = Path.Combine(Path.GetTempPath(), "GrevstationSystemFilesTest", Guid.NewGuid().ToString("N"));
+var bios = Path.Combine(root, "BIOS");
+var downloads = Path.Combine(root, "Downloads");
+var usb = Path.Combine(downloads, "usb", "ps2");
+Directory.CreateDirectory(bios);
+Directory.CreateDirectory(usb);
+
+string Write(string folder, string name, byte[] bytes) { var path = Path.Combine(folder, name); File.WriteAllBytes(path, bytes); return path; }
+byte[] Ps2Bios()
+{
+    var data = new byte[4 * 1024 * 1024];
+    Encoding.ASCII.GetBytes("RESET\0").CopyTo(data, 0);
+    Encoding.ASCII.GetBytes("ROMDIR\0\0\0\0ROMVER").CopyTo(data, 0x30);
+    return data;
+}
+byte[] Pup() { var data = new byte[4096]; Encoding.ASCII.GetBytes("SCEUF").CopyTo(data, 0); return data; }
+
+try
+{
+    // ---- Identification ----
+    var ps2 = Write(usb, "scph39001.bin", Ps2Bios());
+    var notPs2 = Write(downloads, "random.bin", new byte[4 * 1024 * 1024]);
+    var ps3 = Write(downloads, "PS3UPDAT.PUP", Pup());
+    var fakePup = Write(downloads, "PSVUPDAT.PUP", new byte[4096]);
+    var mcpx = Write(downloads, "mcpx_1.0.bin", new byte[512]);
+    var flash = Write(downloads, "Complex_4627.bin", new byte[256 * 1024]);
+    var hdd = Write(downloads, "xbox_hdd.qcow2", new byte[1024]);
+    var keys = Path.Combine(downloads, "keys.txt");
+    File.WriteAllText(keys, "# Wii U common key\n0123456789abcdef0123456789abcdef\n");
+    var notKeys = Path.Combine(root, "keys.txt");
+    File.WriteAllText(notKeys, "my house keys are on the hook");
+
+    Check(SystemFileIdentifier.Identify(ps2) == SystemFileKind.PlayStation2Bios, "PS2 BIOS recognised by its ROM directory");
+    Check(SystemFileIdentifier.Identify(notPs2) is null, "A 4 MB file without RESET/ROMVER is not a BIOS");
+    Check(SystemFileIdentifier.Identify(ps3) == SystemFileKind.PlayStation3Firmware, "PS3 firmware recognised");
+    Check(SystemFileIdentifier.Identify(fakePup) is null, "A .PUP without Sony's header is ignored");
+    Check(SystemFileIdentifier.Identify(mcpx) == SystemFileKind.XboxBootRom, "MCPX boot ROM recognised");
+    Check(SystemFileIdentifier.Identify(flash) == SystemFileKind.XboxFlashRom, "Xbox flash recognised");
+    Check(SystemFileIdentifier.Identify(hdd) == SystemFileKind.XboxHardDisk, "Xbox HDD recognised");
+    Check(SystemFileIdentifier.Identify(keys) == SystemFileKind.WiiUKeys, "Wii U keys recognised");
+    Check(SystemFileIdentifier.Identify(notKeys) is null, "A random keys.txt is ignored");
+
+    // ---- Collecting from Downloads / USB into the BIOS folder ----
+    var report = SystemFilesService.Collect(bios, [downloads], null, CancellationToken.None);
+    Check(File.Exists(Path.Combine(bios, "scph39001.bin")), "PS2 BIOS copied from a nested USB-style folder");
+    Check(File.Exists(Path.Combine(bios, "PS3UPDAT.PUP")), "PS3 firmware copied");
+    Check(!File.Exists(Path.Combine(bios, "random.bin")), "Unrecognised files are not copied");
+    Check(report.Copied.Count == 6, $"Six files copied (got {report.Copied.Count}: {string.Join(", ", report.Copied)})");
+    var again = SystemFilesService.Collect(bios, [downloads], null, CancellationToken.None);
+    Check(again.Copied.Count == 0, "A second scan copies nothing again");
+    var onlyPs2 = SystemFilesService.Collect(Path.Combine(root, "BIOS2"), [downloads], [SystemFileKind.PlayStation2Bios], CancellationToken.None);
+    Check(onlyPs2.Copied.Count == 1, "A scan for one kind copies only that kind");
+
+    // ---- PCSX2: BIOS selected in PCSX2.ini without touching anything else ----
+    var pcsx2Data = Path.Combine(root, "pcsx2");
+    Directory.CreateDirectory(pcsx2Data);
+    var ini = Path.Combine(pcsx2Data, "PCSX2.ini");
+    File.WriteAllLines(ini, ["[UI]", "StartFullscreen = true", "", "[Filenames]", "BIOS = ", "", "[Pad1]", "Type = DualShock2"]);
+    Check(SystemFilesService.PreparePcsx2(pcsx2Data, bios) is null, "PCSX2 ready once a BIOS is present");
+    var text = File.ReadAllText(ini);
+    Check(text.Contains("BIOS = scph39001.bin"), "PCSX2 BIOS file selected: " + text);
+    Check(text.Contains($"Bios = {bios}"), "PCSX2 BIOS folder set");
+    Check(text.Contains("StartFullscreen = true") && text.Contains("Type = DualShock2"), "Other PCSX2 settings kept");
+    File.WriteAllLines(ini, ["[Filenames]", "BIOS = scph39001.bin"]);
+    Write(bios, "scph70012.bin", Ps2Bios());
+    SystemFilesService.PreparePcsx2(pcsx2Data, bios);
+    Check(File.ReadAllText(ini).Contains("BIOS = scph39001.bin"), "A BIOS the player chose is never replaced");
+    Check(SystemFilesService.PreparePcsx2(pcsx2Data, Path.Combine(root, "empty")) is { } missing && missing.Contains("PlayStation 2 you own"),
+        "No BIOS: a clear message instead of PCSX2's error screen");
+    Check(Path.GetFileName(SystemFilesService.PreferredBios(["C:/b/scph10000.bin", "C:/b/scph39001.bin", "C:/b/scph70012.bin"])) == "scph39001.bin",
+        "Prefers a USA BIOS");
+
+    // ---- xemu: [sys.files] filled in with the real key names ----
+    var xemuRoot = Path.Combine(root, "xemu");
+    Directory.CreateDirectory(xemuRoot);
+    File.WriteAllLines(Path.Combine(xemuRoot, "xemu.toml"), ["[display.window]", "fullscreen_on_startup = true"]);
+    Check(SystemFilesService.PrepareXemu(xemuRoot, bios) is null, "xemu ready with boot ROM, flash and HDD");
+    var toml = File.ReadAllText(Path.Combine(xemuRoot, "xemu.toml"));
+    Check(toml.Contains("[sys.files]") && toml.Contains("bootrom_path = '") && toml.Contains("flashrom_path = '") && toml.Contains("hdd_path = '"),
+        "xemu.toml uses bootrom_path / flashrom_path / hdd_path: " + toml);
+    Check(toml.Contains("fullscreen_on_startup = true"), "Other xemu settings kept");
+    Check(Grevstation.Store.StandaloneEmulatorReadiness.Inspect("xemu", xemuRoot, xemuRoot, bios).IsReady,
+        "Readiness agrees once xemu.toml has hdd_path (was checking a key xemu doesn't use)");
+
+    // ---- Kinds per emulator ----
+    Check(SystemFilesService.KindsFor("pcsx2").Contains(SystemFileKind.PlayStation2Bios), "PCSX2 uses a PS2 BIOS");
+    Check(SystemFilesService.KindsFor("dolphin").Count == 0, "Dolphin needs nothing");
+}
+finally
+{
+    try { Directory.Delete(root, recursive: true); } catch { }
+}
+
+if (failures > 0) { Console.Error.WriteLine($"{failures} system file check(s) failed."); return 1; }
+Console.WriteLine("System file tests passed: PS2 BIOS / PUP / Xbox / key recognition, collection from Downloads and USB, PCSX2 BIOS selection, xemu sys.files, and readiness.");
+return 0;

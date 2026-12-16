@@ -46,7 +46,7 @@ public sealed class GameLaunchResolver
     private static string GetStandaloneGameArguments(GamePlatform platform) => platform switch
     {
         GamePlatform.GameCube or GamePlatform.Wii => "-b -e",
-        GamePlatform.PlayStation3 => "--no-gui",
+        GamePlatform.PlayStation3 => "--no-gui --fullscreen",
         GamePlatform.WiiU => "-f -g",
         GamePlatform.Xbox => "-dvd_path",
         _ => ""
@@ -113,7 +113,7 @@ public sealed class GameLaunchResolver
         if (core is null)
         {
             throw new InvalidOperationException(
-                $"No compatible RetroArch core is installed for {GameLibraryService.GetPlatformDisplayName(game.Platform)}. Open RetroArch's Core Downloader and install a suitable core first.");
+                $"No RetroArch core for {GameLibraryService.GetPlatformDisplayName(game.Platform)} could be installed. Check the internet connection and try again.");
         }
 
         var baseDefinition = retroArch.Manifest.Definition;
@@ -143,7 +143,7 @@ public sealed class GameLaunchResolver
             null);
     }
 
-    private static IReadOnlyList<string> GetPreferredRetroArchCores(GamePlatform platform) => platform switch
+    public static IReadOnlyList<string> GetPreferredRetroArchCores(GamePlatform platform) => platform switch
     {
         GamePlatform.Arcade => ["fbneo", "mame2003_plus", "mame"],
         GamePlatform.Atari2600 => ["stella2014", "stella"],
@@ -163,9 +163,9 @@ public sealed class GameLaunchResolver
         GamePlatform.SegaGenesis => ["genesis_plus_gx", "picodrive"],
         GamePlatform.SegaCD => ["genesis_plus_gx", "picodrive"],
         GamePlatform.Sega32X => ["picodrive"],
-        GamePlatform.SegaSaturn => ["beetle_saturn", "kronos", "yabause"],
+        GamePlatform.SegaSaturn => ["mednafen_saturn", "kronos", "yabause"],
         GamePlatform.SegaDreamcast => ["flycast"],
-        GamePlatform.PlayStation => ["swanstation", "beetle_psx_hw", "beetle_psx", "pcsx_rearmed"],
+        GamePlatform.PlayStation => ["swanstation", "mednafen_psx_hw", "mednafen_psx", "pcsx_rearmed"],
         GamePlatform.PlayStationPortable => ["ppsspp"],
         GamePlatform.PcEngine or GamePlatform.PcEngineCD => ["mednafen_pce_fast", "mednafen_pce"],
         GamePlatform.NeoGeoPocket => ["mednafen_ngp"],

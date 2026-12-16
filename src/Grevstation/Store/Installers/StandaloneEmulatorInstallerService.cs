@@ -139,7 +139,15 @@ public sealed class StandaloneEmulatorInstallerService : ITrustedPackageInstalle
                 if (Directory.Exists(backup)) Directory.Move(backup, targetRoot);
                 throw;
             }
-            progress?.Report(new PackageInstallProgress("Complete", $"{_spec.DisplayName} is silently installed and configured for this GrevID.", 100));
+            // Firmware, BIOS and keys the player already has (BIOS folder, Downloads, USB sticks)
+            // are set up now, so the first game boots without any manual step.
+            var systemFilesNote = await new SystemFiles.SystemFilesService(_machineDefaults).PrepareEmulatorAsync(
+                _spec.AppId, targetRoot, dataRoot,
+                new Progress<string>(message => progress?.Report(new PackageInstallProgress("System files", message, 96))),
+                cancellationToken);
+            progress?.Report(new PackageInstallProgress("Complete", systemFilesNote is null
+                ? $"{_spec.DisplayName} is silently installed and configured for this GrevID."
+                : $"{_spec.DisplayName} is installed. {systemFilesNote}", 100));
         }
         finally { TrustedInstallerSupport.TryDeleteDirectory(staging); }
     }

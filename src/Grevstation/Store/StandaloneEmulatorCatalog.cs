@@ -38,11 +38,11 @@ public static class StandaloneEmulatorCatalog
         var requiresInteractiveSystemSetup = spec.AppId is "rpcs3" or "xemu" or "vita3k";
         var notice = spec.AppId switch
         {
-            "rpcs3" => "RPCS3 requires Sony's official PlayStation 3 system software. Grevstation configures the profile and game paths, but firmware installation remains a one-time user action.",
-            "xemu" => "xemu requires user-owned MCPX, flash BIOS and hard-disk image files. Put them in the Grevstation BIOS folder, then select them once in xemu.",
-            "vita3k" => "Vita3K requires official PlayStation Vita firmware packages. Grevstation prepares the isolated profile, but firmware installation remains a one-time user action.",
-            "cemu" => "Cemu is preconfigured for the shared Games and BIOS locations. Some encrypted Wii U dumps require user-owned keys.",
-            "azahar" => "Azahar is preconfigured for Grevstation's game location. Encrypted 3DS content may require user-owned system keys.",
+            "rpcs3" => "RPCS3 needs Sony's PlayStation 3 system software (PS3UPDAT.PUP, free from playstation.com). Put it in the BIOS folder, Downloads or a USB stick and Grevstation installs it for you.",
+            "xemu" => "xemu needs your own MCPX boot ROM, flash BIOS and hard-disk image. Put them in the BIOS folder, Downloads or a USB stick and Grevstation sets them up for you.",
+            "vita3k" => "Vita3K needs Sony's PlayStation Vita system software (PSVUPDAT.PUP, free from playstation.com). Put it in the BIOS folder, Downloads or a USB stick and Grevstation installs it for you.",
+            "cemu" => "Cemu is preconfigured for the shared Games folder. Encrypted Wii U dumps need your keys.txt; put it in the BIOS folder and Grevstation copies it in.",
+            "azahar" => "Azahar is preconfigured for Grevstation's game location. Encrypted 3DS content needs your aes_keys.txt; put it in the BIOS folder and Grevstation copies it in.",
             _ => $"{spec.DisplayName} is silently installed and connected to Grevstation's shared Games and BIOS locations. Open it only for optional custom configuration."
         };
 
@@ -155,7 +155,10 @@ public static class StandaloneEmulatorCatalog
             case "xemu":
                 // xemu treats an xemu.toml beside the executable as portable mode and keeps its
                 // EEPROM plus user-selected MCPX/flash/HDD paths with this GrevID-owned package.
-                WriteIfMissing(Path.Combine(binaryRoot, "xemu.toml"), string.Empty);
+                // Fullscreen like every other Grevstation game. System file paths ([sys.files])
+                // are filled in by SystemFilesService from the BIOS folder.
+                WriteIfMissing(Path.Combine(binaryRoot, "xemu.toml"),
+                    $"[display.window]{Environment.NewLine}fullscreen_on_startup = true{Environment.NewLine}");
                 break;
         }
 
