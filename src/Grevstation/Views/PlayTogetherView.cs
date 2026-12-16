@@ -33,7 +33,9 @@ public sealed class PlayTogetherView : UserControl
         _choices.Children.Clear();
         foreach (var friend in friends.OrderBy(friend => friend.Presence.Availability == "offline").ThenBy(friend => friend.DisplayName))
             AddButton($"{friend.DisplayName}  •  {Describe(friend.Presence)}", () => FriendChosen?.Invoke(friend));
-        AddButton("Back", () => BackRequested?.Invoke(this, EventArgs.Empty));
+        // B goes back; a button is only needed when there is nothing else to land on. It can't say
+        // "Back": Grevstation's button style hides those.
+        if (friends.Count == 0) AddButton("Done", () => BackRequested?.Invoke(this, EventArgs.Empty));
         FocusFirst();
     }
 

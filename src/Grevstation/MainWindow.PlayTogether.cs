@@ -70,7 +70,7 @@ public partial class MainWindow
         if (game is null || grevId is null) return;
         _playGame = game;
         _navigation.Navigate(Route.PlayTogether);
-        _playTogetherView.ShowStep($"Play {game.DisplayName} together", "Finding your friends…", "Back");
+        _playTogetherView.ShowStep($"Play {game.DisplayName} together", "Finding your friends…", "Done");
         await ShowPlayFriendsAsync(game, grevId);
     }
 
@@ -81,7 +81,7 @@ public partial class MainWindow
             if (await _grevDad.GetPlayServiceAsync(grevId) is not { } service)
             {
                 _playTogetherView.ShowStep($"Play {game.DisplayName} together",
-                    "Link this profile to grev.dad to invite friends. If it is already linked, check the internet connection.", "Back");
+                    "Link this profile to grev.dad to invite friends. If it is already linked, check the internet connection.", "Done");
                 return;
             }
             var friends = await service.GetFriendsAsync(grevId, allowCachedWhenOffline: false);
@@ -90,7 +90,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (IsPlayFailure(ex))
         {
-            _playTogetherView.ShowStep($"Play {game.DisplayName} together", note ?? DescribePlayFailure(ex), "Back");
+            _playTogetherView.ShowStep($"Play {game.DisplayName} together", note ?? DescribePlayFailure(ex), "Done");
         }
     }
 
@@ -254,7 +254,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (IsPlayFailure(ex))
         {
-            _playTogetherView.ShowStep(title, DescribePlayFailure(ex), "Back");
+            _playTogetherView.ShowStep(title, DescribePlayFailure(ex), "Done");
             await WithdrawInviteAsync(service, grevId, invite, "decline");
         }
         finally { EndPlayStep(step); }
@@ -323,7 +323,7 @@ public partial class MainWindow
             var launched = await _runtimeSessions.LaunchAsync(entry, _session, keepShellHiddenWhileRunning: true);
             _foregroundLaunchSessionId = launched.LaunchSessionId;
             _onlineGame = new OnlineGame(launched.LaunchSessionId, grevId, invite.Id, invite.FriendName, invite.IsHost, bridge);
-            _playTogetherView.ShowStep($"Playing with {invite.FriendName}", $"{game.DisplayName} is running.", "Back");
+            _playTogetherView.ShowStep($"Playing with {invite.FriendName}", $"{game.DisplayName} is running.", "Done");
             UpdateRuntimeSurfaces();
             Hide();
         }
@@ -336,7 +336,7 @@ public partial class MainWindow
         _onlineGame = null;
         online.Bridge?.Dispose();
         if (_navigation.Current == Route.PlayTogether)
-            _playTogetherView.ShowStep("Game over", $"Your game with {online.FriendName} has ended.", "Back");
+            _playTogetherView.ShowStep("Game over", $"Your game with {online.FriendName} has ended.", "Done");
         // Close the room on grev.dad too, so nobody tries to join a game that has gone.
         _ = CloseInviteAsync(online.GrevId, online.InviteId, online.IsHost ? "cancel" : "decline");
     }

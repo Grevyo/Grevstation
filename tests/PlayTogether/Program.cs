@@ -36,6 +36,13 @@ try
         Check(GameLaunchResolver.GetPreferredRetroArchCores(platform).Contains(PlayTogetherRules.CoreFor(platform)), $"{platform} uses a core the library knows");
     }
 
+    // --- Every screen has something to select ----------------------------------------------------
+    // App.xaml hides buttons labelled "Back", which would leave a controller with nothing to land on.
+    var source = AppContext.BaseDirectory;
+    while (source is not null && !File.Exists(Path.Combine(source, "src", "Grevstation", "MainWindow.PlayTogether.cs"))) source = Path.GetDirectoryName(source);
+    Check(source is not null && !File.ReadAllText(Path.Combine(source, "src", "Grevstation", "MainWindow.PlayTogether.cs")).Contains("\"Back\"") &&
+          !File.ReadAllText(Path.Combine(source, "src", "Grevstation", "Views", "PlayTogetherView.cs")).Contains("AddButton(\"Back\""), "No screen relies on a hidden Back button");
+
     // --- Same game? ----------------------------------------------------------------------------
     string Zip(string name, params (string Name, string Text)[] files)
     {
