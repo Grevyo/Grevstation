@@ -22,8 +22,10 @@ public static class StandaloneEmulatorCatalog
             "xenia_canary_windows.7z", "35bc3afbbf7ad8d956871943c2579a2aef50665eadf22d264169b4e45a61c7a6", "xenia_canary.exe", "", ["content", "xenia-canary.config.toml"]),
         Spec("xemu", "xemu", "0.8.136", "https://github.com/xemu-project/xemu/releases/download/v0.8.136/xemu-0.8.136-windows-x86_64.zip",
             "xemu-0.8.136-windows-x86_64.zip", "b25a6c24a2c2c36a0843a153cd9ee59ca6833ef87bdcd855ba0824930e4ddd1d", "xemu.exe", "", ["xemu.toml"]),
-        Spec("vita3k", "Vita3K", "continuous-2026-09-17", "https://github.com/Vita3K/Vita3K/releases/download/continuous/windows-latest.zip",
-            "vita3k-windows-2026-09-17.zip", "3163443c42e655d80529ca4166e9553e1d66be7fbc424c9dbcbbf0b1b53e45b8", "Vita3K.exe", "--pref-path \"{DataRoot}\"", ["config.yml"])
+        // Numbered builds only: the "continuous" download is replaced on every Vita3K commit, so a
+        // pinned hash stops matching and nobody can install it.
+        Spec("vita3k", "Vita3K", "0.2.1-4661", "https://github.com/Vita3K/Vita3K-builds/releases/download/4661/vita3k-4661-1cc3d4b1a-windows-x86_64.7z",
+            "vita3k-4661-1cc3d4b1a-windows-x86_64.7z", "b65fa98d6aff905e17bdd649a29c6b1167f537a70e1bcf15fd0c56dee55db22f", "Vita3K.exe", "--pref-path \"{DataRoot}\"", ["config.yml"])
     ];
 
     public static readonly IReadOnlyList<GrevStorePackageDefinition> Packages = Specs.Select(CreatePackage).ToArray();
@@ -106,7 +108,18 @@ public static class StandaloneEmulatorCatalog
                 var dolphinConfig = Path.Combine(dataRoot, "Config");
                 Directory.CreateDirectory(dolphinConfig);
                 WriteIfMissing(Path.Combine(dolphinConfig, "Dolphin.ini"),
-                    $"[General]{Environment.NewLine}ISOPaths = 2{Environment.NewLine}ISOPath0 = {appGamesRoot}{Environment.NewLine}ISOPath1 = {Path.Combine(gamesRoot, "Wii")}{Environment.NewLine}RecursiveISOPaths = True{Environment.NewLine}AnalyticsPermissionAsked = True{Environment.NewLine}[Interface]{Environment.NewLine}ConfirmStop = False{Environment.NewLine}[Display]{Environment.NewLine}Fullscreen = True{Environment.NewLine}[AutoUpdate]{Environment.NewLine}UpdateTrack = {Environment.NewLine}");
+                    $"[General]{Environment.NewLine}ISOPaths = 2{Environment.NewLine}ISOPath0 = {appGamesRoot}{Environment.NewLine}ISOPath1 = {Path.Combine(gamesRoot, "Wii")}{Environment.NewLine}RecursiveISOPaths = True{Environment.NewLine}[Interface]{Environment.NewLine}ConfirmStop = False{Environment.NewLine}[Display]{Environment.NewLine}Fullscreen = True{Environment.NewLine}[AutoUpdate]{Environment.NewLine}UpdateTrack = {Environment.NewLine}");
+                // Dolphin's usage-data question is a mouse-only box on first start. Answered "no"
+                // unless the player has already been asked.
+                var dolphinIni = Path.Combine(dolphinConfig, "Dolphin.ini");
+                var dolphinLines = File.ReadAllLines(dolphinIni).ToList();
+                if (!string.Equals(SystemFiles.IniFile.Get(dolphinLines, "Analytics", "PermissionAsked"), "True", StringComparison.OrdinalIgnoreCase))
+                {
+                    SystemFiles.IniFile.Set(dolphinLines, "Analytics", "Enabled", "False");
+                    SystemFiles.IniFile.Set(dolphinLines, "Analytics", "PermissionAsked", "True");
+                    File.WriteAllLines(dolphinIni, dolphinLines, new UTF8Encoding(false));
+                }
+
                 Directory.CreateDirectory(Path.Combine(gamesRoot, "Wii"));
                 WriteIfMissing(Path.Combine(dolphinConfig, "GCPadNew.ini"),
                     "[GCPad1]" + Environment.NewLine +
@@ -137,20 +150,20 @@ public static class StandaloneEmulatorCatalog
                 Directory.CreateDirectory(azaharConfig);
                 WriteIfMissing(Path.Combine(azaharConfig, "qt-config.ini"),
                     $"[UI]{Environment.NewLine}Paths\\gamedirs\\size=1{Environment.NewLine}Paths\\gamedirs\\1\\path={appGamesRoot.Replace("\\", "/")}{Environment.NewLine}Paths\\gamedirs\\1\\deep_scan=true{Environment.NewLine}fullscreen=true{Environment.NewLine}");
-                // Citra-family settings are only read when their "\default" twin is false, so
-                // fullscreen needs both; and closing from Grevstation must not stop at "close?".
+                // Closing from Grevstation must not stop at "close?". Azahar stores each setting
+                // with a "\default" twin and ignores the value while that twin is true, which is
+                // what it writes on its first exit, so both are set. Done once per install: a
+                // player who turns the question back on keeps it.
+                var azaharMarker = Path.Combine(azaharConfig, "grevstation-confirm-close.applied");
                 var azaharIni = Path.Combine(azaharConfig, "qt-config.ini");
                 var azaharLines = File.ReadAllLines(azaharIni).ToList();
-                var azaharChanged = false;
-                foreach (var (key, value) in new[] { ("fullscreen", "true"), ("confirmClose", "false") })
+                if (!File.Exists(azaharMarker))
                 {
-                    if (SystemFiles.IniFile.Get(azaharLines, "UI", key + "\\default") is not null) continue;
-                    SystemFiles.IniFile.Set(azaharLines, "UI", key + "\\default", "false");
-                    if (SystemFiles.IniFile.Get(azaharLines, "UI", key) is null) SystemFiles.IniFile.Set(azaharLines, "UI", key, value);
-                    azaharChanged = true;
+                    SystemFiles.IniFile.Set(azaharLines, "UI", "confirmClose\\default", "false");
+                    SystemFiles.IniFile.Set(azaharLines, "UI", "confirmClose", "false");
+                    File.WriteAllLines(azaharIni, azaharLines, new UTF8Encoding(false));
+                    File.WriteAllText(azaharMarker, "Azahar close confirmation switched off by Grevstation.");
                 }
-
-                if (azaharChanged) File.WriteAllLines(azaharIni, azaharLines, new UTF8Encoding(false));
                 break;
             case "cemu":
                 WriteIfMissing(Path.Combine(binaryRoot, "settings.xml"),
@@ -194,6 +207,18 @@ public static class StandaloneEmulatorCatalog
                 // are filled in by SystemFilesService from the BIOS folder.
                 WriteIfMissing(Path.Combine(binaryRoot, "xemu.toml"),
                     $"[display.window]{Environment.NewLine}fullscreen_on_startup = true{Environment.NewLine}");
+                // No welcome window or update check: Grev Store owns xemu updates.
+                var xemuConfig = Path.Combine(binaryRoot, "xemu.toml");
+                var xemuLines = File.ReadAllLines(xemuConfig).ToList();
+                var xemuChanged = false;
+                foreach (var (table, key) in new[] { ("general", "show_welcome"), ("general.updates", "check") })
+                {
+                    if (SystemFiles.TomlFile.Get(xemuLines, table, key) is not null) continue;
+                    SystemFiles.TomlFile.SetRaw(xemuLines, table, key, "false");
+                    xemuChanged = true;
+                }
+
+                if (xemuChanged) File.WriteAllLines(xemuConfig, xemuLines, new UTF8Encoding(false));
                 break;
         }
 

@@ -13,7 +13,7 @@ startup by the Store policy.
 | Cemu 2.6 | Wii U | `Wii U` | Keys for encrypted dumps |
 | Xenia Canary aee0871 | Xbox 360 | `Xbox 360` | None for supported decrypted content |
 | xemu 0.8.136 | Xbox | `Xbox` | Select user-owned MCPX, flash BIOS, and HDD image once |
-| Vita3K continuous-2026-09-17 | PlayStation Vita | `PS Vita` | Install official Vita firmware and game packages in Vita3K |
+| Vita3K 0.2.1-4661 | PlayStation Vita | `PS Vita` | Install official Vita firmware and game packages in Vita3K |
 
 PlayStation 1 and PSP continue to use RetroArch, so Grevstation does not install
 duplicate DuckStation or PPSSPP applications. Vita packages are installed into

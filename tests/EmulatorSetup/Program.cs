@@ -65,6 +65,16 @@ try
           wiimoteText.Contains("IR/Up = `Right Y+`"), "Dolphin Wii Remote must be on the pad with a Nunchuk and pointer");
     Check(File.Exists(Path.Combine(dolphin, "data", "Config", "GCPadNew.ini")), "Dolphin GameCube pad must still be configured");
     Check(File.ReadAllText(Path.Combine(dolphin, "data", "Config", "Dolphin.ini")).Contains("[AutoUpdate]"), "Dolphin must not prompt for updates");
+    var dolphinIni = Path.Combine(dolphin, "data", "Config", "Dolphin.ini");
+    static bool AnalyticsAnswered(string path) =>
+        File.ReadAllText(path).Split("[Analytics]") is { Length: 2 } parts && parts[1].Contains("PermissionAsked = True");
+    Check(AnalyticsAnswered(dolphinIni), "Dolphin must not show its usage-data question");
+    File.WriteAllText(dolphinIni, "[General]\nAnalyticsPermissionAsked = True\n[Interface]\nConfirmStop = False\n");
+    Configure("dolphin");
+    Check(AnalyticsAnswered(dolphinIni) && File.ReadAllText(dolphinIni).Contains("ConfirmStop = False"), "An older Dolphin install gains the answer");
+    File.WriteAllText(dolphinIni, "[Analytics]\nPermissionAsked = True\nEnabled = True\n");
+    Configure("dolphin");
+    Check(File.ReadAllText(dolphinIni).Contains("Enabled = True"), "A player's own Dolphin usage-data choice is kept");
     File.WriteAllText(wiimote, "[Wiimote1]\nDevice = DInput/0/Keyboard Mouse\n");
     Configure("dolphin");
     Check(File.ReadAllText(wiimote).Contains("XInput/0/Gamepad"), "Dolphin's keyboard-only default must be replaced");
@@ -86,8 +96,17 @@ try
     Check(File.ReadAllText(qtConfig).Contains("guid:abc"), "A person's own Azahar mapping must be kept");
 
     var azaharUi = File.ReadAllText(Path.Combine(Configure("azahar"), "bin", "user", "config", "qt-config.ini"));
-    Check(azaharUi.Contains(@"fullscreen\default = false") && azaharUi.Contains(@"confirmClose\default = false") && azaharUi.Contains("confirmClose = false"),
-        "Azahar fullscreen must take effect and closing must not ask: " + azaharUi);
+    Check(File.Exists(Path.Combine(azahar, "bin", "user", "config", "grevstation-confirm-close.applied")), "Azahar close question handled once");
+    var azaharMarker = Path.Combine(azahar, "bin", "user", "config", "grevstation-confirm-close.applied");
+    // What Azahar itself writes on exit: the value is ignored while its \default twin is true.
+    File.Delete(azaharMarker);
+    File.WriteAllText(qtConfig, "[UI]\nconfirmClose\\default=true\nconfirmClose=true\n");
+    Configure("azahar");
+    azaharUi = File.ReadAllText(qtConfig);
+    Check(azaharUi.Contains(@"confirmClose\default = false") && azaharUi.Contains("confirmClose = false"), "An Azahar that has already run must stop asking: " + azaharUi);
+    File.WriteAllText(qtConfig, "[UI]\nconfirmClose\\default=true\nconfirmClose=true\n");
+    Configure("azahar");
+    Check(File.ReadAllText(qtConfig).Contains("confirmClose=true"), "A player who turns Azahar's question back on keeps it");
 
     // Emulators that bind pads natively still configure without error.
     foreach (var appId in new[] { "xenia", "xemu", "vita3k" }) Configure(appId);
@@ -97,6 +116,12 @@ try
     Check(xeniaConfig.Contains("[Display]") && xeniaConfig.Contains("fullscreen = true"), "Xenia must start fullscreen");
     var xemuConfig = File.ReadAllText(Path.Combine(Configure("xemu"), "bin", "xemu.toml"));
     Check(xemuConfig.Contains("fullscreen_on_startup = true"), "xemu must start fullscreen");
+    Check(xemuConfig.Contains("show_welcome = false") && xemuConfig.Contains("[general.updates]"), "xemu must start without its welcome window or update check");
+
+    // A download that is replaced in place stops matching its pinned hash and breaks installs.
+    foreach (var spec in StandaloneEmulatorCatalog.Specs)
+        Check(!new[] { "continuous", "latest", "nightly" }.Any(word => spec.ArchiveUri.AbsoluteUri.Contains(word, StringComparison.OrdinalIgnoreCase)),
+            $"{spec.AppId} must be pinned to a permanent download, not {spec.ArchiveUri}");
 
     // PCSX2: SDL pad bindings added next to the keyboard defaults, once.
     var pcsx2 = new List<string> { "[Pad1]", "Type = DualShock2", "Cross = Keyboard/X" };
