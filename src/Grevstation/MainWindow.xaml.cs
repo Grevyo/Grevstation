@@ -991,6 +991,18 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (IsPlayInvitePromptOpen)
+        {
+            switch (action)
+            {
+                case InputAction.Left: MoveFocus(FocusNavigationDirection.Left); break;
+                case InputAction.Right: MoveFocus(FocusNavigationDirection.Right); break;
+                case InputAction.Accept: ActivateFocusedControl(controllerIndex); break;
+                case InputAction.Back: DeclinePlayInvite(); break;
+            }
+            return;
+        }
+
         if (GetOpenControllerKeyboard() is { } controllerKeyboard)
         {
             controllerKeyboard.HandleControllerInput(action);

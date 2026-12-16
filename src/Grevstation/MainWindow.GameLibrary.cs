@@ -73,6 +73,7 @@ public partial class MainWindow
         _gameAddView.BackRequested += (_, _) => _navigation.GoBack();
         _gameAddView.ChooseFileRequested += OpenGameFilePicker;
 
+        InitializePlayTogether();
         InitializeGameScanIntegration();
         InitializeGameAutoAdd();
 

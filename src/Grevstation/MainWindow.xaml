@@ -456,6 +456,43 @@
             </Grid>
         </Border>
 
+        <!-- A friend's "Play together" invite. -->
+        <Border x:Name="PlayInvitePromptOverlay"
+                Visibility="Collapsed"
+                Background="#E6090C12"
+                Panel.ZIndex="109">
+            <Grid>
+                <Border MinWidth="560"
+                        MaxWidth="820"
+                        Margin="36"
+                        Style="{StaticResource ShellModalCardStyle}">
+                    <StackPanel KeyboardNavigation.DirectionalNavigation="Contained">
+                        <TextBlock x:Name="PlayInvitePromptTitle"
+                                   FontSize="30"
+                                   FontWeight="SemiBold"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="PlayInvitePromptBody"
+                                   Margin="0,14,0,22"
+                                   FontSize="18"
+                                   Foreground="{DynamicResource MutedBrush}"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                        <WrapPanel HorizontalAlignment="Center">
+                            <Button x:Name="PlayInviteAcceptButton"
+                                    Content="Play now"
+                                    MinWidth="220"
+                                    Style="{StaticResource ShellModalActionButtonStyle}"
+                                    Click="PlayInviteAccept_Click" />
+                            <Button Content="Not now"
+                                    Style="{StaticResource ShellModalActionButtonStyle}"
+                                    Click="PlayInviteDecline_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
         <Border x:Name="StartupIntroOverlay"
                 Background="#05070C"
                 Panel.ZIndex="500"

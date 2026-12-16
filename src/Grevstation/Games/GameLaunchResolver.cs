@@ -8,7 +8,8 @@ public sealed class GameLaunchResolver
     public InstalledAppEntry Resolve(
         GameLibraryEntry game,
         IReadOnlyList<InstalledAppEntry> installedApps,
-        string grevId)
+        string grevId,
+        PlayTogether.RetroArchNetplay? online = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(installedApps);
@@ -22,7 +23,7 @@ public sealed class GameLaunchResolver
         return hostAppId switch
         {
             "pcsx2" => ResolvePlayStation2(game, installedApps, grevId),
-            "retroarch" => ResolveRetroArch(game, installedApps, grevId),
+            "retroarch" => ResolveRetroArch(game, installedApps, grevId, online),
             _ => ResolveStandalone(game, installedApps, grevId, hostAppId, GetStandaloneGameArguments(game.Platform))
         };
     }
@@ -87,10 +88,14 @@ public sealed class GameLaunchResolver
         if (!readiness.IsReady) throw new InvalidOperationException(readiness.LaunchMessage);
     }
 
+    internal static string RetroArchArguments(string core, string gamePath, PlayTogether.RetroArchNetplay? online) =>
+        $"-L {QuoteArgument(core)} {(online is null ? "" : online.Arguments + " ")}-f {QuoteArgument(gamePath)}";
+
     private static InstalledAppEntry ResolveRetroArch(
         GameLibraryEntry game,
         IReadOnlyList<InstalledAppEntry> installedApps,
-        string grevId)
+        string grevId,
+        PlayTogether.RetroArchNetplay? online)
     {
         var retroArch = installedApps.FirstOrDefault(entry =>
             string.Equals(entry.Manifest.Definition.AppId, "retroarch", StringComparison.OrdinalIgnoreCase) &&
@@ -106,7 +111,7 @@ public sealed class GameLaunchResolver
                 retroArch.AvailabilityMessage ?? "RetroArch is installed but unavailable to this GrevID.");
         }
 
-        var core = RetroArchCoreService.FindInstalledCore(
+        var core = online?.CorePath ?? RetroArchCoreService.FindInstalledCore(
             retroArch.BinaryRoot, game.Platform, RetroArchCoreService.ReadSystemDirectory(retroArch.DataRoot));
         if (core is null)
         {
@@ -124,7 +129,7 @@ public sealed class GameLaunchResolver
             DataStrategy: DataStrategy.GrevId,
             Launch: new AppLaunchDefinition(
                 Executable: launch.Executable,
-                Arguments: $"-L {QuoteArgument(core)} -f {QuoteArgument(game.SourcePath)}",
+                Arguments: RetroArchArguments(core, game.SourcePath, online),
                 WorkingDirectory: launch.WorkingDirectory,
                 ProcessName: launch.ProcessName,
                 SingleInstance: false,

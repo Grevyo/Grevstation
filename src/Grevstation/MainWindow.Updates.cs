@@ -166,7 +166,7 @@ public partial class MainWindow
     private async Task MaybePromptForUpdateAsync(bool fromCheck = false)
     {
         if (_updatePreferences is null || _availableUpdate is null || _preparedUpdatePath is null || _updateInstalling) return;
-        if (IsUpdatePromptOpen || IsStoreModalOpen || IsPowerMenuOpen || _overlayWindow.IsOpen || _startupIntroPlaying) return;
+        if (IsUpdatePromptOpen || IsPlayInvitePromptOpen || IsStoreModalOpen || IsPowerMenuOpen || _overlayWindow.IsOpen || _startupIntroPlaying) return;
         if (_navigation.Current is not (Route.Dashboard or Route.Login)) return;
         if (_runtimeSessions.GetActiveSessions().Count > 0 || GetOpenControllerKeyboard() is not null) return;
         var preferences = await _updatePreferences.GetAsync();
