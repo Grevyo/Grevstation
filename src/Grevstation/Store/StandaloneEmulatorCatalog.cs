@@ -137,6 +137,20 @@ public static class StandaloneEmulatorCatalog
                 Directory.CreateDirectory(azaharConfig);
                 WriteIfMissing(Path.Combine(azaharConfig, "qt-config.ini"),
                     $"[UI]{Environment.NewLine}Paths\\gamedirs\\size=1{Environment.NewLine}Paths\\gamedirs\\1\\path={appGamesRoot.Replace("\\", "/")}{Environment.NewLine}Paths\\gamedirs\\1\\deep_scan=true{Environment.NewLine}fullscreen=true{Environment.NewLine}");
+                // Citra-family settings are only read when their "\default" twin is false, so
+                // fullscreen needs both; and closing from Grevstation must not stop at "close?".
+                var azaharIni = Path.Combine(azaharConfig, "qt-config.ini");
+                var azaharLines = File.ReadAllLines(azaharIni).ToList();
+                var azaharChanged = false;
+                foreach (var (key, value) in new[] { ("fullscreen", "true"), ("confirmClose", "false") })
+                {
+                    if (SystemFiles.IniFile.Get(azaharLines, "UI", key + "\\default") is not null) continue;
+                    SystemFiles.IniFile.Set(azaharLines, "UI", key + "\\default", "false");
+                    if (SystemFiles.IniFile.Get(azaharLines, "UI", key) is null) SystemFiles.IniFile.Set(azaharLines, "UI", key, value);
+                    azaharChanged = true;
+                }
+
+                if (azaharChanged) File.WriteAllLines(azaharIni, azaharLines, new UTF8Encoding(false));
                 break;
             case "cemu":
                 WriteIfMissing(Path.Combine(binaryRoot, "settings.xml"),
@@ -146,8 +160,17 @@ public static class StandaloneEmulatorCatalog
             case "rpcs3":
                 // No welcome box or update prompt: game launches use --no-gui and must not stop
                 // behind a mouse-only dialog. Grev Store owns RPCS3 updates.
-                WriteIfMissing(Path.Combine(binaryRoot, "GuiConfigs", "CurrentSettings.ini"),
-                    $"[main_window]{Environment.NewLine}infoBoxEnabledWelcome=false{Environment.NewLine}[Meta]{Environment.NewLine}checkUpdateStart=false{Environment.NewLine}");
+                var rpcs3Gui = Path.Combine(binaryRoot, "GuiConfigs", "CurrentSettings.ini");
+                WriteIfMissing(rpcs3Gui,
+                    $"[main_window]{Environment.NewLine}infoBoxEnabledWelcome=false{Environment.NewLine}confirmationBoxExitGame=false{Environment.NewLine}[Meta]{Environment.NewLine}checkUpdateStart=false{Environment.NewLine}");
+                // Closing a game from Grevstation must not stop at an "exit game?" box. Older
+                // installs gain the key once; a value the player set is kept.
+                var guiLines = File.ReadAllLines(rpcs3Gui).ToList();
+                if (SystemFiles.IniFile.Get(guiLines, "main_window", "confirmationBoxExitGame") is null)
+                {
+                    SystemFiles.IniFile.Set(guiLines, "main_window", "confirmationBoxExitGame", "false");
+                    File.WriteAllLines(rpcs3Gui, guiLines, new UTF8Encoding(false));
+                }
                 break;
             case "vita3k":
                 // Without this, Vita3K's first start is a mouse-driven setup wizard. Firmware is
