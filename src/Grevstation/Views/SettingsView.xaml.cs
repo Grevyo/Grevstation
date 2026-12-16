@@ -28,7 +28,8 @@ public partial class SettingsView : UserControl
             ["settings-game-scan"] = ["Scan a folder for games", "Automatic console detection", "Box art download"],
             ["settings-theme"] = ["Screen and Return Home transitions", "Overlay and modal motion", "Tile and button feedback", "Ambient background", "UI and startup sounds", "Sound volume", "Controller vibration", "Animation speed", "Preview intro"],
             ["settings-power"] = ["Sleep", "Restart", "Shut down", "Power confirmation", "Start with Windows"],
-            ["settings-updates"] = ["Current version", "Check for updates", "Update now", "Install updates at night", "What's new"]
+            ["settings-updates"] = ["Current version", "Check for updates", "Update now", "Install updates at night", "What's new"],
+            ["settings-system-files"] = ["PlayStation 2 BIOS", "PS3 and Vita firmware", "Xbox system files", "Wii U and 3DS keys", "Scan this PC and USB drives"]
         };
 
     private readonly SystemStatusService _systemStatusService = new();
@@ -100,7 +101,7 @@ public partial class SettingsView : UserControl
                  {
                      AccountSectionButton, ControllerShortcutsSectionButton, AudioSectionButton,
                      DisplaySectionButton, ConnectionsSectionButton, SystemStatusSectionButton,
-                     GameScanSectionButton, ThemeMotionSectionButton, PowerSectionButton, UpdatesSectionButton
+                     GameScanSectionButton, ThemeMotionSectionButton, PowerSectionButton, UpdatesSectionButton, SystemFilesSectionButton
                  })
         {
             if (button.Tag is not string id) continue;

@@ -28,10 +28,12 @@ public partial class MainWindow
         var handle = new WindowInteropHelper(this).Handle;
         _applianceWindowSource = HwndSource.FromHwnd(handle);
         _applianceWindowSource?.AddHook(ApplianceWindowProc);
+        InitializeSystemFilesWatch();
 
         Closed += (_, _) =>
         {
             _applianceWindowSource?.RemoveHook(ApplianceWindowProc);
+            _applianceWindowSource?.RemoveHook(SystemFilesWindowProc);
             _applianceWindowSource = null;
         };
     }

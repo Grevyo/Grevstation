@@ -153,6 +153,7 @@ public static class AppArtworkFactory
                 "theme" => "\uE771",
                 "power" => "\uE7E8",
                 "updates" => "\uE895",
+                "systemfiles" => "\uE950",
                 "admin" => "\uE77B",
                 "friends" => "\uE716",
                 "profile" => "\uE13D",
@@ -226,8 +227,16 @@ public static class AppArtworkFactory
                 Uri uri;
                 if (System.IO.Path.IsPathRooted(assetPath))
                 {
-                    if (!File.Exists(assetPath)) return null;
-                    uri = new Uri(System.IO.Path.GetFullPath(assetPath), UriKind.Absolute);
+                    // Store hero art can be 3840 wide; nothing in the shell draws it wider than 1920.
+                    var file = ImageFileLoader.Load(assetPath, 1920);
+                    if (file is null) return null;
+                    return new Image
+                    {
+                        Source = file,
+                        Stretch = Stretch.Uniform,
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        VerticalAlignment = VerticalAlignment.Stretch
+                    };
                 }
                 else
                 {

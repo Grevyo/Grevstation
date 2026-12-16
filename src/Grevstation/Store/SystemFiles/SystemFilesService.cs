@@ -59,7 +59,26 @@ public sealed class SystemFilesService
             @"C:\RetroArch-Win64\system"
         ];
         foreach (var candidate in candidates.Where(Directory.Exists)) yield return candidate;
-        foreach (var drive in SafeDrives().Where(d => d.DriveType == DriveType.Removable)) yield return drive.RootDirectory.FullName;
+        foreach (var root in RemovableDriveRoots()) yield return root;
+    }
+
+    public static IReadOnlyList<string> RemovableDriveRoots() =>
+        SafeDrives().Where(d => d.DriveType == DriveType.Removable).Select(d => d.RootDirectory.FullName).ToArray();
+
+    /// <summary>Copies recognised system files from the given folders (for example a USB stick just plugged in).</summary>
+    public async Task<SystemFilesReport> CollectFromAsync(IReadOnlyList<string> roots, CancellationToken cancellationToken = default)
+    {
+        if (roots.Count == 0) return SystemFilesReport.Empty;
+        var biosRoot = await _machineDefaults.GetBiosRootAsync(cancellationToken);
+        await Gate.WaitAsync(cancellationToken);
+        try
+        {
+            return await Task.Run(() => Collect(biosRoot, roots, null, cancellationToken), cancellationToken);
+        }
+        finally
+        {
+            Gate.Release();
+        }
     }
 
     private static IEnumerable<DriveInfo> SafeDrives()

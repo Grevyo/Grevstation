@@ -36,6 +36,7 @@ public static class DashboardTileCatalog
         new("settings-theme", "Theme & Motion", "Transitions and startup presentation", "#342A52", "builtin://dashboard/theme"),
         new("settings-power", "Power", "Sleep, restart and shut down", "#482629", "builtin://dashboard/power"),
         new("settings-updates", "Updates", "Version, what's new and night installs", "#264A3A", "builtin://dashboard/updates"),
+        new("settings-system-files", "BIOS & Firmware", "System files your emulators use", "#4A3A26", "builtin://dashboard/systemfiles"),
         new("admin-console", "Admin Console", "Machine, apps and account administration", "#503D32", "builtin://dashboard/admin")
     ];
 
