@@ -106,7 +106,7 @@ public static class StandaloneEmulatorCatalog
                 var dolphinConfig = Path.Combine(dataRoot, "Config");
                 Directory.CreateDirectory(dolphinConfig);
                 WriteIfMissing(Path.Combine(dolphinConfig, "Dolphin.ini"),
-                    $"[General]{Environment.NewLine}ISOPaths = 2{Environment.NewLine}ISOPath0 = {appGamesRoot}{Environment.NewLine}ISOPath1 = {Path.Combine(gamesRoot, "Wii")}{Environment.NewLine}RecursiveISOPaths = True{Environment.NewLine}AnalyticsPermissionAsked = True{Environment.NewLine}[Display]{Environment.NewLine}Fullscreen = True{Environment.NewLine}[AutoUpdate]{Environment.NewLine}UpdateTrack = {Environment.NewLine}");
+                    $"[General]{Environment.NewLine}ISOPaths = 2{Environment.NewLine}ISOPath0 = {appGamesRoot}{Environment.NewLine}ISOPath1 = {Path.Combine(gamesRoot, "Wii")}{Environment.NewLine}RecursiveISOPaths = True{Environment.NewLine}AnalyticsPermissionAsked = True{Environment.NewLine}[Interface]{Environment.NewLine}ConfirmStop = False{Environment.NewLine}[Display]{Environment.NewLine}Fullscreen = True{Environment.NewLine}[AutoUpdate]{Environment.NewLine}UpdateTrack = {Environment.NewLine}");
                 Directory.CreateDirectory(Path.Combine(gamesRoot, "Wii"));
                 WriteIfMissing(Path.Combine(dolphinConfig, "GCPadNew.ini"),
                     "[GCPad1]" + Environment.NewLine +
@@ -151,6 +151,9 @@ public static class StandaloneEmulatorCatalog
                 break;
             case "xenia":
                 WriteIfMissing(Path.Combine(binaryRoot, "portable.txt"), string.Empty);
+                // Xenia writes its full config around this on first start and keeps the value.
+                WriteIfMissing(Path.Combine(binaryRoot, "xenia-canary.config.toml"),
+                    $"[Display]{Environment.NewLine}fullscreen = true{Environment.NewLine}");
                 break;
             case "xemu":
                 // xemu treats an xemu.toml beside the executable as portable mode and keeps its

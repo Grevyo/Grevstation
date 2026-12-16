@@ -583,6 +583,7 @@ public partial class MainWindow
                 string.Equals(entry.Manifest.OwnerGrevId, grevId, StringComparison.OrdinalIgnoreCase));
             if (retroArch is not null)
                 await new RetroArchCoreService().EnsureCoreAsync(retroArch.BinaryRoot, game.Platform,
+                    RetroArchCoreService.ReadSystemDirectory(retroArch.DataRoot),
                     new Progress<string>(status => _dashboardView.ShowStatus(status)));
             return;
         }

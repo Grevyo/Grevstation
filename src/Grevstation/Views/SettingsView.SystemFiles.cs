@@ -18,7 +18,8 @@ public partial class SettingsView
         ("Xbox flash BIOS (xemu)", SystemFileKind.XboxFlashRom, "Needs your flash BIOS (for example Complex_4627.bin)", false),
         ("Xbox hard disk (xemu)", SystemFileKind.XboxHardDisk, "Needs your Xbox hard disk image (.qcow2)", false),
         ("Wii U keys (Cemu)", SystemFileKind.WiiUKeys, "Only needed for encrypted Wii U dumps (keys.txt)", true),
-        ("3DS keys (Azahar)", SystemFileKind.Nintendo3DSKeys, "Only needed for encrypted 3DS games (aes_keys.txt)", true)
+        ("3DS keys (Azahar)", SystemFileKind.Nintendo3DSKeys, "Only needed for encrypted 3DS games (aes_keys.txt)", true),
+        ("Retro BIOS (RetroArch)", SystemFileKind.RetroArchBios, "Optional: Sega CD needs one; PS1 and Saturn run more accurately with theirs (for example scph5501.bin)", true)
     ];
 
     private SystemFilesService? _systemFiles;

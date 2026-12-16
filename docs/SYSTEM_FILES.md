@@ -24,6 +24,7 @@ not just its name:
 | Xbox hard disk | `.qcow2` |
 | Wii U `keys.txt` | lines of 32 hex characters |
 | 3DS `aes_keys.txt` | file name |
+| RetroArch BIOS (`scph5501.bin`, `sega_101.bin`, `bios_CD_U.bin`, `dc_boot.bin`, `syscard3.pce`, `gba_bios.bin`, …) | exact name the core looks for plus its real size; Dreamcast files go in `dc\` |
 
 ## What happens with them
 
@@ -37,7 +38,9 @@ Runs after an emulator installs or is repaired, and again right before every gam
 - **xemu**: fills `[sys.files] bootrom_path`, `flashrom_path` and `hdd_path`; starts fullscreen.
 - **Cemu / Azahar**: copies `keys.txt` / `aes_keys.txt` in (only encrypted dumps need them).
 - **RetroArch**: the core a game needs is downloaded from libretro's buildbot the first time
-  that system is played (no Core Downloader trip).
+  that system is played (no Core Downloader trip). PS1 and Saturn cores that refuse to boot
+  without a BIOS are skipped when there is none: PCSX ReARMed and Yabause (built-in BIOS) go
+  first instead, so the game still starts.
 
 PS3 and Vita system software is free from playstation.com; the player puts the `.PUP` in Downloads
 or on a USB stick and Grevstation installs it. If something is still missing, the launch message
