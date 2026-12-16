@@ -12,57 +12,128 @@ public sealed record GrevstationUpdate(string Version, Uri Installer, Uri Checks
     /// <summary>Release notes from GitHub, as plain text (Markdown markers stripped).</summary>
     public string Notes { get; init; } = "";
     public DateTimeOffset? PublishedAt { get; init; }
+    /// <summary>The installer's SHA-256 when grev.dad gave it; otherwise it is read from Checksum.</summary>
+    public string? Sha256 { get; init; }
 }
 
 public sealed class GrevstationUpdateService
 {
+    private static readonly Uri GrevDadFeed = new("https://grev.dad/api/grevstation/latest");
+    private static readonly TimeSpan GrevDadTimeout = TimeSpan.FromSeconds(10);
     private static readonly Uri LatestRelease = new("https://api.github.com/repos/Grevyo/Grevstation/releases/latest");
     private readonly AppPaths _paths;
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(25) };
+    private readonly HttpClient _http;
     // The installer is ~100 MB; a short timeout would fail on slow connections.
     private readonly HttpClient _download = new() { Timeout = TimeSpan.FromMinutes(30) };
 
-    public GrevstationUpdateService(AppPaths paths)
+    public GrevstationUpdateService(AppPaths paths) : this(paths, new HttpClientHandler()) { }
+
+    internal GrevstationUpdateService(AppPaths paths, HttpMessageHandler handler)
     {
         _paths = paths;
+        _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(25) };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Grevstation-Updater/1.0");
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         _download.DefaultRequestHeaders.UserAgent.ParseAdd("Grevstation-Updater/1.0");
     }
 
+    /// <summary>Where the last successful check was answered: "grev.dad" or "GitHub".</summary>
+    public string? LastSource { get; private set; }
+
+    /// <summary>
+    /// The newest release, or null when this PC already has it. grev.dad is asked first, as Grev
+    /// Home does; if it is down, slow or gives an answer that can't be used, GitHub is asked
+    /// instead, so grev.dad is never needed for Grevstation to stay up to date.
+    /// </summary>
     public async Task<GrevstationUpdate?> CheckAsync(CancellationToken token = default)
     {
-        using var response = await _http.GetAsync(LatestRelease, token);
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
-        response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(token);
-        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: token);
-        if (document.RootElement.GetProperty("draft").GetBoolean() || document.RootElement.GetProperty("prerelease").GetBoolean()) return null;
-        var tag = document.RootElement.GetProperty("tag_name").GetString()?.TrimStart('v', 'V');
-        if (!Version.TryParse(tag, out var available)) return null;
-        available = new Version(available.Major, available.Minor, Math.Max(0, available.Build), Math.Max(0, available.Revision));
-        var current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0);
-        if (available <= current) return null;
-        Uri? installer = null, checksum = null;
-        foreach (var asset in document.RootElement.GetProperty("assets").EnumerateArray())
+        try
         {
-            var name = asset.GetProperty("name").GetString();
-            var url = asset.GetProperty("browser_download_url").GetString();
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !IsReleaseAsset(uri)) continue;
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+            limit.CancelAfter(GrevDadTimeout);
+            var latest = ParseGrevDadFeed(await _http.GetStringAsync(GrevDadFeed, limit.Token));
+            LastSource = "grev.dad";
+            return NewerThanCurrent(latest);
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested &&
+                                   ex is HttpRequestException or OperationCanceledException or IOException or JsonException or InvalidDataException)
+        {
+            // Fall through to GitHub.
+        }
+
+        using var response = await _http.GetAsync(LatestRelease, token);
+        if (response.StatusCode != System.Net.HttpStatusCode.NotFound) response.EnsureSuccessStatusCode();
+        var release = response.StatusCode == System.Net.HttpStatusCode.NotFound
+            ? null
+            : ParseGitHubRelease(await response.Content.ReadAsStringAsync(token));
+        LastSource = "GitHub";
+        return NewerThanCurrent(release);
+    }
+
+    private static GrevstationUpdate? NewerThanCurrent(GrevstationUpdate? update) =>
+        update is not null && Version.Parse(update.Version) > CurrentVersion ? update : null;
+
+    /// <summary>
+    /// Reads https://grev.dad/api/grevstation/latest. Throws when the answer can't be trusted:
+    /// the installer must be the official release file of the very version it announces.
+    /// </summary>
+    internal static GrevstationUpdate ParseGrevDadFeed(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True ||
+            !root.TryGetProperty("installer", out var installer) || installer.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("grev.dad did not return a Grevstation release.");
+        var version = ReadVersion(ReadString(root, "version"));
+        var sha256 = ReadString(installer, "sha256");
+        if (version is null || sha256 is null || !Regex.IsMatch(sha256, @"\A[A-Fa-f0-9]{64}\z") ||
+            !Uri.TryCreate(ReadString(installer, "url"), UriKind.Absolute, out var url) || !IsInstallerFor(url, version))
+            throw new InvalidDataException("grev.dad returned a Grevstation release that can't be used.");
+        return new GrevstationUpdate(version.ToString(3), url, new Uri(url, "GrevstationSetup.sha256.txt"))
+        {
+            Sha256 = sha256,
+            Notes = CleanNotes(ReadString(root, "notes")),
+            PublishedAt = ReadDate(root, "published")
+        };
+    }
+
+    internal static GrevstationUpdate? ParseGitHubRelease(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        var root = document.RootElement;
+        if (root.GetProperty("draft").GetBoolean() || root.GetProperty("prerelease").GetBoolean()) return null;
+        if (ReadVersion(ReadString(root, "tag_name")) is not { } version) return null;
+        Uri? installer = null, checksum = null;
+        foreach (var asset in root.GetProperty("assets").EnumerateArray())
+        {
+            var name = ReadString(asset, "name");
+            if (!Uri.TryCreate(ReadString(asset, "browser_download_url"), UriKind.Absolute, out var uri) || !IsReleaseAsset(uri)) continue;
             if (string.Equals(name, "GrevstationSetup.exe", StringComparison.OrdinalIgnoreCase)) installer = uri;
             if (string.Equals(name, "GrevstationSetup.sha256.txt", StringComparison.OrdinalIgnoreCase)) checksum = uri;
         }
         if (installer is null || checksum is null) return null;
-        var notes = document.RootElement.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String
-            ? CleanNotes(body.GetString())
-            : "";
-        DateTimeOffset? published = document.RootElement.TryGetProperty("published_at", out var date) &&
-                                    date.ValueKind == JsonValueKind.String &&
-                                    DateTimeOffset.TryParse(date.GetString(), out var parsed)
-            ? parsed
-            : null;
-        return new GrevstationUpdate(available.ToString(), installer, checksum) { Notes = notes, PublishedAt = published };
+        return new GrevstationUpdate(version.ToString(3), installer, checksum)
+        {
+            Notes = CleanNotes(ReadString(root, "body")),
+            PublishedAt = ReadDate(root, "published_at")
+        };
     }
+
+    private static string? ReadString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static DateTimeOffset? ReadDate(JsonElement element, string name) =>
+        DateTimeOffset.TryParse(ReadString(element, name), out var parsed) ? parsed : null;
+
+    private static Version? ReadVersion(string? text) =>
+        Version.TryParse(text?.TrimStart('v', 'V'), out var version)
+            ? new Version(version.Major, version.Minor, Math.Max(0, version.Build))
+            : null;
+
+    /// <summary>Stops a feed announcing a new version while pointing at an older installer.</summary>
+    private static bool IsInstallerFor(Uri uri, Version version) => IsReleaseAsset(uri) &&
+        uri.AbsolutePath.Equals($"/Grevyo/Grevstation/releases/download/v{version.ToString(3)}/GrevstationSetup.exe", StringComparison.Ordinal);
 
     public static Version CurrentVersion
     {
@@ -112,7 +183,7 @@ public sealed class GrevstationUpdateService
         var updateRoot = Path.Combine(_paths.Root, "Updates", update.Version);
         Directory.CreateDirectory(updateRoot);
         var installerPath = Path.Combine(updateRoot, "GrevstationSetup.exe");
-        var checksumText = await _http.GetStringAsync(update.Checksum, token);
+        var checksumText = update.Sha256 ?? await _http.GetStringAsync(update.Checksum, token);
         var expected = Regex.Match(checksumText, "[A-Fa-f0-9]{64}").Value;
         if (expected.Length != 64) throw new InvalidDataException("The release checksum was missing or invalid.");
         if (File.Exists(installerPath) && await HashMatchesAsync(installerPath, expected, token)) return installerPath;

@@ -9,12 +9,16 @@ desktop or download a new installer.
    `MyAppVersion` in `installer/Grevstation.iss`) to `main`. CI builds, signs (when the signing
    secrets are set) and publishes the GitHub release with `GrevstationSetup.exe` and its
    `.sha256.txt`.
-2. **Check:** Grevstation asks GitHub for the latest release about 20 seconds after it starts, and
-   every 6 hours after that. It only accepts assets from
-   `https://github.com/Grevyo/Grevstation/releases/download/…`.
-3. **Prepare:** the installer is downloaded **in the background** to `C:\GrevCo\Grevstation\Updates\<version>\`
+2. **Announce:** `https://grev.dad/api/grevstation/latest` reads the newest release and returns its
+   version, notes, installer address and SHA-256, cached for a few minutes.
+3. **Check:** Grevstation asks grev.dad about 20 seconds after it starts, and every 6 hours after
+   that. If grev.dad is down, takes over 10 seconds or gives an answer that can't be used, it asks
+   GitHub instead. Either way it only accepts files from
+   `https://github.com/Grevyo/Grevstation/releases/download/…`, and grev.dad's answer must point at
+   the installer of the exact version it announces.
+4. **Prepare:** the installer is downloaded **in the background** to `C:\GrevCo\Grevstation\Updates\<version>\`
    and checked against the release's SHA-256. Only the newest prepared installer is kept.
-4. **Install:** the verified installer runs in update mode (`--update`). It waits for Grevstation
+5. **Install:** the verified installer runs in update mode (`--update`). It waits for Grevstation
    to close, installs silently, keeps all profiles, games, saves and settings, and starts
    Grevstation again.
 
@@ -34,7 +38,8 @@ loop.
 
 - An **"update ready" prompt** on Home, at most once a day, with the release notes. It offers
   Update now, Later, and the night-install switch. All of it works with a controller; B means Later.
-- **Settings → Updates** shows the current version, the status, when it last checked, the release
+- **Settings → Updates** shows the current version, the status (including whether grev.dad or
+  GitHub answered), when it last checked, the release
   notes, Update now, Check for updates and the night-install switch.
 - After an update, a notification says which version was installed, with its notes.
 
