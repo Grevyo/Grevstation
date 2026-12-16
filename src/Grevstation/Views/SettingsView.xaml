@@ -554,7 +554,7 @@
                         Padding="22"
                         CornerRadius="0,0,14,14">
                     <StackPanel>
-                        <TextBlock Text="BIOS &amp; firmware" FontSize="24" FontWeight="SemiBold" />
+                        <TextBlock x:Name="SystemFilesSummaryText" Text="Checking the BIOS folder…" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock x:Name="SystemFilesFolderText" Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
                         <StackPanel x:Name="SystemFilesList" Margin="0,16,0,0" />
                         <WrapPanel Margin="0,12,0,0">

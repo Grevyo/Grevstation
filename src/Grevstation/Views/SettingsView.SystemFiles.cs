@@ -39,6 +39,17 @@ public partial class SettingsView
             var biosRoot = await new MachineDefaultsService(new AppPaths()).GetBiosRootAsync();
             SystemFilesFolderText.Text = $"BIOS folder: {biosRoot}";
             var found = await Task.Run(() => SystemFileRows.ToDictionary(row => row.Kind, row => SystemFilesService.FindInBios(biosRoot, row.Kind)));
+            var systems = new[]
+            {
+                ("PS2", new[] { SystemFileKind.PlayStation2Bios }),
+                ("PS3", new[] { SystemFileKind.PlayStation3Firmware }),
+                ("PS Vita", new[] { SystemFileKind.VitaFirmware }),
+                ("Xbox", new[] { SystemFileKind.XboxBootRom, SystemFileKind.XboxFlashRom, SystemFileKind.XboxHardDisk })
+            };
+            var ready = systems.Count(system => system.Item2.All(kind => found[kind].Count > 0));
+            SystemFilesSummaryText.Text = ready == systems.Length
+                ? "Every emulator that needs system files has them"
+                : $"{ready} of {systems.Length} systems that need console files are ready";
             SystemFilesList.Children.Clear();
             foreach (var row in SystemFileRows)
             {
