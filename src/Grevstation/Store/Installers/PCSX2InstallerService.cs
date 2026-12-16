@@ -102,7 +102,7 @@ public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPa
             PackageHealthState.Healthy,
             hasBiosFiles
                 ? $"PCSX2 binaries, portable GrevID data redirect and selected machine BIOS folder are present.{runtimeSuffix}"
-                : $"PCSX2 is installed and its portable GrevID data redirect is healthy.{runtimeSuffix} A BIOS dumped from a PlayStation 2 you own still needs to be placed in {biosRoot} and selected in PCSX2.",
+                : $"PCSX2 is installed and its portable GrevID data redirect is healthy.{runtimeSuffix} Put a BIOS dumped from a PlayStation 2 you own in {biosRoot}, Downloads or a USB stick and Grevstation selects it by itself.",
             SupportedVersion);
     }
 
@@ -169,6 +169,13 @@ public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPa
 
             progress?.Report(new PackageInstallProgress("Configure", "Applying controller-first PCSX2 defaults…", 98));
             await ConfigureControllerFirstDefaultsAsync(grevId, cancellationToken);
+            // The setup wizard (where PCSX2 would offer automatic mapping) is skipped, so a fresh
+            // install needs the controller bindings too, not only update and repair.
+            await EnsureControllerBindingsAsync(grevId, cancellationToken);
+            var biosNote = await new SystemFiles.SystemFilesService(_machineDefaults).PrepareEmulatorAsync(
+                "pcsx2", targetRoot, _paths.GetProfileAppDataRoot(grevId, "pcsx2"),
+                new Progress<string>(message => progress?.Report(new PackageInstallProgress("BIOS", message, 98))),
+                cancellationToken);
 
             progress?.Report(new PackageInstallProgress("Register", "Registering the validated PCSX2 installation with Grevstation…", 99));
             await _installedApps.RegisterInstalledAsync(
@@ -179,7 +186,9 @@ public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPa
 
             progress?.Report(new PackageInstallProgress(
                 "Complete",
-                $"PCSX2 {SupportedVersion} is installed and passed its startup self-test. Add your own dumped PS2 BIOS to the profile BIOS folder, then select it in PCSX2.",
+                biosNote is null
+                    ? $"PCSX2 {SupportedVersion} is installed, its BIOS is set up and it passed its startup self-test."
+                    : $"PCSX2 {SupportedVersion} is installed and passed its startup self-test. {biosNote}",
                 100));
         }
         catch
@@ -293,6 +302,8 @@ public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPa
                 await ConfigureControllerFirstDefaultsAsync(grevId, cancellationToken);
             }
             await EnsureControllerBindingsAsync(grevId, cancellationToken);
+            await new SystemFiles.SystemFilesService(_machineDefaults).PrepareEmulatorAsync(
+                "pcsx2", targetRoot, _paths.GetProfileAppDataRoot(grevId, "pcsx2"), null, cancellationToken);
 
             await _installedApps.RegisterInstalledAsync(
                 package.App,

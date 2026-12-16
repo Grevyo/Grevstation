@@ -106,6 +106,9 @@ jobs:
       - name: Verify update schedule, prompt and release notes
         run: dotnet run --project .\tests\Updates\Updates.csproj --configuration Release
 
+      - name: Verify system file detection, BIOS selection and emulator setup
+        run: dotnet run --project .\tests\SystemFiles\SystemFiles.csproj --configuration Release
+
       - name: Verify Install Helper catalog and request checks
         run: dotnet run --project .\tests\InstallHelper\InstallHelper.csproj --configuration Release
 

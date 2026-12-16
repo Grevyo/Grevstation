@@ -14,26 +14,26 @@ public static class StandaloneEmulatorReadiness
         if (appId.Equals("rpcs3", StringComparison.OrdinalIgnoreCase) &&
             !Directory.Exists(Path.Combine(binaryRoot, "dev_flash", "vsh")))
             return new(false,
-                "Firmware required: open RPCS3 once and install Sony's official PS3 system software, then return to Grevstation.",
-                "RPCS3 needs Sony's official PlayStation 3 firmware before games can launch. Open RPCS3 from Grev Store once, install the firmware, then try again.");
+                "Firmware required: put Sony's PS3UPDAT.PUP in the BIOS folder, Downloads or a USB stick, and Grevstation installs it by itself.",
+                "RPCS3 needs Sony's PlayStation 3 system software (PS3UPDAT.PUP). Put it in the BIOS folder, Downloads or a USB stick and Grevstation installs it by itself.");
 
         if (appId.Equals("vita3k", StringComparison.OrdinalIgnoreCase) &&
             !Directory.Exists(Path.Combine(dataRoot, "vs0")))
             return new(false,
-                "Firmware required: open Vita3K once and install the official Vita firmware packages, then install your games into Vita3K.",
-                "Vita3K needs official PlayStation Vita firmware before games can launch. Open Vita3K from Grev Store once and complete firmware setup.");
+                "Firmware required: put Sony's PSVUPDAT.PUP in the BIOS folder, Downloads or a USB stick, and Grevstation installs it by itself.",
+                "Vita3K needs Sony's PlayStation Vita system software (PSVUPDAT.PUP). Put it in the BIOS folder, Downloads or a USB stick and Grevstation installs it by itself.");
 
         if (appId.Equals("xemu", StringComparison.OrdinalIgnoreCase))
         {
             var configPath = Path.Combine(binaryRoot, "xemu.toml");
             var config = File.Exists(configPath) ? File.ReadAllLines(configPath) : [];
             if (!HasTomlValue(config, "bootrom_path") || !HasTomlValue(config, "flashrom_path") ||
-                !HasTomlValue(config, "hard_disk_path"))
+                !HasTomlValue(config, "hdd_path"))
             {
                 var location = string.IsNullOrWhiteSpace(biosRoot) ? "the shared BIOS folder" : biosRoot;
                 return new(false,
-                    $"System files required: place your user-owned MCPX, flash BIOS and HDD image in {location}, then open xemu once to select them.",
-                    "xemu needs your user-owned MCPX, flash BIOS and Xbox HDD image before games can launch. Open xemu from Grev Store once and select all three files.");
+                    $"System files required: put your own MCPX boot ROM, flash BIOS and HDD image in {location} (or Downloads, or a USB stick) and Grevstation sets them up by itself.",
+                    "xemu needs your own MCPX boot ROM, flash BIOS and Xbox HDD image. Put them in the BIOS folder, Downloads or a USB stick and Grevstation sets them up by itself.");
             }
         }
 
