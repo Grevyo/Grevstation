@@ -34,7 +34,10 @@ public partial class App : Application
         _singleInstanceMutex = new Mutex(initiallyOwned: false, InstanceMutexName);
         try
         {
-            _ownsInstanceMutex = _singleInstanceMutex.WaitOne(0, exitContext: false);
+            // After a crash restart the old process may still be dying; wait for it to let go
+            // instead of mistaking it for a running Grevstation and quitting.
+            var afterCrash = e.Args.Contains(AfterCrashArgument, StringComparer.OrdinalIgnoreCase);
+            _ownsInstanceMutex = _singleInstanceMutex.WaitOne(afterCrash ? TimeSpan.FromSeconds(20) : TimeSpan.Zero, exitContext: false);
         }
         catch (AbandonedMutexException)
         {
@@ -249,10 +252,49 @@ public partial class App : Application
         }
     }
 
+    private const string AfterCrashArgument = "--after-crash";
+    private int _crashRestartHandled;
+
+    /// <summary>Starts a fresh Grevstation after a fatal error (release builds), unless it keeps crashing.</summary>
+    private void TryRestartAfterCrash()
+    {
+#if DEBUG
+        return;
+#else
+        if (Interlocked.Exchange(ref _crashRestartHandled, 1) == 1) return;
+        try
+        {
+            var historyPath = Path.Combine(_paths.RuntimeData, "crash-restarts.txt");
+            var previous = File.Exists(historyPath)
+                ? File.ReadAllLines(historyPath)
+                    .Select(line => DateTimeOffset.TryParse(line, out var time) ? time : (DateTimeOffset?)null)
+                    .Where(time => time is not null).Select(time => time!.Value)
+                : [];
+            var (restart, history) = SystemServices.CrashRestartPolicy.Decide(previous, DateTimeOffset.UtcNow);
+            Directory.CreateDirectory(_paths.RuntimeData);
+            File.WriteAllLines(historyPath, history.Select(time => time.ToString("O")));
+            if (!restart)
+            {
+                WriteLifecycleLog($"Not restarting after this crash: {history.Count} crashes in {SystemServices.CrashRestartPolicy.Window.TotalMinutes:0} minutes.");
+                return;
+            }
+
+            if (Environment.ProcessPath is not { } executable) return;
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executable, AfterCrashArgument) { UseShellExecute = false });
+            WriteLifecycleLog("Restarting Grevstation after a fatal error.");
+        }
+        catch (Exception ex)
+        {
+            WriteLifecycleLog($"Could not restart after a fatal error: {ex.Message}");
+        }
+#endif
+    }
+
     private void HandleDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         _fatalCrashObserved = true;
         WriteCrashLog("WPF Dispatcher", e.Exception);
+        TryRestartAfterCrash();
     }
 
     private void HandleAppDomainUnhandledException(object? sender, UnhandledExceptionEventArgs e)
@@ -261,10 +303,13 @@ public partial class App : Application
         if (e.ExceptionObject is Exception exception)
         {
             WriteCrashLog("AppDomain", exception);
-            return;
+        }
+        else
+        {
+            WriteCrashLog("AppDomain", new InvalidOperationException($"Unhandled non-Exception object: {e.ExceptionObject}"));
         }
 
-        WriteCrashLog("AppDomain", new InvalidOperationException($"Unhandled non-Exception object: {e.ExceptionObject}"));
+        if (e.IsTerminating) TryRestartAfterCrash();
     }
 
     private void HandleUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)

@@ -192,6 +192,17 @@ try
     Grevstation.Store.Installers.RetroArchInstallerService.ApplyQuickResumeOnce(raCfg);
     Check(File.ReadAllText(raCfg).Contains("savestate_auto_save = \"false\""), "Turned off later by the player: left off");
 
+    // ---- Crash restart: restart, but never loop ----
+    var t0 = DateTimeOffset.Parse("2026-12-16T12:00:00Z");
+    var first = Grevstation.SystemServices.CrashRestartPolicy.Decide([], t0);
+    Check(first.Restart, "First crash restarts");
+    var third = Grevstation.SystemServices.CrashRestartPolicy.Decide([t0, t0.AddMinutes(1)], t0.AddMinutes(2));
+    Check(third.Restart, "Third crash in 10 minutes still restarts");
+    var fourth = Grevstation.SystemServices.CrashRestartPolicy.Decide(third.History, t0.AddMinutes(3));
+    Check(!fourth.Restart, "Fourth crash in 10 minutes stops the loop");
+    var later = Grevstation.SystemServices.CrashRestartPolicy.Decide(fourth.History, t0.AddMinutes(30));
+    Check(later.Restart && later.History.Count == 1, "Old crashes age out");
+
     // ---- Kinds per emulator ----
     Check(SystemFilesService.KindsFor("pcsx2").Contains(SystemFileKind.PlayStation2Bios), "PCSX2 uses a PS2 BIOS");
     Check(SystemFilesService.KindsFor("dolphin").Count == 0, "Dolphin needs nothing");

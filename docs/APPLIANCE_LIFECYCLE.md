@@ -36,7 +36,11 @@ or the equivalent `Logs` directory under `GREVSTATION_ROOT`.
 
 A shell-session marker is also written under `Data\Runtime`. A normal Grevstation exit removes the marker. If the next launch finds an existing marker, the previous shell did not record a clean exit and the lifecycle log records that fact.
 
-Development builds do **not** automatically relaunch themselves after a fatal crash. Automatic restart policy belongs to the later release/appliance packaging phase.
+Release builds restart themselves after a fatal crash, so a controller-only player is never left
+on the Windows desktop: the dying process starts `Grevstation.exe --after-crash`, which waits up to
+20 seconds for the single-instance lock instead of quitting. Crash times are kept in
+`Data\Runtime\crash-restarts.txt`; after 3 crashes within 10 minutes it stops restarting and
+the lifecycle log says so (`CrashRestartPolicy`). Development (Debug) builds never restart.
 
 ## Runtime application recovery
 
