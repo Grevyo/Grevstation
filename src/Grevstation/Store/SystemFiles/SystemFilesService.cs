@@ -495,10 +495,14 @@ internal static class TomlFile
         return null;
     }
 
-    public static void Set(List<string> lines, string table, string key, string value)
+    // TOML literal strings (single quotes) keep Windows backslashes as they are.
+    public static void Set(List<string> lines, string table, string key, string value) =>
+        SetRaw(lines, table, key, $"'{value.Replace("'", "")}'");
+
+    /// <summary>Writes the value as given, for booleans and numbers.</summary>
+    public static void SetRaw(List<string> lines, string table, string key, string value)
     {
-        // TOML literal strings (single quotes) keep Windows backslashes as they are.
-        var entry = $"{key} = '{value.Replace("'", "")}'";
+        var entry = $"{key} = {value}";
         var (start, end) = Find(lines, table);
         if (start < 0)
         {
