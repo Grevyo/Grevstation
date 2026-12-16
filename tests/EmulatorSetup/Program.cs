@@ -77,6 +77,12 @@ try
 
     // Emulators that bind pads natively still configure without error.
     foreach (var appId in new[] { "xenia", "xemu", "vita3k" }) Configure(appId);
+    var vitaConfig = File.ReadAllText(Path.Combine(Configure("vita3k"), "bin", "config.yml"));
+    Check(vitaConfig.Contains("initial-setup: true") && vitaConfig.Contains("show-welcome: false"), "Vita3K must skip its mouse-driven setup wizard");
+    var xeniaConfig = File.ReadAllText(Path.Combine(Configure("xenia"), "bin", "xenia-canary.config.toml"));
+    Check(xeniaConfig.Contains("[Display]") && xeniaConfig.Contains("fullscreen = true"), "Xenia must start fullscreen");
+    var xemuConfig = File.ReadAllText(Path.Combine(Configure("xemu"), "bin", "xemu.toml"));
+    Check(xemuConfig.Contains("fullscreen_on_startup = true"), "xemu must start fullscreen");
 
     // PCSX2: SDL pad bindings added next to the keyboard defaults, once.
     var pcsx2 = new List<string> { "[Pad1]", "Type = DualShock2", "Cross = Keyboard/X" };

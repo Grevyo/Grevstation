@@ -32,6 +32,16 @@ public partial class MainWindow
         _ = Dispatcher.InvokeAsync(async () =>
         {
             await Task.Delay(TimeSpan.FromSeconds(45));
+            // The full scan (Downloads, Documents, old emulator folders) once a day is plenty:
+            // USB sticks are scanned when plugged in, and a launch scans when something is missing.
+            var stamp = Path.Combine(_paths.RuntimeData, "system-files-scan.stamp");
+            try
+            {
+                if (File.Exists(stamp) && DateTime.UtcNow - File.GetLastWriteTimeUtc(stamp) < TimeSpan.FromHours(20)) return;
+                Directory.CreateDirectory(_paths.RuntimeData);
+                File.WriteAllText(stamp, DateTimeOffset.UtcNow.ToString("O"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             await ScanForSystemFilesAsync(removableOnly: false);
         }, DispatcherPriority.ApplicationIdle);
     }
