@@ -35,6 +35,7 @@ public static class DashboardTileCatalog
         new("settings-game-scan", "Game Scanning", "Scan a folder and add games automatically", "#2A4740", "builtin://dashboard/scan"),
         new("settings-theme", "Theme & Motion", "Transitions and startup presentation", "#342A52", "builtin://dashboard/theme"),
         new("settings-power", "Power", "Sleep, restart and shut down", "#482629", "builtin://dashboard/power"),
+        new("settings-updates", "Updates", "Version, what's new and night installs", "#264A3A", "builtin://dashboard/updates"),
         new("admin-console", "Admin Console", "Machine, apps and account administration", "#503D32", "builtin://dashboard/admin")
     ];
 

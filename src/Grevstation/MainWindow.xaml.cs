@@ -975,6 +975,21 @@ public partial class MainWindow : Window
         }
 
         HandlePresentationInputFeedback(action, controllerIndex);
+        NoteShellInput();
+
+        if (IsUpdatePromptOpen)
+        {
+            switch (action)
+            {
+                case InputAction.Up: MoveFocus(FocusNavigationDirection.Up); break;
+                case InputAction.Down: MoveFocus(FocusNavigationDirection.Down); break;
+                case InputAction.Left: MoveFocus(FocusNavigationDirection.Left); break;
+                case InputAction.Right: MoveFocus(FocusNavigationDirection.Right); break;
+                case InputAction.Accept: ActivateFocusedControl(controllerIndex); break;
+                case InputAction.Back: CloseUpdatePrompt(rememberLater: true); break;
+            }
+            return;
+        }
 
         if (GetOpenControllerKeyboard() is { } controllerKeyboard)
         {

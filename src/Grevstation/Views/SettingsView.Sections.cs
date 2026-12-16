@@ -13,7 +13,8 @@ public enum SettingsPage
     SystemInformation,
     GameScanning,
     ThemeAndMotion,
-    Power
+    Power,
+    Updates
 }
 
 public partial class SettingsView
@@ -35,6 +36,7 @@ public partial class SettingsView
         "settings-game-scan" => SettingsPage.GameScanning,
         "settings-theme" => SettingsPage.ThemeAndMotion,
         "settings-power" => SettingsPage.Power,
+        "settings-updates" => SettingsPage.Updates,
         _ => null
     };
 
@@ -85,6 +87,9 @@ public partial class SettingsView
         RefreshStartWithWindows();
     }
 
+    private void UpdatesSectionButton_Click(object sender, RoutedEventArgs e) =>
+        OpenSettingsSection(UpdatesSection, UpdatesSectionContent, "Updates");
+
     public void OpenAudioSection()
     {
         OpenSettingsSection(AudioSection, AudioSectionContent, "Audio");
@@ -130,6 +135,9 @@ public partial class SettingsView
                 OpenSettingsSection(PowerSection, PowerSectionContent, "Power");
                 RefreshStartWithWindows();
                 break;
+            case SettingsPage.Updates:
+                OpenSettingsSection(UpdatesSection, UpdatesSectionContent, "Updates");
+                break;
         }
     }
 
@@ -164,7 +172,7 @@ public partial class SettingsView
     }
 
     private IEnumerable<StackPanel> SettingsSections() =>
-        [AccountSection,ControllerShortcutsSection,AudioSection,DisplaySection,ConnectionsSection,SystemStatusSection,GameScanSection,ThemeMotionSection,PowerSection];
+        [AccountSection,ControllerShortcutsSection,AudioSection,DisplaySection,ConnectionsSection,SystemStatusSection,GameScanSection,ThemeMotionSection,PowerSection,UpdatesSection];
 
     private static IEnumerable<Button> FindButtons(DependencyObject root)
     {

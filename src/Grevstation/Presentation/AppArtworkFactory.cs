@@ -152,6 +152,7 @@ public static class AppArtworkFactory
                 "system" => "\uE946",
                 "theme" => "\uE771",
                 "power" => "\uE7E8",
+                "updates" => "\uE895",
                 "admin" => "\uE77B",
                 "friends" => "\uE716",
                 "profile" => "\uE13D",
