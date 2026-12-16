@@ -80,15 +80,19 @@ After PCSX2 generates a version-correct configuration, Grevstation points its BI
 
 PCSX2 requires a PlayStation 2 BIOS to run games. The BIOS is proprietary and Grevstation must never download, bundle, mirror, scrape or otherwise provide BIOS files.
 
-The Store product page displays a dynamic setup notice for the current Primary GrevID:
+What Grevstation does instead is every step after the player has their own dump (see
+`docs/SYSTEM_FILES.md`): it finds a PS2 BIOS in the BIOS folder, Downloads, Desktop, Documents,
+old PCSX2 folders or a USB stick (recognised by its ROM directory, not its name), copies it into
+the BIOS folder, and selects it in `PCSX2.ini` (`[Folders] Bios` and `[Filenames] BIOS`). This
+runs on install, on repair and before every PS2 game launch, so nobody opens PCSX2 to pick a BIOS.
 
-```text
-BIOS required: PCSX2 cannot run games until a PlayStation 2 BIOS dumped from a console you own has been configured. Put the BIOS files in <the machine BIOS folder selected in Grevstation>, open PCSX2 and select that BIOS. Grevstation has already configured the BIOS search path, Games search path and controller-first fullscreen interface.
-```
+With several BIOS images and none chosen yet, a USA one is preferred, then Europe, then Japan;
+PCSX2 runs games of any region on any region's BIOS. A BIOS the player chose in PCSX2 is never
+replaced.
 
-The displayed folder path resolves from Grevstation's machine defaults rather than being hard-coded to one Windows account/profile.
-
-A future Grevstation help action may open official PCSX2 BIOS-dumping documentation in the user's browser. That is deliberately outside the initial installer scope.
+If no BIOS is found, the Store notice and the launch message say exactly that: put a BIOS dumped
+from a PlayStation 2 you own in the BIOS folder, Downloads or a USB stick, and Grevstation sets it
+up by itself. The folder path shown resolves from Grevstation's machine defaults.
 
 ## Windows prerequisite
 
@@ -126,7 +130,7 @@ The PCSX2 package health check validates:
 - selected machine BIOS folder exists;
 - `portable.txt` exists and resolves exactly to the current GrevID's PCSX2 AppData root.
 
-A missing BIOS file does **not** make the package itself damaged. Grevstation reports the installation as healthy while clearly reminding the user that their own dumped BIOS still needs to be placed and selected. Grevstation does not guess between multiple BIOS images because region and user choice matter.
+A missing BIOS file does **not** make the package itself damaged. Grevstation reports the installation as healthy while clearly reminding the user that their own dumped BIOS still needs to be put in the BIOS folder, Downloads or a USB stick; selecting it is automatic (see "BIOS boundary").
 
 ## Update and repair
 
@@ -167,7 +171,7 @@ Uninstall must never affect another GrevID.
 
 ## Controller/runtime behavior
 
-PCSX2 declares native controller support, and Grevstation now skips the desktop setup wizard in favour of PCSX2's fullscreen Big Picture interface. BIOS selection or unusual controller hardware may still require setup interaction, so Grevstation retains an **enabled temporary per-GrevID controller profile** named `Emulated Keyboard & Mouse` as a fallback.
+PCSX2 declares native controller support, and Grevstation now skips the desktop setup wizard in favour of PCSX2's fullscreen Big Picture interface. Unusual controller hardware may still require setup interaction (BIOS selection is automatic), so Grevstation retains an **enabled temporary per-GrevID controller profile** named `Emulated Keyboard & Mouse` as a fallback.
 
 Default temporary setup mappings:
 
@@ -229,7 +233,7 @@ Milestone 0.13 is not physically accepted until the target Grevstation Windows m
 7. PCSX2 passes its `-testconfig` startup validation before install/repair is accepted.
 8. Open launches PCSX2 without unsupported command-line options.
 9. First launch skips the desktop setup wizard and opens PCSX2's fullscreen Big Picture interface.
-10. The PCSX2 setup guide is controller-accessible and explains the remaining BIOS-selection step and temporary desktop-control fallback.
+10. With a PS2 BIOS in the BIOS folder, Downloads or a USB stick, it is copied in and selected in `PCSX2.ini` without opening PCSX2; the setup guide stays controller-accessible for the temporary desktop-control fallback.
 11. `Disable Emulated Keyboard & Mouse` disables only the Grev layer for the current GrevID and PCSX2 native controller input remains functional.
 12. App Settings can re-enable/disable the same `Emulated Keyboard & Mouse` profile.
 13. Return Home/Overlay continue to work.
