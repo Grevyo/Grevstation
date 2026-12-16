@@ -74,6 +74,16 @@ try {
     dotnet publish src\Grevstation\Grevstation.csproj -c Release -r win-x64 --self-contained true -o $publishDir
     if ($LASTEXITCODE -ne 0) { throw "Publish failed; installer was not built." }
     Invoke-CodeSign (Join-Path $publishDir "Grevstation.exe")
+
+    # The Install Helper ships inside Grevstation (setup registers it once) and as its own release
+    # asset, which a registered helper downloads to update itself without another UAC prompt.
+    $helperDir = Join-Path $publishDir "InstallHelper"
+    dotnet publish src\Grevstation.InstallHelper\Grevstation.InstallHelper.csproj -c Release -r win-x64 --self-contained true `
+        -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o $helperDir
+    if ($LASTEXITCODE -ne 0) { throw "Install Helper publish failed; installer was not built." }
+    $helperExe = Join-Path $helperDir "GrevstationInstallHelper.exe"
+    if (-not (Test-Path $helperExe)) { throw "Install Helper publish did not produce GrevstationInstallHelper.exe." }
+    Invoke-CodeSign $helperExe
     $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
     if (-not (Test-Path $iscc)) { $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source }
     & $iscc "/DMyPublishDir=$publishDir" "/DMyWebViewBootstrapper=$webViewBootstrapper" "/DMyOutputDir=$engineDir" "/DMyOutputBaseFilename=GrevstationSetupEngine" installer\Grevstation.iss
@@ -97,6 +107,9 @@ try {
         ) $smokeLog
         if (-not (Test-Path (Join-Path $smokeInstall "Grevstation.exe"))) {
             throw "Silent installer smoke test did not install Grevstation.exe."
+        }
+        if (-not (Test-Path (Join-Path $smokeInstall "InstallHelper/GrevstationInstallHelper.exe"))) {
+            throw "Silent installer smoke test did not install the Grevstation Install Helper."
         }
         $smokePreferences = Join-Path $smokeInstall "Data\installer-first-run.ini"
         if (-not (Test-Path $smokePreferences)) {
@@ -130,6 +143,9 @@ try {
     Invoke-CodeSign dist\GrevstationSetup.exe
     Get-FileHash dist\GrevstationSetup.exe -Algorithm SHA256 |
         Format-List | Out-File dist\GrevstationSetup.sha256.txt
+    Copy-Item -LiteralPath $helperExe -Destination dist\GrevstationInstallHelper.exe -Force
+    Get-FileHash dist\GrevstationInstallHelper.exe -Algorithm SHA256 |
+        Format-List | Out-File dist\GrevstationInstallHelper.sha256.txt
 } finally {
     if ($publishDir -and (Test-Path $publishDir)) { Remove-Item -LiteralPath $publishDir -Recurse -Force }
     if ($prerequisiteDir -and (Test-Path $prerequisiteDir)) { Remove-Item -LiteralPath $prerequisiteDir -Recurse -Force }

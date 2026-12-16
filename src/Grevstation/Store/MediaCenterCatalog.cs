@@ -1,3 +1,4 @@
+using Grevstation.InstallHelper.Contract;
 using Grevstation.Apps;
 using Grevstation.Presentation;
 using Grevstation.Store.Installers;
@@ -11,7 +12,7 @@ public static class MediaCenterCatalog
         new("jellyfin-media-player", "Jellyfin Media Player", "1.12.0",
             new Uri("https://github.com/jellyfin/jellyfin-media-player/releases/download/v1.12.0/JellyfinMediaPlayer-1.12.0-windows-x64.exe"),
             "JellyfinMediaPlayer-1.12.0-windows-x64.exe",
-            "ad1e39a997bcaca481e54f026f04bca324aecf7a84d00da1e7c43d1eb5ee7014",
+            ElevatedPackageCatalog.JellyfinSha256,
             ["Jellyfin Media Player"], ["JellyfinMediaPlayer.exe"], ["/S"],
             ["%ProgramFiles%\\Jellyfin Media Player\\JellyfinMediaPlayer.exe", "%LOCALAPPDATA%\\Jellyfin Media Player\\JellyfinMediaPlayer.exe"]),
         new("stremio", "Stremio", "5.0.24",

@@ -92,7 +92,7 @@ A future Grevstation help action may open official PCSX2 BIOS-dumping documentat
 
 ## Windows prerequisite
 
-PCSX2's supported Windows build requires the Microsoft Visual C++ x64 runtime. Grevstation checks this prerequisite before accepting PCSX2 as healthy. If it is missing, Install/Repair may download Microsoft's official x64 v14 redistributable and invoke the normal Windows UAC/elevation boundary.
+PCSX2's supported Windows build requires the Microsoft Visual C++ x64 runtime. Grevstation checks this prerequisite before accepting PCSX2 as healthy. If it is missing, Install/Repair may download Microsoft's official x64 v14 redistributable and install it silently (`/install /quiet /norestart`) through the [Install Helper](INSTALL_HELPER.md), with no UAC prompt.
 
 ## Install workflow
 

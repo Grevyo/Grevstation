@@ -1,3 +1,4 @@
+using Grevstation.InstallHelper.Contract;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -101,7 +102,7 @@ internal sealed class VisualCppRuntimePrerequisiteService
 
             progress?.Report(new PackageInstallProgress(
                 "Prerequisite",
-                "Installing the Microsoft Visual C++ x64 runtime. Approve the Windows UAC prompt if it appears…",
+                "Installing the Microsoft Visual C++ x64 runtime silently…",
                 3));
             await InstallElevatedAsync(installerPath, cancellationToken);
 
@@ -163,37 +164,14 @@ internal sealed class VisualCppRuntimePrerequisiteService
 
     private static async Task InstallElevatedAsync(string installerPath, CancellationToken cancellationToken)
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = installerPath,
-            Arguments = "/install /passive /norestart",
-            UseShellExecute = true,
-            Verb = "runas",
-            WorkingDirectory = Path.GetDirectoryName(installerPath) ?? Path.GetTempPath()
-        };
-
-        Process process;
-        try
-        {
-            process = Process.Start(startInfo)
-                      ?? throw new InvalidOperationException("Windows could not start the Microsoft Visual C++ runtime installer.");
-        }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        // The Install Helper re-verifies Microsoft's signature on its own protected copy and runs
+        // /install /quiet /norestart: no UAC prompt and no progress window. A restart is never forced.
+        var response = await InstallHelperClient.RunInstallerAsync(
+            ElevatedPackageCatalog.VisualCppRuntimeId, installerPath, progress: null, percent: 3, cancellationToken);
+        if (!response.Success)
         {
             throw new InvalidOperationException(
-                "PCSX2 requires the Microsoft Visual C++ x64 runtime. The Windows UAC approval was cancelled, so Grevstation did not continue the PCSX2 operation.",
-                ex);
-        }
-
-        using (process)
-        {
-            await process.WaitForExitAsync(cancellationToken);
-            // 0 = success; 3010 = success, restart requested. A restart is not forced by Grevstation.
-            if (process.ExitCode is not 0 and not 3010)
-            {
-                throw new InvalidOperationException(
-                    $"Microsoft Visual C++ x64 runtime setup returned exit code {process.ExitCode}. PCSX2 was not changed.");
-            }
+                $"PCSX2 requires the Microsoft Visual C++ x64 runtime. {response.Message} PCSX2 was not changed.");
         }
     }
 

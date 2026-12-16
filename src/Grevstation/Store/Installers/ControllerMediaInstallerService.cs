@@ -82,14 +82,12 @@ public sealed class ControllerMediaInstallerService : ITrustedPackageInstaller, 
             await TrustedInstallerSupport.VerifySha256Async(installerPath, _spec.Sha256, _spec.DisplayName, cancellationToken);
 
             progress?.Report(new PackageInstallProgress("Install", $"Installing {_spec.DisplayName} silently for Windows…", 74));
-            var startInfo = new ProcessStartInfo { FileName = installerPath, UseShellExecute = false, CreateNoWindow = true };
-            foreach (var argument in _spec.SilentArguments) startInfo.ArgumentList.Add(argument);
-            using var process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Windows did not start {_spec.InstallerFileName}.");
-            await process.WaitForExitAsync(cancellationToken);
+            var exitCode = await InstallHelperClient.RunUnelevatedOrViaHelperAsync(
+                _spec.AppId, _spec.DisplayName, installerPath, _spec.SilentArguments, progress, 74, cancellationToken);
             for (var attempt = 0; attempt < 80 && !TryFindInstallation(out existing); attempt++)
                 await Task.Delay(500, cancellationToken);
             if (!TryFindInstallation(out existing))
-                throw new InvalidOperationException($"{_spec.DisplayName} installer exited with code {process.ExitCode}, but its executable was not detected.");
+                throw new InvalidOperationException($"{_spec.DisplayName} installer exited with code {exitCode}, but its executable was not detected.");
             await RegisterAsync(context.Package, existing, cancellationToken);
             progress?.Report(new PackageInstallProgress("Complete", $"{_spec.DisplayName} is installed globally and ready for its own sign-in flow.", 100));
         }

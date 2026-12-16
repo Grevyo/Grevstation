@@ -22,7 +22,7 @@ Install behavior:
 1. Detect an existing Steam installation through Valve registry values and standard Windows Steam locations.
 2. If an existing installation is found, adopt it without reinstalling Steam.
 3. Otherwise download Valve's current Windows `SteamSetup.exe` from the Steam CDN into Grevstation staging.
-4. Attempt the bootstrapper non-interactively with `/S` under the normal Windows administrator/UAC boundary.
+4. Run the bootstrapper silently with `/S` through the [Install Helper](INSTALL_HELPER.md), which re-checks Valve's signature, so no UAC prompt appears.
 5. Do not trust the bootstrapper exit alone: detect `steam.exe` after it returns.
 6. Register Steam only after a real Steam executable is found.
 7. Persist the actual detected `steam.exe`/working-directory path, including non-default Steam installations.

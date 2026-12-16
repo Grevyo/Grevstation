@@ -1,3 +1,4 @@
+using Grevstation.InstallHelper.Contract;
 using System.Diagnostics;
 using System.Net.Http;
 using Microsoft.Win32;
@@ -10,7 +11,7 @@ public sealed class PlexHtpcInstallerService : ITrustedPackageInstaller, ITruste
 {
     public const string InstallerId = "plex-htpc";
     public const string SupportedVersion = "1.71.1.346-f62ce923";
-    private const string Sha256 = "393ceb870f9d325025fb964869ca1fbd3ac7247fae9798038ee9f726bd13a001";
+    private const string Sha256 = ElevatedPackageCatalog.PlexHtpcSha256;
     private static readonly Uri InstallerUri = new("https://downloads.plex.tv/htpc/1.71.1.346-f62ce923/windows/PlexHTPC-1.71.1.346-f62ce923-x86_64.exe");
     private static readonly HttpClient Http = TrustedInstallerSupport.CreateHttpClient("Grevstation/0.18 PlexHTPCInstaller", TimeSpan.FromMinutes(10));
     private readonly AppPaths _paths;
@@ -63,11 +64,10 @@ public sealed class PlexHtpcInstallerService : ITrustedPackageInstaller, ITruste
                 await TrustedInstallerSupport.DownloadWindowsInstallerAsync(Http, InstallerUri, installerPath, "Plex HTPC", "Plex's download was not a plausible installer.", progress, cancellationToken);
             await TrustedInstallerSupport.VerifySha256Async(installerPath, Sha256, "Plex HTPC", cancellationToken);
             progress?.Report(new PackageInstallProgress("Install", "Installing Plex HTPC silently for Windows…", 74));
-            using var process = Process.Start(new ProcessStartInfo { FileName = installerPath, Arguments = "/S", UseShellExecute = false, CreateNoWindow = true })
-                ?? throw new InvalidOperationException("Windows did not start PlexHTPCSetup.exe.");
-            await process.WaitForExitAsync(cancellationToken);
+            var exitCode = await InstallHelperClient.RunUnelevatedOrViaHelperAsync(
+                ElevatedPackageCatalog.PlexHtpcId, "Plex HTPC", installerPath, ["/S"], progress, 74, cancellationToken);
             for (var attempt = 0; attempt < 80 && !TryFindInstallation(out existing); attempt++) await Task.Delay(500, cancellationToken);
-            if (!TryFindInstallation(out existing)) throw new InvalidOperationException($"Plex HTPC installer exited with code {process.ExitCode}, but Plex HTPC.exe was not detected.");
+            if (!TryFindInstallation(out existing)) throw new InvalidOperationException($"Plex HTPC installer exited with code {exitCode}, but Plex HTPC.exe was not detected.");
             await RegisterAsync(context.Package, existing, cancellationToken);
             progress?.Report(new PackageInstallProgress("Complete", "Plex HTPC is installed globally and ready for its own sign-in flow.", 100));
         }

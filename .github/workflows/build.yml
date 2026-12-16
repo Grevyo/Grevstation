@@ -103,6 +103,9 @@ jobs:
       - name: Verify Wi-Fi joining and start-with-Windows
         run: dotnet run --project .\tests\MachineSetup\MachineSetup.csproj --configuration Release
 
+      - name: Verify Install Helper catalog and request checks
+        run: dotnet run --project .\tests\InstallHelper\InstallHelper.csproj --configuration Release
+
       - name: Verify installer controller support
         run: dotnet run --project .\tests\InstallerController\InstallerController.csproj --configuration Release
 
@@ -124,6 +127,12 @@ jobs:
           GREVSTATION_SIGNING_CERT_PASSWORD: ${{ secrets.GREVSTATION_SIGNING_CERT_PASSWORD || secrets.GREVHOME_SIGNING_CERT_PASSWORD }}
         run: .\installer\build-installer.ps1
 
+      # Registers the real helper service on the (disposable, elevated) runner, then checks it
+      # refuses an unsigned "SteamSetup.exe" and anything outside its catalog, and removes itself.
+      - name: Verify the Install Helper service end to end
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+        run: dotnet run --project .\tests\InstallHelper\InstallHelper.csproj --configuration Release -- --e2e "$PWD\dist\GrevstationInstallHelper.exe"
+
       # Installed copies from before the rename (Grev Home 0.18 and earlier) only look for an asset
       # called GrevHomeSetup.exe. Publish the same signed installer under that name too, so they can
       # update themselves to Grevstation. Safe to remove once no Grev Home installs remain.
@@ -142,6 +151,8 @@ jobs:
           path: |
             dist/GrevstationSetup.exe
             dist/GrevstationSetup.sha256.txt
+            dist/GrevstationInstallHelper.exe
+            dist/GrevstationInstallHelper.sha256.txt
           if-no-files-found: error
 
       - name: Publish GitHub release
@@ -149,7 +160,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/GrevstationSetup.exe dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --title "Grevstation ${{ github.ref_name }}" --generate-notes --verify-tag
+        run: gh release create "${{ github.ref_name }}" dist/GrevstationSetup.exe dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt dist/GrevstationInstallHelper.exe dist/GrevstationInstallHelper.sha256.txt --title "Grevstation ${{ github.ref_name }}" --generate-notes --verify-tag
 
       - name: Publish installer for a new main version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -168,5 +179,5 @@ jobs:
             Write-Host "Release $tag already exists. Increase the project and installer versions for the next update."
             exit 0
           }
-          gh release create $tag dist/GrevstationSetup.exe dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt --target $env:RELEASE_COMMIT --title "Grevstation $version" --generate-notes
+          gh release create $tag dist/GrevstationSetup.exe dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.exe dist/GrevHomeSetup.sha256.txt dist/GrevstationInstallHelper.exe dist/GrevstationInstallHelper.sha256.txt --target $env:RELEASE_COMMIT --title "Grevstation $version" --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'Installer release publishing failed.' }

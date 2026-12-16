@@ -540,11 +540,13 @@ public partial class MainWindow : Window
             await process.WaitForExitAsync();
             if (process.ExitCode != 0) throw new InvalidOperationException(BuildSetupError(process.ExitCode, logPath));
 
+            var helperNote = _updateMode ? "" : await TryRegisterInstallHelperAsync(ResolveInstallDirectory());
+
             progressTimer.Stop();
             InstallProgress.Value = 100;
             InstallPercent.Text = "100%";
             InstallTitle.Text = "Your Grevstation is ready.";
-            InstallStatus.Text = $"Installed at {ResolveInstallDirectory()}";
+            InstallStatus.Text = $"Installed at {ResolveInstallDirectory()}{helperNote}";
             _installed = true;
             _installing = false;
             NavigationBar.Visibility = Visibility.Visible;
@@ -571,6 +573,43 @@ public partial class MainWindow : Window
             {
                 try { Directory.Delete(tempRoot, true); } catch { }
             }
+        }
+    }
+
+    /// <summary>
+    /// The single administrator approval Grevstation ever asks for: registers the Grevstation
+    /// Install Helper so every later Grev Store install (Steam, GrevReader, runtimes, Plex,
+    /// Jellyfin) runs silently with no UAC prompt. Declining is not fatal; the Grev Store asks
+    /// again the first time a package needs it.
+    /// </summary>
+    private async Task<string> TryRegisterInstallHelperAsync(string installDirectory)
+    {
+        var helper = Path.Combine(installDirectory, "InstallHelper", "GrevstationInstallHelper.exe");
+        if (!File.Exists(helper)) return "";
+        if (Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\GrevstationInstallHelper") is { } existing)
+        {
+            existing.Dispose();
+            return "";
+        }
+
+        InstallStatus.Text = "One last step: approve the Windows administrator prompt once, so Grev Store can install apps silently from now on.";
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo(helper, "--register")
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+            if (process is null) return "";
+            await process.WaitForExitAsync();
+            return process.ExitCode == 0
+                ? "\nGrev Store installs are set up to run silently."
+                : "\nGrev Store's silent installs weren't set up; it will ask once when first needed.";
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return "\nGrev Store's silent installs weren't set up; it will ask once when first needed.";
         }
     }
 
