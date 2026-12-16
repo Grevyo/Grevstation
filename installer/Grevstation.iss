@@ -9,7 +9,7 @@
 
 #define MyAppName "Grevstation"
 #define MyAppDirName "Grevstation"
-#define MyAppVersion "0.19.0"
+#define MyAppVersion "0.20.0"
 #define MyAppPublisher "Grevstation"
 #define MyAppExeName "Grevstation.exe"
 #ifndef MyPublishDir
@@ -85,6 +85,11 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installing the Microsoft WebView2 browser runtime…"; Flags: waituntilterminated runhidden; Check: not IsWebView2Installed
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+; Grevstation's uninstaller runs unelevated, so it asks the Install Helper service to remove
+; itself (the helper's files go at the next restart). Exits quietly if it was never registered.
+Filename: "{app}\InstallHelper\GrevstationInstallHelper.exe"; Parameters: "--remove-request"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RemoveInstallHelper"
 
 [Code]
 const

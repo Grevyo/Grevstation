@@ -1,3 +1,4 @@
+using Grevstation.InstallHelper.Contract;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -178,9 +179,9 @@ public sealed class SteamInstallerService : ITrustedPackageInstaller
             cancellationToken.ThrowIfCancellationRequested();
             progress?.Report(new PackageInstallProgress(
                 "Install",
-                "Running Steam's Windows bootstrap installer silently. Windows may ask for administrator approval…",
+                "Running Steam's Windows bootstrap installer silently…",
                 72));
-            await RunSilentInstallerAsync(installerPath, cancellationToken);
+            await RunSilentInstallerAsync(installerPath, progress, cancellationToken);
 
             progress?.Report(new PackageInstallProgress(
                 "Verify",
@@ -229,29 +230,17 @@ public sealed class SteamInstallerService : ITrustedPackageInstaller
 
     private static async Task RunSilentInstallerAsync(
         string installerPath,
+        IProgress<PackageInstallProgress>? progress,
         CancellationToken cancellationToken)
     {
-        try
+        // SteamSetup.exe always needs administrator rights. The Install Helper re-verifies Valve's
+        // signature on its own protected copy and runs it with /S, so no UAC prompt appears.
+        var response = await InstallHelperClient.RunInstallerAsync(
+            ElevatedPackageCatalog.SteamId, installerPath, progress, 72, cancellationToken);
+        if (!response.Success && !TryFindSteamInstallation(out _))
         {
-            using var process = Process.Start(new ProcessStartInfo
-            {
-                FileName = installerPath,
-                Arguments = "/S",
-                UseShellExecute = true,
-                Verb = "runas",
-                WorkingDirectory = Path.GetDirectoryName(installerPath) ?? Environment.CurrentDirectory
-            }) ?? throw new InvalidOperationException("Windows did not start SteamSetup.exe.");
-
-            await process.WaitForExitAsync(cancellationToken);
-            if (process.ExitCode != 0 && !TryFindSteamInstallation(out _))
-            {
-                throw new InvalidOperationException(
-                    $"SteamSetup.exe exited with code {process.ExitCode} and steam.exe was not detected. Grevstation did not register a broken installation.");
-            }
-        }
-        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        {
-            throw new InvalidOperationException("Steam installation was cancelled at the Windows administrator prompt.", ex);
+            throw new InvalidOperationException(
+                $"{response.Message} steam.exe was not detected, so Grevstation did not register a broken installation.");
         }
     }
 

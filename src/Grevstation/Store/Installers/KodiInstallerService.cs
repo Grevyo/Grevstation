@@ -67,13 +67,13 @@ public sealed class KodiInstallerService : ITrustedPackageInstaller, ITrustedPac
                 await TrustedInstallerSupport.DownloadWindowsInstallerAsync(Http, InstallerUri, installerPath, $"Kodi {SupportedVersion}", "Kodi's download was not a plausible installer.", progress, cancellationToken);
             await TrustedInstallerSupport.VerifySha256Async(installerPath, Sha256, "Kodi", cancellationToken);
             Directory.CreateDirectory(replacement);
-            var startInfo = new ProcessStartInfo { FileName = installerPath, UseShellExecute = false, CreateNoWindow = true };
-            startInfo.ArgumentList.Add("/S");
-            startInfo.ArgumentList.Add($"/D={replacement}");
-            using var process = Process.Start(startInfo)
-                ?? throw new InvalidOperationException("Windows did not start KodiSetup.exe.");
-            await process.WaitForExitAsync(cancellationToken);
-            if (!File.Exists(Path.Combine(replacement, "kodi.exe"))) throw new InvalidOperationException($"Kodi installer exited with code {process.ExitCode}, but kodi.exe was not found.");
+            // Kodi installs per GrevID into a user-owned folder, so it must never be run elevated
+            // (an elevated installer writing to a user-chosen path is a privilege-escalation risk).
+            // If Windows reports it needs administrator rights, this fails with a clear message
+            // instead of a UAC prompt a controller can't answer.
+            var exitCode = await InstallHelperClient.RunUnelevatedOrViaHelperAsync(
+                InstallerId, "Kodi", installerPath, ["/S", $"/D={replacement}"], progress, 74, cancellationToken);
+            if (!File.Exists(Path.Combine(replacement, "kodi.exe"))) throw new InvalidOperationException($"Kodi installer exited with code {exitCode}, but kodi.exe was not found.");
 
             var existingPortable = Path.Combine(target, "portable_data");
             if (Directory.Exists(existingPortable)) CopyDirectory(existingPortable, Path.Combine(replacement, "portable_data"));

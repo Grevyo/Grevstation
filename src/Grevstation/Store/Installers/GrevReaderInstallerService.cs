@@ -1,3 +1,4 @@
+using Grevstation.InstallHelper.Contract;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -174,10 +175,14 @@ public sealed class GrevReaderInstallerService : ITrustedPackageInstaller
                 operation,
                 $"{operation}ing GrevReader silently…",
                 78));
-            await RunElevatedAsync(
-                installerPath,
-                "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
-                cancellationToken);
+            // The Install Helper fetches GrevReader's release manifest itself and re-checks this
+            // installer's SHA-256 against it before running it silently, so no UAC prompt appears.
+            var response = await InstallHelperClient.RunInstallerAsync(
+                ElevatedPackageCatalog.GrevReaderId, installerPath, progress, 78, cancellationToken);
+            if (!response.Success)
+            {
+                throw new InvalidOperationException(response.Message);
+            }
 
             if (!File.Exists(GetExecutablePath()))
             {
