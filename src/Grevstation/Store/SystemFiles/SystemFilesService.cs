@@ -244,6 +244,7 @@ public sealed class SystemFilesService
     internal static string? PreparePcsx2(string dataRoot, string biosRoot)
     {
         var iniPath = Path.Combine(dataRoot, "PCSX2.ini");
+        DisableShutdownConfirmationOnce(dataRoot, iniPath);
         if (ConfiguredPcsx2Bios(dataRoot, iniPath) is not null) return null; // the player's own working setup stands
 
         var bioses = FindInBios(biosRoot, SystemFileKind.PlayStation2Bios);
@@ -258,6 +259,20 @@ public sealed class SystemFilesService
             changed |= IniFile.Set(lines, "Filenames", "BIOS", Path.GetFileName(PreferredBios(bioses)));
         if (changed) File.WriteAllLines(iniPath, lines, new UTF8Encoding(false));
         return null;
+    }
+
+    /// <summary>
+    /// Grevstation closes a PS2 game by asking PCSX2 to quit; PCSX2's "shut down the virtual
+    /// machine?" question would sit there until the game is force-closed. Switched off once per
+    /// profile (a marker file records it), so a player who turns it back on keeps it.
+    /// </summary>
+    internal static void DisableShutdownConfirmationOnce(string dataRoot, string iniPath)
+    {
+        var marker = Path.Combine(dataRoot, "grevstation-confirm-shutdown.applied");
+        if (File.Exists(marker) || !File.Exists(iniPath)) return;
+        var lines = File.ReadAllLines(iniPath).ToList();
+        if (IniFile.Set(lines, "UI", "ConfirmShutdown", "false")) File.WriteAllLines(iniPath, lines, new UTF8Encoding(false));
+        File.WriteAllText(marker, "PCSX2 shutdown confirmation switched off by Grevstation.");
     }
 
     /// <summary>The BIOS PCSX2 is already set to use, if that file really exists (relative folders are inside dataRoot).</summary>

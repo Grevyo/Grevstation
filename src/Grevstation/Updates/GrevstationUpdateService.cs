@@ -90,6 +90,10 @@ public sealed class GrevstationUpdateService
             // "… by @someone in https://github.com/…/pull/12" adds nothing on a TV.
             line = Regex.Replace(line, @"\s+by @\S+ in https://\S+$", "");
             line = Regex.Replace(line, @"\s+in https://github\.com/\S+$", "");
+            // Version-bump and docs-only changes mean nothing to a player.
+            if (Regex.IsMatch(line, @"^•\s*(Version \d+\.\d+\.\d+|Docs:)", RegexOptions.IgnoreCase)) continue;
+            // GitHub's "What's Changed" heading is noise once the list is on screen.
+            if (line.Equals("What's Changed", StringComparison.OrdinalIgnoreCase)) continue;
             lines.Add(line);
             if (lines.Count >= 14) break;
         }

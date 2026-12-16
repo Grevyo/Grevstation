@@ -594,9 +594,7 @@ public partial class MainWindow
         var hostAppId = GameLaunchResolver.GetHostAppId(game.Platform);
         if (hostAppId == "retroarch")
         {
-            var retroArch = installedApps.FirstOrDefault(entry =>
-                string.Equals(entry.Manifest.Definition.AppId, "retroarch", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(entry.Manifest.OwnerGrevId, grevId, StringComparison.OrdinalIgnoreCase));
+            var retroArch = FindProfileApp(installedApps, "retroarch", grevId);
             if (retroArch?.DataRoot is { } retroArchData && File.Exists(Path.Combine(retroArchData, "retroarch.cfg")))
             {
                 try { Store.Installers.RetroArchInstallerService.ApplyQuickResumeOnce(Path.Combine(retroArchData, "retroarch.cfg")); }
@@ -611,9 +609,7 @@ public partial class MainWindow
         }
 
         if (Store.SystemFiles.SystemFilesService.KindsFor(hostAppId).Count == 0) return;
-        var host = installedApps.FirstOrDefault(entry =>
-            string.Equals(entry.Manifest.Definition.AppId, hostAppId, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(entry.Manifest.OwnerGrevId, grevId, StringComparison.OrdinalIgnoreCase));
+        var host = FindProfileApp(installedApps, hostAppId, grevId);
         if (host is null) return;
         var dataRoot = hostAppId == "pcsx2" ? _paths.GetProfileAppDataRoot(grevId, "pcsx2") : host.DataRoot ?? host.BinaryRoot;
         var message = await new Store.SystemFiles.SystemFilesService(_machineDefaults).PrepareEmulatorAsync(
@@ -621,6 +617,11 @@ public partial class MainWindow
             new Progress<string>(ShowGameLaunchProgress));
         if (message is not null) throw new InvalidOperationException(message);
     }
+
+    private static Apps.InstalledAppEntry? FindProfileApp(IReadOnlyList<Apps.InstalledAppEntry> installedApps, string appId, string grevId) =>
+        installedApps.FirstOrDefault(entry =>
+            string.Equals(entry.Manifest.Definition.AppId, appId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(entry.Manifest.OwnerGrevId, grevId, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>One-time launch preparation (a core download, a firmware install) is shown where the game was started from.</summary>
     private void ShowGameLaunchProgress(string message)

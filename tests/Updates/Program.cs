@@ -62,6 +62,13 @@ Check(notes.Contains("• Silent installs for Steam") && !notes.Contains("@Grevy
 Check(notes.Contains("• Fix the folder picker colour"), "Links become text");
 Check(!notes.Contains("Full Changelog"), "Changelog link dropped");
 Check(GrevstationUpdateService.CleanNotes(null) == "", "No notes");
+var bumpNotes = GrevstationUpdateService.CleanNotes("""
+    ## What's Changed
+    * Retro games pick up where you left off by @Grevyo in https://github.com/Grevyo/Grevstation/pull/11
+    * Version 0.23.0 by @Grevyo in https://github.com/Grevyo/Grevstation/pull/13
+    * Docs: automatic PCSX2 BIOS selection by @Grevyo in https://github.com/Grevyo/Grevstation/pull/14
+    """);
+Check(bumpNotes == "• Retro games pick up where you left off", "Version bumps, docs and the heading are left out: " + bumpNotes);
 
 if (failures > 0) { Console.Error.WriteLine($"{failures} update check(s) failed."); return 1; }
 Console.WriteLine("Update tests passed: night window, idle and running-app guards, jitter, missed-night start, daily prompt, failure back-off, just-updated notice and release notes.");

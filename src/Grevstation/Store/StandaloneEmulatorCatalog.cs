@@ -149,6 +149,15 @@ public static class StandaloneEmulatorCatalog
                 WriteIfMissing(Path.Combine(binaryRoot, "GuiConfigs", "CurrentSettings.ini"),
                     $"[main_window]{Environment.NewLine}infoBoxEnabledWelcome=false{Environment.NewLine}[Meta]{Environment.NewLine}checkUpdateStart=false{Environment.NewLine}");
                 break;
+            case "vita3k":
+                // Without this, Vita3K's first start is a mouse-driven setup wizard. Firmware is
+                // installed by SystemFilesService; the data folder comes from --pref-path.
+                WriteIfMissing(Path.Combine(binaryRoot, "config.yml"),
+                    "initial-setup: true" + Environment.NewLine +
+                    "show-welcome: false" + Environment.NewLine +
+                    "check-for-updates: false" + Environment.NewLine +
+                    "boot-apps-full-screen: true" + Environment.NewLine);
+                break;
             case "xenia":
                 WriteIfMissing(Path.Combine(binaryRoot, "portable.txt"), string.Empty);
                 // Xenia writes its full config around this on first start and keeps the value.
