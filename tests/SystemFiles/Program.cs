@@ -125,6 +125,23 @@ try
     Check(Grevstation.Games.RetroArchCoreService.ReadSystemDirectory(cfgDir) == @"D:\Grev\BIOS",
         "system_directory read from retroarch.cfg: " + Grevstation.Games.RetroArchCoreService.ReadSystemDirectory(cfgDir));
 
+    // ---- PS3 folder dumps: one game named from PARAM.SFO, no junk .self entries ----
+    var ps3Games = Path.Combine(root, "Games", "PS3");
+    var dump = Path.Combine(ps3Games, "BLUS30001 Folder Name");
+    Directory.CreateDirectory(Path.Combine(dump, "PS3_GAME", "USRDIR"));
+    File.WriteAllBytes(Path.Combine(dump, "PS3_GAME", "USRDIR", "EBOOT.BIN"), new byte[64]);
+    File.WriteAllBytes(Path.Combine(dump, "PS3_GAME", "USRDIR", "module.self"), new byte[64]);
+    File.WriteAllBytes(Path.Combine(dump, "PS3_GAME", "PARAM.SFO"), BuildSfo("TITLE", "Example Game\0"));
+    var scan = await new Grevstation.Games.GameScanService().ScanAsync(Path.Combine(root, "Games"), []);
+    Check(scan.Candidates.Count == 1, $"One PS3 game found, no .self junk (got {scan.Candidates.Count})");
+    Check(scan.Candidates.Count == 1 && scan.Candidates[0].SuggestedName == "Example Game" &&
+          scan.Candidates[0].Platform == Grevstation.Games.GamePlatform.PlayStation3,
+        "PS3 game named from PARAM.SFO: " + string.Join(", ", scan.Candidates.Select(c => c.SuggestedName)));
+    Check(Grevstation.Games.GameLibraryService.IsPlayStation3FolderBoot(Path.Combine(dump, "PS3_GAME", "USRDIR", "EBOOT.BIN")),
+        "EBOOT.BIN in PS3_GAME\\USRDIR accepted");
+    Check(!Grevstation.Games.GameLibraryService.IsPlayStation3FolderBoot(Path.Combine(root, "EBOOT.BIN")),
+        "A loose EBOOT.BIN is not a PS3 game");
+
     // ---- Kinds per emulator ----
     Check(SystemFilesService.KindsFor("pcsx2").Contains(SystemFileKind.PlayStation2Bios), "PCSX2 uses a PS2 BIOS");
     Check(SystemFilesService.KindsFor("dolphin").Count == 0, "Dolphin needs nothing");
@@ -132,6 +149,28 @@ try
 finally
 {
     try { Directory.Delete(root, recursive: true); } catch { }
+}
+
+static byte[] BuildSfo(string key, string value)
+{
+    // PSF header, one index entry, key table, data table.
+    var keyBytes = Encoding.ASCII.GetBytes(key + "\0");
+    var valueBytes = Encoding.UTF8.GetBytes(value);
+    var keyTable = 20 + 16;
+    var dataTable = keyTable + keyBytes.Length + (4 - (keyTable + keyBytes.Length) % 4) % 4;
+    var data = new byte[dataTable + valueBytes.Length];
+    new byte[] { 0, (byte)'P', (byte)'S', (byte)'F', 1, 1, 0, 0 }.CopyTo(data, 0);
+    BitConverter.GetBytes(keyTable).CopyTo(data, 8);
+    BitConverter.GetBytes(dataTable).CopyTo(data, 12);
+    BitConverter.GetBytes(1).CopyTo(data, 16);
+    BitConverter.GetBytes((ushort)0).CopyTo(data, 20);
+    BitConverter.GetBytes((ushort)0x0204).CopyTo(data, 22);
+    BitConverter.GetBytes(valueBytes.Length).CopyTo(data, 24);
+    BitConverter.GetBytes(valueBytes.Length).CopyTo(data, 28);
+    BitConverter.GetBytes(0).CopyTo(data, 32);
+    keyBytes.CopyTo(data, keyTable);
+    valueBytes.CopyTo(data, dataTable);
+    return data;
 }
 
 if (failures > 0) { Console.Error.WriteLine($"{failures} system file check(s) failed."); return 1; }

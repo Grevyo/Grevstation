@@ -89,6 +89,22 @@ public sealed class GameScanService
             var canonicalDirectory = SafeFullPath(directory);
             if (canonicalDirectory.Length == 0 || !visited.Add(canonicalDirectory)) continue;
 
+            // A PS3 folder dump is one game, not the thousands of .self/.sprx files inside it.
+            var ps3Boot = Path.Combine(directory, "PS3_GAME", "USRDIR", "EBOOT.BIN");
+            if (File.Exists(ps3Boot))
+            {
+                inspected++;
+                if (known.Contains(SafeFullPath(ps3Boot))) alreadyInLibrary++;
+                else
+                {
+                    var title = ReadPlayStation3Title(Path.Combine(directory, "PS3_GAME", "PARAM.SFO")) ?? CleanTitle(Path.GetFileName(directory));
+                    candidates.Add(new GameScanCandidate(ps3Boot, title, Path.GetFileName(directory), GamePlatform.PlayStation3,
+                        [GamePlatform.PlayStation3], GameScanConfidence.FolderName));
+                }
+
+                continue;
+            }
+
             var referencedTracks = GetReferencedDiscFiles(directory);
 
             foreach (var file in EnumerateSafely(directory, files: true))
@@ -135,6 +151,37 @@ public sealed class GameScanService
             .ToArray();
 
         return new GameScanReport(ordered, inspected, alreadyInLibrary, stoppedAtLimit);
+    }
+
+    /// <summary>Reads TITLE from a PS3 PARAM.SFO (a small key/value table), or null.</summary>
+    internal static string? ReadPlayStation3Title(string sfoPath)
+    {
+        try
+        {
+            var info = new FileInfo(sfoPath);
+            if (!info.Exists || info.Length is < 20 or > 64 * 1024) return null;
+            var data = File.ReadAllBytes(sfoPath);
+            if (data[0] != 0 || data[1] != (byte)'P' || data[2] != (byte)'S' || data[3] != (byte)'F') return null;
+            var keyTable = BitConverter.ToInt32(data, 8);
+            var dataTable = BitConverter.ToInt32(data, 12);
+            var count = BitConverter.ToInt32(data, 16);
+            for (var index = 0; index < count && 20 + index * 16 + 16 <= data.Length; index++)
+            {
+                var entry = 20 + index * 16;
+                var keyOffset = keyTable + BitConverter.ToUInt16(data, entry);
+                if (keyOffset < 0 || keyOffset >= data.Length) return null;
+                var keyEnd = Array.IndexOf(data, (byte)0, keyOffset);
+                if (keyEnd < 0) return null;
+                if (System.Text.Encoding.ASCII.GetString(data, keyOffset, keyEnd - keyOffset) != "TITLE") continue;
+                var length = BitConverter.ToInt32(data, entry + 4);
+                var valueOffset = dataTable + BitConverter.ToInt32(data, entry + 12);
+                if (length <= 0 || valueOffset < 0 || valueOffset + length > data.Length) return null;
+                var title = System.Text.Encoding.UTF8.GetString(data, valueOffset, length).TrimEnd('\0').Replace('\n', ' ').Trim();
+                return title.Length is > 0 and <= 100 ? title : null;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        return null;
     }
 
     private static GameScanCandidate BuildCandidate(string file, string extension, string root)
