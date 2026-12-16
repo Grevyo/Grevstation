@@ -106,10 +106,8 @@ public sealed class GameLaunchResolver
                 retroArch.AvailabilityMessage ?? "RetroArch is installed but unavailable to this GrevID.");
         }
 
-        var coresRoot = Path.Combine(retroArch.BinaryRoot, "cores");
-        var core = GetPreferredRetroArchCores(game.Platform)
-            .Select(name => Path.Combine(coresRoot, name + "_libretro.dll"))
-            .FirstOrDefault(File.Exists);
+        var core = RetroArchCoreService.FindInstalledCore(
+            retroArch.BinaryRoot, game.Platform, RetroArchCoreService.ReadSystemDirectory(retroArch.DataRoot));
         if (core is null)
         {
             throw new InvalidOperationException(

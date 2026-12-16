@@ -94,6 +94,37 @@ try
     Check(Grevstation.Store.StandaloneEmulatorReadiness.Inspect("xemu", xemuRoot, xemuRoot, bios).IsReady,
         "Readiness agrees once xemu.toml has hdd_path (was checking a key xemu doesn't use)");
 
+    // ---- RetroArch BIOS: exact names, real sizes, Dreamcast into dc\ ----
+    var retro = Path.Combine(root, "retro-downloads");
+    Directory.CreateDirectory(retro);
+    var ps1 = Write(retro, "SCPH5501.BIN", new byte[512 * 1024]);
+    var wrongSize = Write(retro, "scph1001.bin", new byte[1000]);
+    var dcBoot = Write(retro, "dc_boot.bin", new byte[2 * 1024 * 1024]);
+    Check(SystemFileIdentifier.Identify(ps1) == SystemFileKind.RetroArchBios, "PS1 BIOS recognised (any case)");
+    Check(SystemFileIdentifier.Identify(wrongSize) is null, "A BIOS name with the wrong size is ignored");
+    var retroBios = Path.Combine(root, "retro-bios");
+    SystemFilesService.Collect(retroBios, [retro], null, CancellationToken.None);
+    Check(File.Exists(Path.Combine(retroBios, "scph5501.bin")), "PS1 BIOS copied under the exact name cores look for");
+    Check(File.Exists(Path.Combine(retroBios, "dc", "dc_boot.bin")), "Dreamcast BIOS copied into dc\\");
+    Check(SystemFilesService.FindInBios(retroBios, SystemFileKind.RetroArchBios).Count == 2, "Both retro BIOS files listed");
+
+    // ---- Core order: BIOS-free cores first when no BIOS ----
+    var empty = Path.Combine(root, "no-bios");
+    Directory.CreateDirectory(empty);
+    Check(Grevstation.Games.RetroArchCoreService.PreferredCores(Grevstation.Games.GamePlatform.PlayStation, empty)[0] == "pcsx_rearmed",
+        "No PS1 BIOS: PCSX ReARMed (built-in BIOS) first");
+    Check(Grevstation.Games.RetroArchCoreService.PreferredCores(Grevstation.Games.GamePlatform.PlayStation, retroBios)[0] == "swanstation",
+        "PS1 BIOS present: SwanStation first");
+    Check(Grevstation.Games.RetroArchCoreService.PreferredCores(Grevstation.Games.GamePlatform.SegaSaturn, empty)[0] == "yabause",
+        "No Saturn BIOS: Yabause first");
+    Check(Grevstation.Games.RetroArchCoreService.PreferredCores(Grevstation.Games.GamePlatform.SuperNintendo, empty)[0] == "snes9x",
+        "Systems without a BIOS keep their order");
+    var cfgDir = Path.Combine(root, "ra-data");
+    Directory.CreateDirectory(cfgDir);
+    File.WriteAllText(Path.Combine(cfgDir, "retroarch.cfg"), "video_fullscreen = \"true\"\nsystem_directory = \"D:\\\\Grev\\\\BIOS\"\n");
+    Check(Grevstation.Games.RetroArchCoreService.ReadSystemDirectory(cfgDir) == @"D:\Grev\BIOS",
+        "system_directory read from retroarch.cfg: " + Grevstation.Games.RetroArchCoreService.ReadSystemDirectory(cfgDir));
+
     // ---- Kinds per emulator ----
     Check(SystemFilesService.KindsFor("pcsx2").Contains(SystemFileKind.PlayStation2Bios), "PCSX2 uses a PS2 BIOS");
     Check(SystemFilesService.KindsFor("dolphin").Count == 0, "Dolphin needs nothing");

@@ -36,6 +36,7 @@ public sealed class SystemFilesService
         "xemu" => [SystemFileKind.XboxBootRom, SystemFileKind.XboxFlashRom, SystemFileKind.XboxHardDisk],
         "cemu" => [SystemFileKind.WiiUKeys],
         "azahar" => [SystemFileKind.Nintendo3DSKeys],
+        "retroarch" => [SystemFileKind.RetroArchBios],
         _ => []
     };
 
@@ -127,15 +128,17 @@ public sealed class SystemFilesService
                 if (SystemFileIdentifier.Identify(file) is not { } kind) continue;
                 if (wanted is not null && !wanted.Contains(kind)) continue;
                 // One firmware or key file is enough; BIOS images can differ by region, so keep each.
-                if (kind is not (SystemFileKind.PlayStation2Bios or SystemFileKind.XboxFlashRom) && available.Contains(kind)) continue;
+                if (kind is not (SystemFileKind.PlayStation2Bios or SystemFileKind.XboxFlashRom or SystemFileKind.RetroArchBios) && available.Contains(kind)) continue;
                 var target = Path.Combine(biosRoot, SystemFileIdentifier.TargetFileName(kind, Path.GetFileName(file)));
                 try
                 {
                     var source = new FileInfo(file);
                     if (source.Length > MaximumCopyBytes) continue;
                     if (File.Exists(target) && new FileInfo(target).Length == source.Length) { available.Add(kind); continue; }
+                    if (File.Exists(target) && kind == SystemFileKind.RetroArchBios) { available.Add(kind); continue; } // cores need the exact name
                     if (File.Exists(target)) target = Path.Combine(biosRoot, Path.GetFileNameWithoutExtension(target) + "-" + source.Length + Path.GetExtension(target));
                     if (File.Exists(target)) { available.Add(kind); continue; }
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                     File.Copy(file, target + ".copying", overwrite: true);
                     File.Move(target + ".copying", target);
                     copied.Add(Path.GetFileName(target));

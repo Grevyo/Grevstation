@@ -17,23 +17,72 @@ public sealed class RetroArchCoreService
 
     public static Uri CoreUri(string core) => new(BuildbotBase, core + "_libretro.dll.zip");
 
-    public static string? FindInstalledCore(string retroArchRoot, GamePlatform platform)
+    /// <summary>
+    /// The cores to try for a platform, best first. SwanStation, Beetle PSX and the accurate
+    /// Saturn cores refuse to boot without a real BIOS, so when the system folder has none the
+    /// cores with a built-in replacement BIOS (PCSX ReARMed, Yabause) go first instead of a black screen.
+    /// </summary>
+    public static IReadOnlyList<string> PreferredCores(GamePlatform platform, string? systemDirectory)
+    {
+        var cores = GameLaunchResolver.GetPreferredRetroArchCores(platform);
+        var (needsBiosSystem, fallback) = platform switch
+        {
+            GamePlatform.PlayStation => ("PlayStation", "pcsx_rearmed"),
+            GamePlatform.SegaSaturn => ("Saturn", "yabause"),
+            _ => ("", "")
+        };
+        if (needsBiosSystem.Length == 0 || HasBios(systemDirectory, needsBiosSystem)) return cores;
+        return [fallback, .. cores.Where(core => core != fallback)];
+    }
+
+    private static bool HasBios(string? systemDirectory, string system) =>
+        !string.IsNullOrWhiteSpace(systemDirectory) &&
+        Store.SystemFiles.SystemFileIdentifier.RetroArchBiosFiles
+            .Where(entry => entry.Value.System == system)
+            .Any(entry => File.Exists(Path.Combine(systemDirectory, entry.Value.Folder, entry.Key)));
+
+    /// <summary>Reads system_directory from the profile's retroarch.cfg (the shared BIOS folder).</summary>
+    public static string? ReadSystemDirectory(string? dataRoot)
+    {
+        if (string.IsNullOrWhiteSpace(dataRoot)) return null;
+        var config = Path.Combine(dataRoot, "retroarch.cfg");
+        try
+        {
+            if (!File.Exists(config)) return null;
+            foreach (var line in File.ReadLines(config))
+            {
+                var separator = line.IndexOf('=');
+                if (separator <= 0 || line[..separator].Trim() != "system_directory") continue;
+                var value = line[(separator + 1)..].Trim().Trim('"');
+                return value.Length == 0 || value == "default" ? null : value.Replace("\\\\", "\\");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return null;
+    }
+
+    public static string? FindInstalledCore(string retroArchRoot, GamePlatform platform, string? systemDirectory = null)
     {
         var coresRoot = Path.Combine(retroArchRoot, "cores");
-        return GameLaunchResolver.GetPreferredRetroArchCores(platform)
+        return PreferredCores(platform, systemDirectory)
             .Select(name => Path.Combine(coresRoot, name + "_libretro.dll"))
             .FirstOrDefault(File.Exists);
     }
 
     /// <summary>Returns the core to use, downloading the preferred one if none is installed yet.</summary>
-    public async Task<string?> EnsureCoreAsync(string retroArchRoot, GamePlatform platform,
+    public async Task<string?> EnsureCoreAsync(string retroArchRoot, GamePlatform platform, string? systemDirectory = null,
         IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        if (FindInstalledCore(retroArchRoot, platform) is { } installed) return installed;
+        var preferred = PreferredCores(platform, systemDirectory);
+        // Without a BIOS an installed BIOS-needing core would only show a black screen, so the
+        // loop below fetches the BIOS-free fallback first (keeping the installed core if that fails).
+        if (!NeedsBiosFallback(platform, systemDirectory) && FindInstalledCore(retroArchRoot, platform, systemDirectory) is { } installed)
+            return installed;
         var coresRoot = Path.Combine(retroArchRoot, "cores");
         Directory.CreateDirectory(coresRoot);
-        foreach (var core in GameLaunchResolver.GetPreferredRetroArchCores(platform))
+        foreach (var core in preferred)
         {
+            if (File.Exists(Path.Combine(coresRoot, core + "_libretro.dll"))) return Path.Combine(coresRoot, core + "_libretro.dll");
             progress?.Report($"Downloading the {GameLibraryService.GetPlatformDisplayName(platform)} core ({core}) for RetroArch…");
             try
             {
@@ -48,6 +97,14 @@ public sealed class RetroArchCoreService
 
         return null;
     }
+
+    private static bool NeedsBiosFallback(GamePlatform platform, string? systemDirectory) =>
+        platform switch
+        {
+            GamePlatform.PlayStation => !HasBios(systemDirectory, "PlayStation"),
+            GamePlatform.SegaSaturn => !HasBios(systemDirectory, "Saturn"),
+            _ => false
+        };
 
     private static async Task<bool> DownloadCoreAsync(string core, string target, CancellationToken cancellationToken)
     {
