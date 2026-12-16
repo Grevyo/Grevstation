@@ -187,6 +187,14 @@ public sealed class GameScanService
     private static GameScanCandidate BuildCandidate(string file, string extension, string root)
     {
         var stem = Path.GetFileNameWithoutExtension(file);
+        // An extracted Xbox 360 game boots from default.xex; its folder carries the real name.
+        if (stem.Equals("default", StringComparison.OrdinalIgnoreCase) &&
+            extension.Equals(".xex", StringComparison.OrdinalIgnoreCase) &&
+            Path.GetFileName(Path.GetDirectoryName(file)) is { Length: > 0 } folderName)
+        {
+            stem = folderName;
+        }
+
         var name = CleanTitle(stem);
         var matches = ExtensionMap[extension];
 

@@ -142,6 +142,13 @@ try
     Check(!Grevstation.Games.GameLibraryService.IsPlayStation3FolderBoot(Path.Combine(root, "EBOOT.BIN")),
         "A loose EBOOT.BIN is not a PS3 game");
 
+    var x360 = Path.Combine(root, "Games360", "Xbox 360", "Example Racer");
+    Directory.CreateDirectory(x360);
+    File.WriteAllBytes(Path.Combine(x360, "default.xex"), new byte[64]);
+    var x360Scan = await new Grevstation.Games.GameScanService().ScanAsync(Path.Combine(root, "Games360"), []);
+    Check(x360Scan.Candidates.Count == 1 && x360Scan.Candidates[0].SuggestedName == "Example Racer",
+        "default.xex named after its folder: " + string.Join(", ", x360Scan.Candidates.Select(c => c.SuggestedName)));
+
     // ---- Kinds per emulator ----
     Check(SystemFilesService.KindsFor("pcsx2").Contains(SystemFileKind.PlayStation2Bios), "PCSX2 uses a PS2 BIOS");
     Check(SystemFilesService.KindsFor("dolphin").Count == 0, "Dolphin needs nothing");
