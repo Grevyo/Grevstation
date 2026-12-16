@@ -554,6 +554,18 @@ public partial class MainWindow
         try
         {
             var installedApps = await _installedApps.GetInstalledForUserAsync(primary.GrevId);
+            // No emulator for this game yet: take the player straight to its Grev Store page,
+            // where Install is one press of A, instead of a dead-end error.
+            var neededAppId = GameLaunchResolver.GetHostAppId(game.Platform);
+            if (FindProfileApp(installedApps, neededAppId, primary.GrevId) is null &&
+                (_grevStoreCatalog.Find(neededAppId) ?? _grevStoreCatalog.GetAll().FirstOrDefault(package =>
+                    string.Equals(package.App.AppId, neededAppId, StringComparison.OrdinalIgnoreCase))) is { } neededPackage)
+            {
+                ShowGameLaunchProgress($"{game.DisplayName} needs {neededPackage.App.Name}. Install it here, then start the game again.");
+                OpenStorePackage(neededPackage);
+                return;
+            }
+
             await PrepareEmulatorSystemFilesAsync(game, installedApps, primary.GrevId);
             var runtimeEntry = _gameLaunchResolver.Resolve(game, installedApps, primary.GrevId);
             // The game runs under its own GameId, but its saves live in the emulator's folders,
