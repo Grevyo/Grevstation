@@ -149,8 +149,9 @@ jobs:
           Copy-Item dist/GrevstationSetup.exe dist/GrevHomeSetup.exe -Force
           Copy-Item dist/GrevstationSetup.sha256.txt dist/GrevHomeSetup.sha256.txt -Force
 
+      # Pull requests too, so a change can be tried on the gaming PC before it is merged.
       - name: Upload installer
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
         uses: actions/upload-artifact@v4
         with:
           name: Grevstation-Installer
