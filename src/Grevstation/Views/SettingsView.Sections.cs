@@ -80,6 +80,13 @@ public partial class SettingsView
 
     public void ShowGameScanStatus(string message) => GameScanStatusText.Text = message;
 
+    public event EventHandler? GameAutoAddToggled;
+
+    public void SetGameAutoAdd(bool enabled) =>
+        GameAutoAddButton.Content = $"Add new games from Games folders automatically: {(enabled ? "On" : "Off")}";
+
+    private void GameAutoAdd_Click(object sender, RoutedEventArgs e) => GameAutoAddToggled?.Invoke(this, EventArgs.Empty);
+
     private void ThemeMotionSectionButton_Click(object sender, RoutedEventArgs e) =>
         OpenSettingsSection(ThemeMotionSection, ThemeMotionSectionContent, "Theme & Motion");
 

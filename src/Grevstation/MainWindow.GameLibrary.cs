@@ -74,6 +74,7 @@ public partial class MainWindow
         _gameAddView.ChooseFileRequested += OpenGameFilePicker;
 
         InitializeGameScanIntegration();
+        InitializeGameAutoAdd();
 
         _gameFilePickerView.HomeRequested += (_, _) => ShowGameFileHome();
         _gameFilePickerView.UpRequested += (_, _) => NavigateGameFileUp();
