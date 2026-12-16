@@ -73,6 +73,7 @@ public partial class MainWindow
         _gameAddView.BackRequested += (_, _) => _navigation.GoBack();
         _gameAddView.ChooseFileRequested += OpenGameFilePicker;
 
+        InitializePlayTogether();
         InitializeGameScanIntegration();
         InitializeGameAutoAdd();
 
@@ -613,6 +614,7 @@ public partial class MainWindow
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
 
+            if (retroArch is not null) await MoveRetroArchSavesAsync(retroArch);
             if (retroArch is not null)
                 await new RetroArchCoreService().EnsureCoreAsync(retroArch.BinaryRoot, game.Platform,
                     RetroArchCoreService.ReadSystemDirectory(retroArch.DataRoot),
@@ -628,6 +630,16 @@ public partial class MainWindow
             hostAppId, host.BinaryRoot, dataRoot,
             new Progress<string>(ShowGameLaunchProgress));
         if (message is not null) throw new InvalidOperationException(message);
+    }
+
+    /// <summary>Brings saves from before 0.27.0 into the profile's folders, once, before RetroArch looks there.</summary>
+    private static async Task MoveRetroArchSavesAsync(Apps.InstalledAppEntry retroArch)
+    {
+        try { await Task.Run(() => RetroArchSaveMigration.Run(retroArch.BinaryRoot, retroArch.DataRoot)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException($"Your earlier RetroArch saves could not be copied into this profile, so the game was not started. Close RetroArch, check there is free space, then try again. ({ex.Message})", ex);
+        }
     }
 
     private static Apps.InstalledAppEntry? FindProfileApp(IReadOnlyList<Apps.InstalledAppEntry> installedApps, string appId, string grevId) =>

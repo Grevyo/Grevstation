@@ -23,7 +23,8 @@ public sealed record GrevDadServerCapabilities(
     bool StalePresenceReplay,
     bool ProfileTileSync = false,
     bool Messaging = false,
-    bool CloudSaves = false);
+    bool CloudSaves = false,
+    bool PlayInvites = false);
 
 public sealed record GrevDadServerLimits(
     int LinkRequestSeconds,

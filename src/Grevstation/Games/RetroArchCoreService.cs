@@ -13,7 +13,12 @@ public sealed class RetroArchCoreService
 {
     private static readonly Uri BuildbotBase = new("https://buildbot.libretro.com/nightly/windows/x86_64/latest/");
     private static readonly HttpClient Http = CreateHttpClient();
+    private readonly HttpClient _http;
     private const long MaximumZipBytes = 200L * 1024 * 1024;
+
+    public RetroArchCoreService() : this(Http) { }
+
+    internal RetroArchCoreService(HttpClient http) => _http = http;
 
     public static Uri CoreUri(string core) => new(BuildbotBase, core + "_libretro.dll.zip");
 
@@ -98,6 +103,60 @@ public sealed class RetroArchCoreService
         return null;
     }
 
+    /// <summary>
+    /// The current build of one core, for playing online. Two consoles only stay in step on the same
+    /// build, and cores are rebuilt all the time, so each side moves to the newest one first. The
+    /// download is skipped when libretro's index says the installed file is already that build.
+    /// </summary>
+    public async Task<string> EnsureOnlineCoreAsync(string retroArchRoot, string core,
+        IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var coresRoot = Path.Combine(retroArchRoot, "cores");
+        Directory.CreateDirectory(coresRoot);
+        var target = Path.Combine(coresRoot, core + "_libretro.dll");
+        try
+        {
+            var index = await _http.GetStringAsync(new Uri(BuildbotBase, ".index-extended"), cancellationToken);
+            if (File.Exists(target) && FindIndexedChecksum(index, core) is { } newest && newest == ComputeCrc32(target)) return target;
+            progress?.Report($"Getting the latest {core} core, so both consoles match…");
+            if (await DownloadCoreAsync(core, target, cancellationToken)) return target;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException ||
+                                   ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            // Offline from libretro: the installed build may still match the other console's.
+        }
+        return File.Exists(target)
+            ? target
+            : throw new InvalidOperationException($"The {core} core could not be downloaded. Check the internet connection and try again.");
+    }
+
+    /// <summary>Index lines read "2026-12-16 c1955588 fceumm_libretro.dll.zip"; the checksum is the DLL's CRC-32.</summary>
+    internal static uint? FindIndexedChecksum(string index, string core)
+    {
+        foreach (var line in index.Split('\n'))
+        {
+            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts.Length == 3 && parts[2] == core + "_libretro.dll.zip" &&
+                uint.TryParse(parts[1], System.Globalization.NumberStyles.HexNumber, null, out var checksum)) return checksum;
+        }
+        return null;
+    }
+
+    internal static uint ComputeCrc32(string path)
+    {
+        var table = new uint[256];
+        for (uint index = 0; index < 256; index++)
+        {
+            var value = index;
+            for (var bit = 0; bit < 8; bit++) value = (value & 1) != 0 ? 0xEDB88320u ^ (value >> 1) : value >> 1;
+            table[index] = value;
+        }
+        var crc = uint.MaxValue;
+        foreach (var item in File.ReadAllBytes(path)) crc = table[(byte)(crc ^ item)] ^ (crc >> 8);
+        return ~crc;
+    }
+
     private static bool NeedsBiosFallback(GamePlatform platform, string? systemDirectory) =>
         platform switch
         {
@@ -106,9 +165,9 @@ public sealed class RetroArchCoreService
             _ => false
         };
 
-    private static async Task<bool> DownloadCoreAsync(string core, string target, CancellationToken cancellationToken)
+    private async Task<bool> DownloadCoreAsync(string core, string target, CancellationToken cancellationToken)
     {
-        using var response = await Http.GetAsync(CoreUri(core), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var response = await _http.GetAsync(CoreUri(core), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode) return false;
         if (response.Content.Headers.ContentLength is > MaximumZipBytes) return false;
         var temporaryZip = target + ".zip.download";

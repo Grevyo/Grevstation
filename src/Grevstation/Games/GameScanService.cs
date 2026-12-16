@@ -160,7 +160,18 @@ public sealed class GameScanService
         {
             var info = new FileInfo(sfoPath);
             if (!info.Exists || info.Length is < 20 or > 64 * 1024) return null;
-            var data = File.ReadAllBytes(sfoPath);
+            return ReadSfoText(File.ReadAllBytes(sfoPath), "TITLE");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return null;
+    }
+
+    /// <summary>One text value from a PARAM.SFO (PS3 and PS Vita use the same format), or null.</summary>
+    internal static string? ReadSfoText(byte[] data, string key)
+    {
+        try
+        {
+            if (data.Length < 20) return null;
             if (data[0] != 0 || data[1] != (byte)'P' || data[2] != (byte)'S' || data[3] != (byte)'F') return null;
             var keyTable = BitConverter.ToInt32(data, 8);
             var dataTable = BitConverter.ToInt32(data, 12);
@@ -172,7 +183,7 @@ public sealed class GameScanService
                 if (keyOffset < 0 || keyOffset >= data.Length) return null;
                 var keyEnd = Array.IndexOf(data, (byte)0, keyOffset);
                 if (keyEnd < 0) return null;
-                if (System.Text.Encoding.ASCII.GetString(data, keyOffset, keyEnd - keyOffset) != "TITLE") continue;
+                if (System.Text.Encoding.ASCII.GetString(data, keyOffset, keyEnd - keyOffset) != key) continue;
                 var length = BitConverter.ToInt32(data, entry + 4);
                 var valueOffset = dataTable + BitConverter.ToInt32(data, entry + 12);
                 if (length <= 0 || valueOffset < 0 || valueOffset + length > data.Length) return null;
@@ -180,7 +191,7 @@ public sealed class GameScanService
                 return title.Length is > 0 and <= 100 ? title : null;
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        catch (ArgumentException) { }
         return null;
     }
 

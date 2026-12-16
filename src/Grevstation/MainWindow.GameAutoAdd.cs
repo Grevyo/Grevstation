@@ -25,6 +25,16 @@ public partial class MainWindow
             QueueGameAutoAdd();
         };
         _session.Changed += (_, _) => QueueGameAutoAdd();
+        // Games installed from inside Vita3K show up once it closes.
+        _runtimeSessions.SessionEnded += snapshot =>
+        {
+            if (!string.Equals(snapshot.AppId, "vita3k", StringComparison.OrdinalIgnoreCase)) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (snapshot.PrimaryGrevId is { } player) _gameAutoAddDoneFor.Remove(player);
+                QueueGameAutoAdd();
+            }));
+        };
     }
 
     private void QueueGameAutoAdd() =>
@@ -49,11 +59,15 @@ public partial class MainWindow
         try
         {
             var addedBefore = await GameAutoAdd.GetAddedBeforeAsync(grevId);
-            foreach (var root in await _machineDefaults.GetGamesRootsAsync())
+            var vita3K = FindProfileApp(await _installedApps.GetInstalledForUserAsync(grevId), "vita3k", grevId);
+            // Vita3K last: a .vpk found in a Games folder is then already in the library.
+            foreach (var root in (await _machineDefaults.GetGamesRootsAsync()).Cast<string?>().Append(null))
             {
-                if (!Directory.Exists(root)) continue;
+                if (root is null ? vita3K is null : !Directory.Exists(root)) continue;
                 var existing = await service.GetForProfileAsync(grevId);
-                var report = await _gameScanService.ScanAsync(root, existing);
+                var report = root is not null
+                    ? await _gameScanService.ScanAsync(root, existing)
+                    : new GameScanReport(await Task.Run(() => VitaGames.FindInstalled(vita3K!.DataRoot ?? vita3K.BinaryRoot, existing)), 0, 0, false);
                 foreach (var candidate in GameAutoAddService.PickNew(report, addedBefore))
                 {
                     if (_session.PrimaryUser?.GrevId != grevId) return; // someone else signed in
@@ -90,7 +104,7 @@ public partial class MainWindow
         {
             await _notificationService.PublishAsync(NotificationSeverity.Success, "Games",
                 added.Count == 1 ? "New game added" : $"{added.Count} new games added",
-                $"Found in your Games folders: {names}.", grevId);
+                $"Ready to play: {names}.", grevId);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { }
     }

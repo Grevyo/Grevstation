@@ -63,10 +63,10 @@ C:\GrevCo\Grevstation\Profiles\<GrevID>\
 ├── Apps\
 │   └── retroarch\
 │       ├── retroarch.exe
-│       ├── RetroArch package/runtime files
-│       └── retroarch.cfg (initial Grevstation launch configuration)
+│       └── RetroArch package/runtime files
 ├── AppData\
 │   └── retroarch\
+│       ├── retroarch.cfg (this profile's settings)
 │       ├── remaps\
 │       ├── playlists\
 │       └── other mutable RetroArch user data as integrations evolve
@@ -88,7 +88,7 @@ C:\GrevCo\Grevstation\Profiles\<GrevID>\
             └── hero.*
 ```
 
-The first installer writes `retroarch.cfg` beside the profile-owned executable because that is the configuration RetroArch naturally consumes on launch. The generated config redirects SaveRAM, states, screenshots, remaps and playlists into GrevID-owned profile folders. A later configuration migration may move the config itself into AppData if the launch contract is changed deliberately; it must never become machine-global.
+`retroarch.cfg` lives in `AppData/retroarch`, and both the RetroArch tile and every library game start RetroArch with `-c` pointing at it. Until 0.27.0 library games left `-c` out, so RetroArch used a second settings file beside its exe and saved there. `RetroArchSaveMigration` copies those saves and states into the profile once, before the next launch, update, repair or uninstall: the newer file wins, the older is kept as `.before-move`, and the originals are not deleted.
 
 ## Controller-only trusted installation
 

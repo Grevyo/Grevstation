@@ -10,18 +10,18 @@ public static class StandaloneEmulatorCatalog
 {
     public static readonly IReadOnlyList<StandaloneEmulatorPackageSpec> Specs =
     [
-        Spec("dolphin", "Dolphin", "2606a", "https://dl.dolphin-emu.org/releases/2606a/dolphin-2606a-x64.7z",
-            "dolphin-2606a-x64.7z", "4c58045f9821cb63913f4df08ea86ece3cdda9f9e646154516000fa1547e0c37", "Dolphin.exe", "--user \"{DataRoot}\"", ["User"]),
-        Spec("azahar", "Azahar", "2126.1.1", "https://github.com/azahar-emu/azahar/releases/download/2126.1.1/azahar-windows-msvc-2126.1.1.zip",
-            "azahar-windows-msvc-2126.1.1.zip", "d65f8b710080ea839f9f35a99bd7cc9c4476d20c3abd701ae0786e1f4e175125", "azahar.exe", "", ["user"]),
-        Spec("rpcs3", "RPCS3", "0.0.42-20021", "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-a90c841b39e005e50b9fccaf5bb2a6e1d0dc4738/rpcs3-v0.0.42-20021-a90c841b_win64_msvc.7z",
-            "rpcs3-v0.0.42-20021-win64.7z", "883d72545cc7a73c178d497118e77d125a9e4b22cc236ad1fdd2196049a711da", "rpcs3.exe", "", ["config", "dev_hdd0", "dev_hdd1", "games.yml", "GuiConfigs"]),
+        Spec("dolphin", "Dolphin", "2609b", "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-x64.7z",
+            "dolphin-2609b-x64.7z", "926eb7594d885b4fba8fd9807058d90618efab4b3d75d1ef297022ba14925133", "Dolphin.exe", "--user \"{DataRoot}\"", ["User"]),
+        Spec("azahar", "Azahar", "2127.1.1", "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar-windows-msvc-2127.1.1.zip",
+            "azahar-windows-msvc-2127.1.1.zip", "8112649fa70d582d3df3659991b369b50278c37782cd2881d52cc462fbad22d1", "azahar.exe", "", ["user"]),
+        Spec("rpcs3", "RPCS3", "0.0.44-20772", "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-5a56107830e2331ec1907661adea9be0ec016ac5/rpcs3-v0.0.44-20772-5a561078_win64_msvc.7z",
+            "rpcs3-v0.0.44-20772-win64.7z", "ecfab946d7f37dd28d35374658b454f13685d1d96af950c6a821ed699e5309db", "rpcs3.exe", "", ["config", "dev_hdd0", "dev_hdd1", "games.yml", "GuiConfigs"]),
         Spec("cemu", "Cemu", "2.6", "https://github.com/cemu-project/Cemu/releases/download/v2.6/cemu-2.6-windows-x64.zip",
             "cemu-2.6-windows-x64.zip", "a6bcc2bc42a362d10213819948f3152fae7d47f70067f25939b51d3ddcfb0896", "Cemu.exe", "", ["settings.xml", "mlc01", "controllerProfiles", "graphicPacks"]),
-        Spec("xenia", "Xenia Canary", "aee0871", "https://github.com/xenia-canary/xenia-canary/releases/download/aee0871/xenia_canary_windows.7z",
-            "xenia_canary_windows.7z", "35bc3afbbf7ad8d956871943c2579a2aef50665eadf22d264169b4e45a61c7a6", "xenia_canary.exe", "", ["content", "xenia-canary.config.toml"]),
-        Spec("xemu", "xemu", "0.8.136", "https://github.com/xemu-project/xemu/releases/download/v0.8.136/xemu-0.8.136-windows-x86_64.zip",
-            "xemu-0.8.136-windows-x86_64.zip", "b25a6c24a2c2c36a0843a153cd9ee59ca6833ef87bdcd855ba0824930e4ddd1d", "xemu.exe", "", ["xemu.toml"]),
+        Spec("xenia", "Xenia Canary", "ff7fc3b", "https://github.com/xenia-canary/xenia-canary/releases/download/ff7fc3b/xenia_canary_windows.7z",
+            "xenia_canary_windows.7z", "7ea10e1019cc10a15853b682a8fca7e95ab5510a9210c1e821e0eee7e45aaddc", "xenia_canary.exe", "", ["content", "xenia-canary.config.toml"]),
+        Spec("xemu", "xemu", "0.8.141", "https://github.com/xemu-project/xemu/releases/download/v0.8.141/xemu-0.8.141-windows-x86_64.zip",
+            "xemu-0.8.141-windows-x86_64.zip", "41e17e305b5b3e80d3a6d4336000077b362a2e38689684fd682a87090682a1c5", "xemu.exe", "", ["xemu.toml"]),
         // Numbered builds only: the "continuous" download is replaced on every Vita3K commit, so a
         // pinned hash stops matching and nobody can install it.
         Spec("vita3k", "Vita3K", "0.2.1-4661", "https://github.com/Vita3K/Vita3K-builds/releases/download/4661/vita3k-4661-1cc3d4b1a-windows-x86_64.7z",

@@ -115,6 +115,9 @@ internal sealed class HelperService : ServiceBase
                 // Stop so the Service Control Manager starts the new binary on the next request.
                 return (updated.Response, updated.Replaced);
 
+            case InstallHelperContract.OperationForgetGrevReader:
+                return (GrevReaderRegistration.Remove(), false);
+
             case InstallHelperContract.OperationRemove:
                 return (SelfRemoval.MarkForRemoval(), true);
 

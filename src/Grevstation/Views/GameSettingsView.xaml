@@ -8,6 +8,7 @@
         <StackPanel Margin="72,38" MaxWidth="900">
             <TextBlock Text="App Settings" FontSize="40" FontWeight="SemiBold" />
             <TextBlock x:Name="IdentityText" Margin="0,6,0,12" FontSize="15" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+            <Button x:Name="PlayTogetherButton" Content="Play together with a friend" MinWidth="280" Margin="0,0,0,12" HorizontalAlignment="Left" Click="PlayTogether_Click" />
             <Button x:Name="FavouriteButton" Content="☆ Add to favourite games" MinWidth="280" Margin="0,0,0,22" HorizontalAlignment="Left" Click="Favourite_Click"
                     ToolTip="Favourite games show in the Favourite games widget on your Grevstation and grev.dad profile." />
 

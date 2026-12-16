@@ -183,6 +183,7 @@ public sealed class RetroArchInstallerService : ITrustedPackageInstaller, ITrust
 
         progress?.Report(new PackageInstallProgress("Preserve", "Preserving profile configuration and saves...", 35));
         PreserveLegacyBinaryConfig(targetRoot, grevId);
+        await MoveSavesOutOfBinaryRootAsync(targetRoot, grevId, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
         progress?.Report(new PackageInstallProgress("Uninstall", "Removing only this profile's RetroArch binaries...", 70));
@@ -225,6 +226,7 @@ public sealed class RetroArchInstallerService : ITrustedPackageInstaller, ITrust
         {
             progress?.Report(new PackageInstallProgress(operation, "Preserving GrevID-owned configuration and saves before replacing binaries…", 2));
             PreserveLegacyBinaryConfig(targetRoot, grevId);
+            await MoveSavesOutOfBinaryRootAsync(targetRoot, grevId, cancellationToken);
 
             var extractedRoot = await PrepareVerifiedPackageAsync(archivePath, extractRoot, grevId, progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -436,6 +438,11 @@ public sealed class RetroArchInstallerService : ITrustedPackageInstaller, ITrust
         }
         File.AppendAllText(configPath, $"{key} = \"{value}\"{Environment.NewLine}", new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
+
+    // Before 0.27.0, library games saved beside retroarch.exe, in the folder that updates, repairs
+    // and uninstalls delete. A failed copy stops the operation, so a save is never deleted with it.
+    private Task MoveSavesOutOfBinaryRootAsync(string binaryRoot, string grevId, CancellationToken cancellationToken) =>
+        Task.Run(() => Games.RetroArchSaveMigration.Run(binaryRoot, _paths.GetProfileAppDataRoot(grevId, "retroarch")), cancellationToken);
 
     private void PreserveLegacyBinaryConfig(string binaryRoot, string grevId)
     {

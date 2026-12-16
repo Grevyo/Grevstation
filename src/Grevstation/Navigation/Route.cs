@@ -21,6 +21,7 @@ public enum Route
     GameFilePicker,
     GameScan,
     GameSettings,
+    PlayTogether,
     GameArtworkPicker,
     GrevStore,
     GrevStoreApp,

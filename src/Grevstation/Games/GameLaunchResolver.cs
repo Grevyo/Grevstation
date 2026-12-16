@@ -8,7 +8,8 @@ public sealed class GameLaunchResolver
     public InstalledAppEntry Resolve(
         GameLibraryEntry game,
         IReadOnlyList<InstalledAppEntry> installedApps,
-        string grevId)
+        string grevId,
+        PlayTogether.RetroArchNetplay? online = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(installedApps);
@@ -22,7 +23,7 @@ public sealed class GameLaunchResolver
         return hostAppId switch
         {
             "pcsx2" => ResolvePlayStation2(game, installedApps, grevId),
-            "retroarch" => ResolveRetroArch(game, installedApps, grevId),
+            "retroarch" => ResolveRetroArch(game, installedApps, grevId, online),
             _ => ResolveStandalone(game, installedApps, grevId, hostAppId, GetStandaloneGameArguments(game.Platform))
         };
     }
@@ -37,6 +38,7 @@ public sealed class GameLaunchResolver
         GamePlatform.GameCube or GamePlatform.Wii => "dolphin",
         GamePlatform.Nintendo3DS => "azahar",
         GamePlatform.PlayStation3 => "rpcs3",
+        GamePlatform.PlayStationVita => "vita3k",
         GamePlatform.WiiU => "cemu",
         GamePlatform.Xbox360 => "xenia",
         GamePlatform.Xbox => "xemu",
@@ -66,7 +68,10 @@ public sealed class GameLaunchResolver
         EnsureStandaloneReady(installed, emulatorAppId);
 
         var launch = installed.Manifest.Definition.Launch;
-        var arguments = string.Join(" ", new[] { launch.Arguments, gameArgumentPrefix, QuoteArgument(game.SourcePath) }
+        var gameArgument = game.Platform == GamePlatform.PlayStationVita
+            ? VitaGames.LaunchArguments(game.SourcePath, installed.DataRoot ?? installed.BinaryRoot)
+            : QuoteArgument(game.SourcePath);
+        var arguments = string.Join(" ", new[] { launch.Arguments, gameArgumentPrefix, gameArgument }
             .Where(value => !string.IsNullOrWhiteSpace(value)));
         var definition = installed.Manifest.Definition with
         {
@@ -87,10 +92,16 @@ public sealed class GameLaunchResolver
         if (!readiness.IsReady) throw new InvalidOperationException(readiness.LaunchMessage);
     }
 
+    // Without -c, RetroArch uses the settings beside its exe instead of the profile's own: no quick
+    // resume, no BIOS folder, and saves where cloud saves and updates don't look.
+    internal static string RetroArchArguments(string? config, string core, string gamePath, PlayTogether.RetroArchNetplay? online) =>
+        $"{(config is null ? "" : $"-c {QuoteArgument(config)} ")}-L {QuoteArgument(core)} {(online is null ? "" : online.Arguments + " ")}-f {QuoteArgument(gamePath)}";
+
     private static InstalledAppEntry ResolveRetroArch(
         GameLibraryEntry game,
         IReadOnlyList<InstalledAppEntry> installedApps,
-        string grevId)
+        string grevId,
+        PlayTogether.RetroArchNetplay? online)
     {
         var retroArch = installedApps.FirstOrDefault(entry =>
             string.Equals(entry.Manifest.Definition.AppId, "retroarch", StringComparison.OrdinalIgnoreCase) &&
@@ -106,7 +117,7 @@ public sealed class GameLaunchResolver
                 retroArch.AvailabilityMessage ?? "RetroArch is installed but unavailable to this GrevID.");
         }
 
-        var core = RetroArchCoreService.FindInstalledCore(
+        var core = online?.CorePath ?? RetroArchCoreService.FindInstalledCore(
             retroArch.BinaryRoot, game.Platform, RetroArchCoreService.ReadSystemDirectory(retroArch.DataRoot));
         if (core is null)
         {
@@ -124,7 +135,7 @@ public sealed class GameLaunchResolver
             DataStrategy: DataStrategy.GrevId,
             Launch: new AppLaunchDefinition(
                 Executable: launch.Executable,
-                Arguments: $"-L {QuoteArgument(core)} -f {QuoteArgument(game.SourcePath)}",
+                Arguments: RetroArchArguments(RetroArchSaveMigration.FindConfig(retroArch.DataRoot), core, game.SourcePath, online),
                 WorkingDirectory: launch.WorkingDirectory,
                 ProcessName: launch.ProcessName,
                 SingleInstance: false,

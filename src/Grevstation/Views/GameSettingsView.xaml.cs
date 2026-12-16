@@ -28,10 +28,13 @@ public partial class GameSettingsView : UserControl
     public event Action<GameArtworkSearchResult>? ScrapeResultRequested;
     public event EventHandler? BackRequested;
     public event EventHandler? FavouriteToggleRequested;
+    public event EventHandler? PlayTogetherRequested;
 
     /// <summary>Shows whether this game is starred for the profile's Favourite games widget.</summary>
     public void SetFavourite(bool isFavourite) =>
         FavouriteButton.Content = isFavourite ? "★ Favourite game" : "☆ Add to favourite games";
+
+    private void PlayTogether_Click(object sender, RoutedEventArgs e) => PlayTogetherRequested?.Invoke(this, EventArgs.Empty);
 
     private void Favourite_Click(object sender, RoutedEventArgs e) => FavouriteToggleRequested?.Invoke(this, EventArgs.Empty);
 
@@ -58,6 +61,7 @@ public partial class GameSettingsView : UserControl
     {
         _game = game;
         _scrapeQuery = game.DisplayName;
+        PlayTogetherButton.Visibility = Games.PlayTogether.PlayTogetherRules.IsSupported(game.Platform) ? Visibility.Visible : Visibility.Collapsed;
         IdentityText.Text = $"{game.DisplayName} • {GameLibraryService.GetPlatformDisplayName(game.Platform)} • {ownerName} • {grevId}";
         DisplayNameBox.Text = game.DisplayName;
         IconStatusText.Text = string.IsNullOrWhiteSpace(game.IconPath) ? "Showing the console name as text." : "Custom console logo configured for this GrevID.";

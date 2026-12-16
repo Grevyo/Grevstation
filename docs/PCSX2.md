@@ -10,16 +10,16 @@ PCSX2 is Grevstation's second emulator integration and the first new Profile App
 - Kind: `Emulator`
 - InstallStrategy: `GrevIdPortable`
 - DataStrategy: `GrevId`
-- supported Grevstation package version: `2.6.3`
+- supported Grevstation package version: `2.8.2`
 
 Each persistent GrevID owns an independent PCSX2 installation and PCSX2 data root. Installing PCSX2 for one GrevID must not make it installed for another.
 
 ## Official package
 
-Grevstation installs the official PCSX2 Stable Windows x64 Qt portable archive for v2.6.3:
+Grevstation installs the official PCSX2 Stable Windows x64 Qt portable archive for v2.8.2:
 
 ```text
-pcsx2-v2.6.3-windows-x64-Qt.7z
+pcsx2-v2.8.2-windows-x64-Qt.7z
 ```
 
 The package is pinned to the SHA-256 published on the official PCSX2 GitHub release:
@@ -56,9 +56,9 @@ The binary root is replaceable package content. The AppData root is persistent G
 
 ## PCSX2 Stable portable data integration
 
-PCSX2 Stable 2.6.3 does **not** support the later `-datapath` command-line option. Grevstation must not pass that argument to Stable 2.6.3.
+PCSX2 2.8.2 also accepts a `-datapath` option, which 2.6.3 did not. Grevstation keeps using `portable.txt`, which works with both.
 
-Instead, PCSX2 2.6.3's own portable-mode implementation reads `portable.txt` from the application root. If the file contains a relative path, PCSX2 combines that path with its application root and uses the resulting folder as DataRoot.
+PCSX2's own portable-mode implementation reads `portable.txt` from the application root. If the file contains a relative path, PCSX2 combines that path with its application root and uses the resulting folder as DataRoot.
 
 Grevstation therefore writes a per-install `portable.txt` whose contents resolve from:
 

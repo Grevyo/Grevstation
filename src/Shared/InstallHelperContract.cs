@@ -14,12 +14,19 @@ public static class InstallHelperContract
     public const string ExecutableName = "GrevstationInstallHelper.exe";
 
     /// <summary>Bump with the helper's csproj Version whenever the catalog or protocol changes.</summary>
-    public static readonly Version Version = new(1, 0, 0);
+    public static readonly Version Version = new(1, 1, 0);
 
     public const string OperationStatus = "status";
     public const string OperationInstall = "install";
     public const string OperationUpdateHelper = "update-helper";
     public const string OperationRemove = "remove";
+
+    /// <summary>
+    /// Removes what GrevReader's setup registered for all users. The helper never runs GrevReader's
+    /// uninstaller: it sits in a folder any program can write to. Grevstation deletes the program
+    /// folder itself, with the player's own rights.
+    /// </summary>
+    public const string OperationForgetGrevReader = "forget-grevreader";
 
     /// <summary>Releases the helper updates itself from. Pinned; never taken from a request.</summary>
     public const string ReleaseDownloadBase = "https://github.com/Grevyo/Grevstation/releases/latest/download/";

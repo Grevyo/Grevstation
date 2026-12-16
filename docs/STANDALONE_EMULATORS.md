@@ -7,18 +7,20 @@ startup by the Store policy.
 
 | Package | Systems | Shared game folder | Remaining user-owned step |
 | --- | --- | --- | --- |
-| Dolphin 2606a | GameCube, Wii | `GameCube`, `Wii` | None for normal disc images |
-| Azahar 2126.1.1 | Nintendo 3DS | `3DS` | System keys for encrypted content |
-| RPCS3 0.0.42-20021 | PlayStation 3 | `PS3` | Install Sony's official PS3 firmware once |
+| Dolphin 2609b | GameCube, Wii | `GameCube`, `Wii` | None for normal disc images |
+| Azahar 2127.1.1 | Nintendo 3DS | `3DS` | System keys for encrypted content |
+| RPCS3 0.0.44-20772 | PlayStation 3 | `PS3` | Install Sony's official PS3 firmware once |
 | Cemu 2.6 | Wii U | `Wii U` | Keys for encrypted dumps |
-| Xenia Canary aee0871 | Xbox 360 | `Xbox 360` | None for supported decrypted content |
-| xemu 0.8.136 | Xbox | `Xbox` | Select user-owned MCPX, flash BIOS, and HDD image once |
-| Vita3K 0.2.1-4661 | PlayStation Vita | `PS Vita` | Install official Vita firmware and game packages in Vita3K |
+| Xenia Canary ff7fc3b | Xbox 360 | `Xbox 360` | None for supported decrypted content |
+| xemu 0.8.141 | Xbox | `Xbox` | Select user-owned MCPX, flash BIOS, and HDD image once |
+| Vita3K 0.2.1-4661 | PlayStation Vita | `PS Vita` | Sony's PSVUPDAT.PUP, installed automatically |
 
 PlayStation 1 and PSP continue to use RetroArch, so Grevstation does not install
-duplicate DuckStation or PPSSPP applications. Vita packages are installed into
-Vita3K's managed library rather than launched directly as `.vpk` files; the
-Store tile opens Vita3K for that installation step.
+duplicate DuckStation or PPSSPP applications. A `.vpk` in a Games
+folder appears in the library; Vita3K installs it the first time it is started,
+then it starts directly. Games installed from inside Vita3K (such as `.pkg`
+files) are added to the library when Vita3K closes. Both open full screen in
+Vita3K's plain window, which closes with the game.
 
 ## Install and update contract
 
