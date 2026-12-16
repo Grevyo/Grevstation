@@ -597,6 +597,12 @@ public partial class MainWindow
             var retroArch = installedApps.FirstOrDefault(entry =>
                 string.Equals(entry.Manifest.Definition.AppId, "retroarch", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(entry.Manifest.OwnerGrevId, grevId, StringComparison.OrdinalIgnoreCase));
+            if (retroArch?.DataRoot is { } retroArchData && File.Exists(Path.Combine(retroArchData, "retroarch.cfg")))
+            {
+                try { Store.Installers.RetroArchInstallerService.ApplyQuickResumeOnce(Path.Combine(retroArchData, "retroarch.cfg")); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+
             if (retroArch is not null)
                 await new RetroArchCoreService().EnsureCoreAsync(retroArch.BinaryRoot, game.Platform,
                     RetroArchCoreService.ReadSystemDirectory(retroArch.DataRoot),

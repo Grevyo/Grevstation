@@ -181,3 +181,25 @@ Every such trusted installer must also be represented in Grev Store through its 
 RetroArch/package state, saves, configuration, connections and profile ownership are data/runtime concerns. Themes may change how the installer/library/profile surfaces look, but theme changes must never alter this ownership model.
 
 App-specific icon/tile/hero/colour overrides are profile presentation data and also survive theme changes. The shipped/default theme uses the shared 285 × 145 app-card baseline; future themes may style/layout cards differently without rewriting RetroArch ownership or presentation metadata.
+
+## Cores on first play
+
+Nobody needs RetroArch's Core Downloader. The first time a system is played, Grevstation downloads
+that system's preferred core from libretro's official buildbot (the same source RetroArch's own
+Core Downloader uses) into the profile's `cores` folder, extracting only the expected
+`<core>_libretro.dll` and checking it is a Windows DLL. If the first choice is unavailable, the next
+core in the list is tried.
+
+PS1 (SwanStation, Beetle PSX) and Saturn (Beetle Saturn, Kronos) cores refuse to boot without a
+real BIOS. When the system folder (the shared BIOS folder, from `system_directory` in
+`retroarch.cfg`) has none, PCSX ReARMed and Yabause, which have a built-in replacement BIOS, are
+used instead, so the game still starts. Adding the BIOS later switches back to the more accurate core.
+
+## Quick resume
+
+Like a console, leaving a retro game saves where you were, and starting it again carries on from
+there (`savestate_auto_save` / `savestate_auto_load`). New profiles get it in their first
+`retroarch.cfg`; existing profiles get it once, at the next install, repair or retro game launch.
+A `grevstation-quick-resume.applied` file beside the config records that, so a player who turns
+it off in RetroArch keeps it off. Grevstation closes games gracefully first (WM_CLOSE, then a
+force-close only after 3 seconds), which gives RetroArch time to write the state.

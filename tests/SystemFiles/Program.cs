@@ -77,10 +77,18 @@ try
     Write(bios, "scph70012.bin", Ps2Bios());
     SystemFilesService.PreparePcsx2(pcsx2Data, bios);
     Check(File.ReadAllText(ini).Contains("BIOS = scph39001.bin"), "A BIOS the player chose is never replaced");
-    Check(SystemFilesService.PreparePcsx2(pcsx2Data, Path.Combine(root, "empty")) is { } missing && missing.Contains("PlayStation 2 you own"),
+    Check(SystemFilesService.PreparePcsx2(Path.Combine(root, "fresh-pcsx2"), Path.Combine(root, "empty")) is { } missing && missing.Contains("PlayStation 2 you own"),
         "No BIOS: a clear message instead of PCSX2's error screen");
     Check(Path.GetFileName(SystemFilesService.PreferredBios(["C:/b/scph10000.bin", "C:/b/scph39001.bin", "C:/b/scph70012.bin"])) == "scph39001.bin",
         "Prefers a USA BIOS");
+
+    // A player who pointed PCSX2 at their own BIOS folder keeps it, even with Grevstation's folder empty.
+    var ownBiosFolder = Path.Combine(root, "MyOwnBios");
+    Directory.CreateDirectory(ownBiosFolder);
+    Write(ownBiosFolder, "scph50003.bin", Ps2Bios());
+    File.WriteAllLines(ini, ["[Folders]", $"Bios = {ownBiosFolder}", "[Filenames]", "BIOS = scph50003.bin"]);
+    Check(SystemFilesService.PreparePcsx2(pcsx2Data, Path.Combine(root, "empty-grev-bios")) is null, "Own working BIOS setup counts as ready");
+    Check(File.ReadAllText(ini).Contains($"Bios = {ownBiosFolder}"), "Own BIOS folder is not replaced");
 
     // ---- xemu: [sys.files] filled in with the real key names ----
     var xemuRoot = Path.Combine(root, "xemu");
@@ -171,6 +179,18 @@ try
     Check(autoService.IsEnabled, "and back on");
     await autoService.RememberAsync("GTESTAUTO", [Path.Combine(autoRoot, "SNES", "Example Quest.sfc")]);
     Check((await autoService.GetAddedBeforeAsync("GTESTAUTO")).Count == 1, "Added paths are remembered per profile");
+
+    // ---- RetroArch quick resume: on once, then the player's choice stands ----
+    var raCfg = Path.Combine(root, "ra-quick", "retroarch.cfg");
+    Directory.CreateDirectory(Path.GetDirectoryName(raCfg)!);
+    File.WriteAllLines(raCfg, ["video_fullscreen = \"true\"", "savestate_auto_save = \"false\"", "savestate_auto_load = \"false\""]);
+    Grevstation.Store.Installers.RetroArchInstallerService.ApplyQuickResumeOnce(raCfg);
+    var raText = File.ReadAllText(raCfg);
+    Check(raText.Contains("savestate_auto_save = \"true\"") && raText.Contains("savestate_auto_load = \"true\"") && raText.Contains("video_fullscreen"),
+        "Quick resume switched on for an existing profile: " + raText);
+    File.WriteAllLines(raCfg, ["savestate_auto_save = \"false\"", "savestate_auto_load = \"false\""]);
+    Grevstation.Store.Installers.RetroArchInstallerService.ApplyQuickResumeOnce(raCfg);
+    Check(File.ReadAllText(raCfg).Contains("savestate_auto_save = \"false\""), "Turned off later by the player: left off");
 
     // ---- Kinds per emulator ----
     Check(SystemFilesService.KindsFor("pcsx2").Contains(SystemFileKind.PlayStation2Bios), "PCSX2 uses a PS2 BIOS");
