@@ -1,3 +1,4 @@
+using System.Net.Http;
 using Grevstation.Updates;
 
 var failures = 0;
@@ -70,6 +71,56 @@ var bumpNotes = GrevstationUpdateService.CleanNotes("""
     """);
 Check(bumpNotes == "• Retro games pick up where you left off", "Version bumps, docs and the heading are left out: " + bumpNotes);
 
+// The grev.dad feed, with GitHub as the backup. The network is faked.
+const string releaseBase = "https://github.com/Grevyo/Grevstation/releases/download/";
+var sha = new string('a', 64);
+string Feed(string version = "99.1.0", string? url = null, string? hash = null) =>
+    $$$"""{"ok":true,"version":"{{{version}}}","published":"2026-12-16T12:00:00Z","notes":"* Faster start","installer":{"url":"{{{url ?? $"{releaseBase}v{version}/GrevstationSetup.exe"}}}","sha256":"{{{hash ?? sha}}}","size":1}}""";
+string GitHub(string version) =>
+    $$$"""{"draft":false,"prerelease":false,"tag_name":"v{{{version}}}","published_at":"2026-12-16T12:00:00Z","body":"* From GitHub","assets":[{"name":"GrevstationSetup.exe","browser_download_url":"{{{releaseBase}}}v{{{version}}}/GrevstationSetup.exe"},{"name":"GrevstationSetup.sha256.txt","browser_download_url":"{{{releaseBase}}}v{{{version}}}/GrevstationSetup.sha256.txt"}]}""";
+async Task<(GrevstationUpdate? Update, string? Source, List<string> Hosts)> Ask(Func<HttpResponseMessage> grevDad, string gitHubVersion = "99.2.0")
+{
+    var hosts = new List<string>();
+    var service = new GrevstationUpdateService(new Grevstation.Storage.AppPaths(), new FakeNetwork(request =>
+    {
+        hosts.Add(request.RequestUri!.Host);
+        return request.RequestUri.Host == "grev.dad" ? grevDad() : new HttpResponseMessage { Content = new StringContent(GitHub(gitHubVersion)) };
+    }));
+    return (await service.CheckAsync(), service.LastSource, hosts);
+}
+HttpResponseMessage Body(string text) => new() { Content = new StringContent(text) };
+
+var fromGrevDad = await Ask(() => Body(Feed()));
+Check(fromGrevDad is { Update: { Version: "99.1.0", Notes: "• Faster start" }, Source: "grev.dad" } && fromGrevDad.Update.Sha256 == sha, "grev.dad announces the update");
+Check(fromGrevDad.Hosts.SequenceEqual(["grev.dad"]), "GitHub is not asked when grev.dad answers");
+var current = GrevstationUpdateService.CurrentVersion.ToString(3);
+var upToDate = await Ask(() => Body(Feed(current)));
+Check(upToDate is { Update: null, Source: "grev.dad" } && upToDate.Hosts.Count == 1, "Same version on grev.dad: up to date");
+
+foreach (var (name, answer) in new (string, Func<HttpResponseMessage>)[]
+{
+    ("grev.dad is down", () => throw new HttpRequestException("offline")),
+    ("grev.dad is too slow", () => throw new TaskCanceledException()),
+    ("the feed isn't deployed", () => new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)),
+    ("grev.dad answers with a web page", () => Body("<html></html>")),
+    ("grev.dad answers null", () => Body("null")),
+    ("grev.dad reports a problem", () => Body("""{"ok":false,"message":"x"}""")),
+    ("the installer is on another site", () => Body(Feed(url: "https://example.com/GrevstationSetup.exe"))),
+    ("the installer is from another repository", () => Body(Feed(url: "https://github.com/Grevyo/Other/releases/download/v99.1.0/GrevstationSetup.exe"))),
+    ("the installer is an older version", () => Body(Feed(url: releaseBase + "v0.20.0/GrevstationSetup.exe"))),
+    ("the checksum is missing", () => Body(Feed(hash: ""))),
+})
+{
+    var fallback = await Ask(answer);
+    Check(fallback is { Update.Version: "99.2.0", Source: "GitHub" }, "GitHub is used when " + name);
+}
+
 if (failures > 0) { Console.Error.WriteLine($"{failures} update check(s) failed."); return 1; }
-Console.WriteLine("Update tests passed: night window, idle and running-app guards, jitter, missed-night start, daily prompt, failure back-off, just-updated notice and release notes.");
+Console.WriteLine("Update tests passed: night window, idle and running-app guards, jitter, missed-night start, daily prompt, failure back-off, just-updated notice, release notes, and grev.dad with GitHub as the backup.");
 return 0;
+
+sealed class FakeNetwork(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        Task.FromResult(answer(request));
+}

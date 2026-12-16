@@ -10,7 +10,7 @@ using Grevstation.Updates;
 namespace Grevstation;
 
 /// <summary>
-/// Grev Home-style updates: Grevstation checks GitHub, downloads and verifies the next release in
+/// Grev Home-style updates: Grevstation asks grev.dad (or GitHub if it is down), downloads and verifies the next release in
 /// the background, says once a day that it's ready (Update now / Later / install at night),
 /// installs it by itself overnight when nothing is running, and if the PC was off overnight it
 /// installs at the next start. Settings → Updates shows the state and release notes.
@@ -114,7 +114,7 @@ public partial class MainWindow
             if (_availableUpdate is null)
             {
                 _preparedUpdatePath = null;
-                _updateStatus = $"Grevstation {GrevstationUpdateService.CurrentVersion.ToString(3)} is up to date.";
+                _updateStatus = $"Grevstation {GrevstationUpdateService.CurrentVersion.ToString(3)} is up to date. Checked with {_updateService.LastSource}.";
                 if (manual) _activityCenterView.ShowStatus("Grevstation is up to date.");
                 return;
             }

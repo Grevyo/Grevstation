@@ -5,3 +5,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("ProfileTiles")]
 [assembly: InternalsVisibleTo("Themes")]
 [assembly: InternalsVisibleTo("SystemFiles")]
+[assembly: InternalsVisibleTo("Updates")]
