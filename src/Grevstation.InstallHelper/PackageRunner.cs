@@ -115,7 +115,7 @@ internal static class PackageRunner
                 }
                 catch (InvalidDataException)
                 {
-                    return $"The {package.DisplayName} installer is not signed by {package.Expected}. Nothing was run.";
+                    return $"The {package.DisplayName} installer is not signed by the expected publisher ({package.Expected}). Nothing was run.";
                 }
 
             case ElevatedVerification.Sha256:

@@ -116,7 +116,7 @@ static async Task<int> EndToEndAsync(string helperExe)
         Directory.CreateDirectory(Path.GetDirectoryName(fake)!);
         await File.WriteAllBytesAsync(fake, new byte[1024 * 1024]);
         var refused = await SendAsync(new HelperRequest(InstallHelperContract.OperationInstall, ElevatedPackageCatalog.SteamId, fake));
-        Expect(!refused.Success && refused.Message.Contains("not signed by Valve Corp.", StringComparison.Ordinal),
+        Expect(!refused.Success && refused.Message.Contains("expected publisher (Valve Corp.)", StringComparison.Ordinal),
             "An unsigned file posing as SteamSetup.exe is refused: " + refused.Message);
 
         var unknown = await SendAsync(new HelperRequest(InstallHelperContract.OperationInstall, "cmd", @"C:\Windows\System32\cmd.exe"));
