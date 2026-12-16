@@ -44,7 +44,7 @@
 
             <Border Grid.Row="2"
                     Background="#A9151923"
-                    BorderBrush="#343D51"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="14"
                     Padding="14">
