@@ -66,13 +66,7 @@ public static class ProfileAvatarCatalog
         if (path is null) return null;
         try
         {
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.UriSource = new Uri(path, UriKind.Absolute);
-            image.EndInit();
-            image.Freeze();
-            return image;
+            return Grevstation.Presentation.ImageFileLoader.Load(path, 512);
         }
         catch
         {

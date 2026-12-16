@@ -42,3 +42,16 @@ Runs after an emulator installs or is repaired, and again right before every gam
 PS3 and Vita system software is free from playstation.com; the player puts the `.PUP` in Downloads
 or on a USB stick and Grevstation installs it. If something is still missing, the launch message
 names exactly which file and where to put it.
+
+## Without asking
+
+- **A little after start** Grevstation runs one deep scan in the background.
+- **When a USB stick or SD card is plugged in** it scans that drive a few seconds later.
+
+Either way, files are only copied into the BIOS folder and a notification lists them; each
+emulator applies them at its next launch, so a firmware install never starts during a game.
+
+## Settings → BIOS & Firmware
+
+Lists each system with a tick when its file is in the BIOS folder (keys are marked optional),
+and has a **Scan this PC and USB drives** button for the pad.
