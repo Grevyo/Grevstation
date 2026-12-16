@@ -11,17 +11,16 @@ namespace Grevstation.Store.Installers;
 
 /// <summary>
 /// Trusted PCSX2 Profile App workflow. Grevstation installs the official Stable Windows x64 Qt
-/// portable package into the owning GrevID's replaceable binary root. PCSX2 Stable 2.6.3 does
-/// not support the later -datapath command-line option, so Grevstation uses PCSX2's native
-/// portable.txt relative-path mechanism to redirect DataRoot into persistent GrevID AppData.
+/// portable package into the owning GrevID's replaceable binary root. Grevstation uses PCSX2's
+/// native portable.txt relative-path mechanism to redirect DataRoot into persistent GrevID AppData.
 /// Update/repair replace binaries only; uninstall removes binaries only and deliberately
 /// preserves the GrevID data root.
 /// </summary>
 public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPackageDownloadConsumer
 {
     public const string InstallerId = "pcsx2";
-    public const string SupportedVersion = "2.6.3";
-    public const string SupportedArchiveSha256 = "963AE6C82BC858A09115C2455247FEB76B453862C04F60D41EF80739D802AE60";
+    public const string SupportedVersion = "2.8.2";
+    public const string SupportedArchiveSha256 = "7DFC829CA1994CC1045AC49F05E39B6CF968B72E6A374C40E05C2A2B4AC200B4";
 
     private static readonly Uri ArchiveUri = new(
         $"https://github.com/PCSX2/pcsx2/releases/download/v{SupportedVersion}/pcsx2-v{SupportedVersion}-windows-x64-Qt.7z");
