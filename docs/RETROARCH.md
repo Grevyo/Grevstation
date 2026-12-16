@@ -194,3 +194,12 @@ PS1 (SwanStation, Beetle PSX) and Saturn (Beetle Saturn, Kronos) cores refuse to
 real BIOS. When the system folder (the shared BIOS folder, from `system_directory` in
 `retroarch.cfg`) has none, PCSX ReARMed and Yabause, which have a built-in replacement BIOS, are
 used instead, so the game still starts. Adding the BIOS later switches back to the more accurate core.
+
+## Quick resume
+
+Like a console, leaving a retro game saves where you were, and starting it again carries on from
+there (`savestate_auto_save` / `savestate_auto_load`). New profiles get it in their first
+`retroarch.cfg`; existing profiles get it once, at the next install, repair or retro game launch.
+A `grevstation-quick-resume.applied` file beside the config records that, so a player who turns
+it off in RetroArch keeps it off. Grevstation closes games gracefully first (WM_CLOSE, then a
+force-close only after 3 seconds), which gives RetroArch time to write the state.

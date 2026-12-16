@@ -371,6 +371,7 @@ public sealed class RetroArchInstallerService : ITrustedPackageInstaller, ITrust
         if (File.Exists(configPath))
         {
             EnsureConfigValue(configPath, "input_menu_toggle_gamepad_combo", MenuToggleCombo);
+            ApplyQuickResumeOnce(configPath);
             return;
         }
 
@@ -388,9 +389,12 @@ public sealed class RetroArchInstallerService : ITrustedPackageInstaller, ITrust
             .AppendLine("input_autodetect_enable = \"true\"")
             .AppendLine($"input_menu_toggle_gamepad_combo = \"{MenuToggleCombo}\"")
             .AppendLine("video_fullscreen = \"true\"")
+            .AppendLine("savestate_auto_save = \"true\"")
+            .AppendLine("savestate_auto_load = \"true\"")
             .ToString();
 
         File.WriteAllText(configPath, config, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        File.WriteAllText(QuickResumeMarkerPath(configPath), "Quick resume switched on by Grevstation.");
     }
 
     // L3 + R3 opens RetroArch's quick menu (save states, core options) from the pad. Grevstation's
@@ -399,6 +403,29 @@ public sealed class RetroArchInstallerService : ITrustedPackageInstaller, ITrust
     private const string MenuToggleCombo = "2";
 
     /// <summary>Adds a key to an existing retroarch.cfg only when it is not set at all.</summary>
+    // Quick resume, like a console: leaving a game saves where you were and starting it again
+    // carries on from there. RetroArch writes every setting on exit, so older configs already hold
+    // "false" for these; a marker file (RetroArch drops comments when it rewrites its config) lets
+    // Grevstation switch it on exactly once per profile and then leave the player's choice alone.
+    internal static string QuickResumeMarkerPath(string configPath) =>
+        Path.Combine(Path.GetDirectoryName(configPath)!, "grevstation-quick-resume.applied");
+
+    internal static void ApplyQuickResumeOnce(string configPath)
+    {
+        if (File.Exists(QuickResumeMarkerPath(configPath))) return;
+        var lines = File.ReadAllLines(configPath).ToList();
+        foreach (var key in new[] { "savestate_auto_save", "savestate_auto_load" })
+        {
+            var index = lines.FindIndex(line => line.TrimStart().StartsWith(key + " ", StringComparison.Ordinal) ||
+                                                line.TrimStart().StartsWith(key + "=", StringComparison.Ordinal));
+            if (index >= 0) lines[index] = $"{key} = \"true\"";
+            else lines.Add($"{key} = \"true\"");
+        }
+
+        File.WriteAllLines(configPath, lines, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        File.WriteAllText(QuickResumeMarkerPath(configPath), "Quick resume switched on by Grevstation.");
+    }
+
     private static void EnsureConfigValue(string configPath, string key, string value)
     {
         var lines = File.ReadAllLines(configPath);

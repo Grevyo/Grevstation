@@ -172,6 +172,18 @@ try
     await autoService.RememberAsync("GTESTAUTO", [Path.Combine(autoRoot, "SNES", "Example Quest.sfc")]);
     Check((await autoService.GetAddedBeforeAsync("GTESTAUTO")).Count == 1, "Added paths are remembered per profile");
 
+    // ---- RetroArch quick resume: on once, then the player's choice stands ----
+    var raCfg = Path.Combine(root, "ra-quick", "retroarch.cfg");
+    Directory.CreateDirectory(Path.GetDirectoryName(raCfg)!);
+    File.WriteAllLines(raCfg, ["video_fullscreen = \"true\"", "savestate_auto_save = \"false\"", "savestate_auto_load = \"false\""]);
+    Grevstation.Store.Installers.RetroArchInstallerService.ApplyQuickResumeOnce(raCfg);
+    var raText = File.ReadAllText(raCfg);
+    Check(raText.Contains("savestate_auto_save = \"true\"") && raText.Contains("savestate_auto_load = \"true\"") && raText.Contains("video_fullscreen"),
+        "Quick resume switched on for an existing profile: " + raText);
+    File.WriteAllLines(raCfg, ["savestate_auto_save = \"false\"", "savestate_auto_load = \"false\""]);
+    Grevstation.Store.Installers.RetroArchInstallerService.ApplyQuickResumeOnce(raCfg);
+    Check(File.ReadAllText(raCfg).Contains("savestate_auto_save = \"false\""), "Turned off later by the player: left off");
+
     // ---- Kinds per emulator ----
     Check(SystemFilesService.KindsFor("pcsx2").Contains(SystemFileKind.PlayStation2Bios), "PCSX2 uses a PS2 BIOS");
     Check(SystemFilesService.KindsFor("dolphin").Count == 0, "Dolphin needs nothing");
