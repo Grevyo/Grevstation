@@ -149,6 +149,29 @@ try
     Check(x360Scan.Candidates.Count == 1 && x360Scan.Candidates[0].SuggestedName == "Example Racer",
         "default.xex named after its folder: " + string.Join(", ", x360Scan.Candidates.Select(c => c.SuggestedName)));
 
+    // ---- Automatic game adding: only certain consoles, never a removed game again ----
+    var autoRoot = Path.Combine(root, "AutoGames");
+    Directory.CreateDirectory(Path.Combine(autoRoot, "SNES"));
+    Directory.CreateDirectory(Path.Combine(autoRoot, "Mixed"));
+    File.WriteAllBytes(Path.Combine(autoRoot, "SNES", "Example Quest.sfc"), new byte[64]);
+    File.WriteAllBytes(Path.Combine(autoRoot, "Mixed", "Pocket Thing.gba"), new byte[64]);
+    File.WriteAllBytes(Path.Combine(autoRoot, "Mixed", "Unknown Disc.iso"), new byte[64]);
+    var autoReport = await new Grevstation.Games.GameScanService().ScanAsync(autoRoot, []);
+    var picked = Grevstation.Games.GameAutoAddService.PickNew(autoReport, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+    Check(picked.Count == 2 && picked.All(c => c.Confidence != Grevstation.Games.GameScanConfidence.Ambiguous),
+        "Auto-add takes the SNES and GBA games but not the ambiguous .iso: " + string.Join(", ", picked.Select(c => c.SuggestedName)));
+    var removedBefore = new HashSet<string>([Grevstation.Games.GameAutoAddService.Normalize(Path.Combine(autoRoot, "SNES", "Example Quest.sfc"))], StringComparer.OrdinalIgnoreCase);
+    Check(Grevstation.Games.GameAutoAddService.PickNew(autoReport, removedBefore).Count == 1, "A game added once (then removed) is never added again");
+    var autoPaths = new Grevstation.Storage.AppPaths(Path.Combine(root, "AppRoot"));
+    var autoService = new Grevstation.Games.GameAutoAddService(autoPaths);
+    Check(autoService.IsEnabled, "Automatic adding starts on");
+    autoService.SetEnabled(false);
+    Check(!autoService.IsEnabled, "Automatic adding can be switched off");
+    autoService.SetEnabled(true);
+    Check(autoService.IsEnabled, "and back on");
+    await autoService.RememberAsync("GTESTAUTO", [Path.Combine(autoRoot, "SNES", "Example Quest.sfc")]);
+    Check((await autoService.GetAddedBeforeAsync("GTESTAUTO")).Count == 1, "Added paths are remembered per profile");
+
     // ---- Kinds per emulator ----
     Check(SystemFilesService.KindsFor("pcsx2").Contains(SystemFileKind.PlayStation2Bios), "PCSX2 uses a PS2 BIOS");
     Check(SystemFilesService.KindsFor("dolphin").Count == 0, "Dolphin needs nothing");

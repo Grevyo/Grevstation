@@ -86,3 +86,12 @@ first-class fields rather than overloading either one.
 7. Exit PCSX2 and confirm Continue/Recent and playtime identify the individual game.
 8. Switch Primary User and confirm the first user's game tiles are not visible.
 9. Disconnect the game drive and confirm the tile reports the missing file without launching.
+
+## Adding new games automatically
+
+On by default (Settings → Game Scanning). About 20 seconds after a profile signs in, Grevstation
+scans the machine's Games folders and adds games whose console is certain: inside a folder named
+after the console, or a file type only one console uses. Ambiguous files (.iso, .bin, .zip …)
+still go through the reviewed Scan a Folder flow. Box art is fetched as usual, a notification
+lists what was added, and every added path is remembered in the profile's
+`auto-added-games.json`, so a game the player removes is never added back.
