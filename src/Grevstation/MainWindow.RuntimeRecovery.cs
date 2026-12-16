@@ -76,6 +76,9 @@ public partial class MainWindow
                     string.Equals(candidate.GameId, snapshot.AppId, StringComparison.OrdinalIgnoreCase));
                 if (game is not null)
                 {
+                    if (GameLaunchResolver.GetHostAppId(game.Platform) == "retroarch" &&
+                        FindProfileApp(installed, "retroarch", snapshot.PrimaryGrevId) is { } retroArch)
+                        await MoveRetroArchSavesAsync(retroArch);
                     entry = _gameLaunchResolver.Resolve(game, installed, snapshot.PrimaryGrevId);
                 }
             }

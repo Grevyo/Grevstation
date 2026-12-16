@@ -38,6 +38,7 @@ public sealed class GameLaunchResolver
         GamePlatform.GameCube or GamePlatform.Wii => "dolphin",
         GamePlatform.Nintendo3DS => "azahar",
         GamePlatform.PlayStation3 => "rpcs3",
+        GamePlatform.PlayStationVita => "vita3k",
         GamePlatform.WiiU => "cemu",
         GamePlatform.Xbox360 => "xenia",
         GamePlatform.Xbox => "xemu",
@@ -67,7 +68,10 @@ public sealed class GameLaunchResolver
         EnsureStandaloneReady(installed, emulatorAppId);
 
         var launch = installed.Manifest.Definition.Launch;
-        var arguments = string.Join(" ", new[] { launch.Arguments, gameArgumentPrefix, QuoteArgument(game.SourcePath) }
+        var gameArgument = game.Platform == GamePlatform.PlayStationVita
+            ? VitaGames.LaunchArguments(game.SourcePath, installed.DataRoot ?? installed.BinaryRoot)
+            : QuoteArgument(game.SourcePath);
+        var arguments = string.Join(" ", new[] { launch.Arguments, gameArgumentPrefix, gameArgument }
             .Where(value => !string.IsNullOrWhiteSpace(value)));
         var definition = installed.Manifest.Definition with
         {
@@ -88,8 +92,10 @@ public sealed class GameLaunchResolver
         if (!readiness.IsReady) throw new InvalidOperationException(readiness.LaunchMessage);
     }
 
-    internal static string RetroArchArguments(string core, string gamePath, PlayTogether.RetroArchNetplay? online) =>
-        $"-L {QuoteArgument(core)} {(online is null ? "" : online.Arguments + " ")}-f {QuoteArgument(gamePath)}";
+    // Without -c, RetroArch uses the settings beside its exe instead of the profile's own: no quick
+    // resume, no BIOS folder, and saves where cloud saves and updates don't look.
+    internal static string RetroArchArguments(string? config, string core, string gamePath, PlayTogether.RetroArchNetplay? online) =>
+        $"{(config is null ? "" : $"-c {QuoteArgument(config)} ")}-L {QuoteArgument(core)} {(online is null ? "" : online.Arguments + " ")}-f {QuoteArgument(gamePath)}";
 
     private static InstalledAppEntry ResolveRetroArch(
         GameLibraryEntry game,
@@ -129,7 +135,7 @@ public sealed class GameLaunchResolver
             DataStrategy: DataStrategy.GrevId,
             Launch: new AppLaunchDefinition(
                 Executable: launch.Executable,
-                Arguments: RetroArchArguments(core, game.SourcePath, online),
+                Arguments: RetroArchArguments(RetroArchSaveMigration.FindConfig(retroArch.DataRoot), core, game.SourcePath, online),
                 WorkingDirectory: launch.WorkingDirectory,
                 ProcessName: launch.ProcessName,
                 SingleInstance: false,

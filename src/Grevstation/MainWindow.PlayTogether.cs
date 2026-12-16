@@ -289,6 +289,7 @@ public partial class MainWindow
                    ?? throw new InvalidOperationException($"{GameLibraryService.GetPlatformDisplayName(game.Platform)} games can't be played together yet.");
         var retroArch = FindProfileApp(await _installedApps.GetInstalledForUserAsync(grevId), "retroarch", grevId)
                         ?? throw new InvalidOperationException("Install RetroArch from Grev Store first, then try again.");
+        await MoveRetroArchSavesAsync(retroArch);
         var corePath = await new RetroArchCoreService().EnsureOnlineCoreAsync(
             retroArch.BinaryRoot, core, new Progress<string>(_playTogetherView.ShowStatus), token);
         var (gameKey, coreKey) = await Task.Run(() =>

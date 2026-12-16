@@ -130,8 +130,8 @@ try
                  join with { Session = "AAECAwQFBgcICQoL\n" }, join with { Session = null! }, join with { Relay = null! }
              })
         Check(!bad.IsValid && Throws<InvalidOperationException>(() => RetroArchNetplay.PrepareGuest(folder, installed, "Friend", bad)), $"Refuses {bad}");
-    Check(GameLaunchResolver.RetroArchArguments("core.dll", "game.sfc", null) == "-L \"core.dll\" -f \"game.sfc\"", "Ordinary launches are unchanged");
-    Check(GameLaunchResolver.RetroArchArguments("core.dll", "game.sfc", host) == $"-L \"core.dll\" {host.Arguments} -f \"game.sfc\"", "Online launch command line");
+    Check(GameLaunchResolver.RetroArchArguments(null, "core.dll", "game.sfc", null) == "-L \"core.dll\" -f \"game.sfc\"", "An ordinary launch has no online settings");
+    Check(GameLaunchResolver.RetroArchArguments("my.cfg", "core.dll", "game.sfc", host) == $"-c \"my.cfg\" -L \"core.dll\" {host.Arguments} -f \"game.sfc\"", "Online launch command line");
 
     // --- What grev.dad sends -------------------------------------------------------------------
     var invites = JsonSerializer.Deserialize<PlayInvitesApiResponse>("""

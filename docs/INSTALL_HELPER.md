@@ -34,7 +34,9 @@ controller cannot answer. The Install Helper removes that prompt.
   deleted at the next restart. An administrator can also run
   `GrevstationInstallHelper.exe --unregister`.
 
-## Still needs an administrator prompt
+## Uninstalling GrevReader
 
-- **Uninstalling GrevReader.** Its uninstaller sits in a folder the user can write to, so running
-  it as LocalSystem would be unsafe. Uninstalling is rare, and Admin Console only.
+GrevReader's own uninstaller sits in a folder any program can write to, so running it as
+LocalSystem would be unsafe. Grevstation deletes the program folder itself, with the player's own
+rights, and asks the helper only to remove GrevReader's fixed "Installed apps" entry and shortcuts
+(`forget-grevreader`). The helper runs nothing and takes no path. Voices and game profiles stay.

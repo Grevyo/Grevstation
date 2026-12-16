@@ -495,9 +495,9 @@ public sealed class GameLibraryService
     public static IReadOnlySet<string> GetSupportedExtensions(GamePlatform platform) => platform switch
     {
         GamePlatform.PlayStation3 => Extensions(".self", ".elf"),
-        // Vita VPK files are installation packages, not directly launchable game images. Vita3K
-        // owns title installation and Grevstation must not misrepresent a VPK as a playable entry.
-        GamePlatform.PlayStationVita => Extensions(),
+        // Vita3K installs a .vpk the first time it is started. Installed games are accepted too, by
+        // their folder layout (see VitaGames).
+        GamePlatform.PlayStationVita => Extensions(".vpk"),
         GamePlatform.PlayStation2 => new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ".iso", ".chd", ".cue", ".bin", ".img", ".cso", ".zso", ".gz", ".mdf", ".nrg", ".isz"
@@ -606,7 +606,7 @@ public sealed class GameLibraryService
 
         var extension = Path.GetExtension(fullPath);
         if (!GetSupportedExtensions(platform).Contains(extension) &&
-            !(platform == GamePlatform.PlayStation3 && IsPlayStation3FolderBoot(fullPath)))
+            !IsFolderBoot(platform, fullPath))
         {
             throw new InvalidDataException(
                 $"{GetPlatformDisplayName(platform)} does not accept '{extension}' files in this Grevstation build.");
@@ -642,8 +642,12 @@ public sealed class GameLibraryService
         }
 
         return GetSupportedExtensions(game.Platform).Contains(Path.GetExtension(game.SourcePath)) ||
-               game.Platform == GamePlatform.PlayStation3 && IsPlayStation3FolderBoot(game.SourcePath);
+               IsFolderBoot(game.Platform, game.SourcePath);
     }
+
+    private static bool IsFolderBoot(GamePlatform platform, string path) =>
+        platform == GamePlatform.PlayStation3 && IsPlayStation3FolderBoot(path) ||
+        platform == GamePlatform.PlayStationVita && VitaGames.IsInstalledBoot(path);
 
     /// <summary>
     /// A PS3 disc dumped as a folder boots from <c>PS3_GAME\USRDIR\EBOOT.BIN</c>, which RPCS3

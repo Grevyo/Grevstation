@@ -122,6 +122,17 @@ static async Task<int> EndToEndAsync(string helperExe)
         var unknown = await SendAsync(new HelperRequest(InstallHelperContract.OperationInstall, "cmd", @"C:\Windows\System32\cmd.exe"));
         Expect(!unknown.Success, "A package outside the catalog is refused");
 
+        // GrevReader's registration goes without running anything from its user-writable folder.
+        const string grevReaderKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6B1D0DB5-9418-4DA3-A251-84286237D438}_is1";
+        using (var key = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(grevReaderKey)) key.SetValue("DisplayName", "GrevReader");
+        var menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "GrevCo");
+        Directory.CreateDirectory(menu);
+        await File.WriteAllTextAsync(Path.Combine(menu, "GrevReader.lnk"), "test");
+        var forgotten = await SendAsync(new HelperRequest(InstallHelperContract.OperationForgetGrevReader));
+        using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(grevReaderKey))
+            Expect(forgotten.Success && key is null && !Directory.Exists(menu), "GrevReader is removed from Windows without its uninstaller: " + forgotten.Message);
+        Expect((await SendAsync(new HelperRequest(InstallHelperContract.OperationForgetGrevReader))).Success, "Removing GrevReader twice is harmless");
+
         var removed = await SendAsync(new HelperRequest(InstallHelperContract.OperationRemove));
         Expect(removed.Success, "Service removes itself on request");
         await Task.Delay(3000);

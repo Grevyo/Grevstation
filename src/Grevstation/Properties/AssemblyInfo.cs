@@ -7,3 +7,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("SystemFiles")]
 [assembly: InternalsVisibleTo("Updates")]
 [assembly: InternalsVisibleTo("PlayTogether")]
+[assembly: InternalsVisibleTo("RetroArchSettings")]

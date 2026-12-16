@@ -102,32 +102,37 @@ public sealed class GrevReaderInstallerService : ITrustedPackageInstaller
         CancellationToken cancellationToken)
     {
         ValidatePackage(context.Package);
-        var uninstaller = Path.Combine(GetInstallRoot(), "unins000.exe");
-        if (!File.Exists(uninstaller))
+        // GrevReader's own uninstaller would raise a Windows prompt a controller can't answer. Its
+        // setup only adds this folder, an "Installed apps" entry and shortcuts, so those are removed
+        // directly. The folder is moved aside first: that fails as a whole if GrevReader is running.
+        var installRoot = GetInstallRoot();
+        var removing = installRoot + $".removing-{Guid.NewGuid():N}";
+        var moved = false;
+        progress?.Report(new PackageInstallProgress("Uninstall", "Removing GrevReader…", 20));
+        if (Directory.Exists(installRoot))
         {
-            throw new InvalidOperationException(
-                "GrevReader's registered uninstaller was not found. Nothing was deleted; use Windows Installed Apps if manual removal is required.");
+            try
+            {
+                Directory.Move(installRoot, removing);
+                moved = true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException("GrevReader is still in use. Close it, then uninstall it again. Nothing was removed.", ex);
+            }
         }
 
-        progress?.Report(new PackageInstallProgress(
-            "Uninstall",
-            "Uninstalling GrevReader silently…",
-            20));
-        await RunElevatedAsync(
-            uninstaller,
-            "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
-            cancellationToken);
-
-        for (var attempt = 0; attempt < 60 && File.Exists(GetExecutablePath()); attempt++)
+        try
         {
-            await Task.Delay(500, cancellationToken);
+            var response = await InstallHelperClient.ForgetGrevReaderAsync(progress, 50, cancellationToken);
+            if (!response.Success) throw new InvalidOperationException(response.Message);
         }
-
-        if (File.Exists(GetExecutablePath()))
+        catch
         {
-            throw new InvalidOperationException(
-                "GrevReader's uninstaller finished but the application is still present.");
+            if (moved) Directory.Move(removing, installRoot);
+            throw;
         }
+        if (moved) TrustedInstallerSupport.TryDeleteDirectory(removing);
 
         var registrationRoot = _paths.GetGlobalAppRoot(context.Package.App.AppId);
         if (Directory.Exists(registrationRoot))
@@ -304,30 +309,6 @@ public sealed class GrevReaderInstallerService : ITrustedPackageInstaller
             string.IsNullOrWhiteSpace(version) ? SupportedVersion : version,
             ownerGrevId: null,
             cancellationToken);
-    }
-
-    private static async Task RunElevatedAsync(
-        string executable,
-        string arguments,
-        CancellationToken cancellationToken)
-    {
-        using var process = Process.Start(new ProcessStartInfo
-        {
-            FileName = executable,
-            Arguments = arguments,
-            UseShellExecute = true,
-            Verb = "runas",
-            WorkingDirectory = Path.GetDirectoryName(executable)
-                ?? Environment.CurrentDirectory
-        }) ?? throw new InvalidOperationException(
-            $"Windows did not start {Path.GetFileName(executable)}.");
-
-        await process.WaitForExitAsync(cancellationToken);
-        if (process.ExitCode != 0)
-        {
-            throw new InvalidOperationException(
-                $"{Path.GetFileName(executable)} exited with code {process.ExitCode}.");
-        }
     }
 
     private static void ValidatePackage(GrevStorePackageDefinition package)

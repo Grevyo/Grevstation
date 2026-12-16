@@ -106,6 +106,16 @@ jobs:
       - name: Verify Play together
         run: dotnet run --project .\tests\PlayTogether\PlayTogether.csproj --configuration Release
 
+      - name: Verify RetroArch settings, save move and PS Vita games
+        run: dotnet run --project .\tests\RetroArchSettings\RetroArchSettings.csproj --configuration Release
+
+      # Installs the real RetroArch through Grev Store's installer and plays a homemade game, to
+      # check saves and quick resume land in the profile. Pull requests only: it is a big download.
+      - name: Verify saves with the real RetroArch
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 15
+        run: dotnet run --project .\tests\RetroArchSettings\RetroArchSettings.csproj --configuration Release -- --live
+
       - name: Verify update schedule, prompt and release notes
         run: dotnet run --project .\tests\Updates\Updates.csproj --configuration Release
 

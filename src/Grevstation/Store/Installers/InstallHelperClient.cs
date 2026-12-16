@@ -60,6 +60,22 @@ public static class InstallHelperClient
         }
     }
 
+    /// <summary>Removes GrevReader's all-users registration, which needs administrator rights.</summary>
+    public static async Task<HelperResponse> ForgetGrevReaderAsync(
+        IProgress<PackageInstallProgress>? progress, int percent, CancellationToken cancellationToken)
+    {
+        await Gate.WaitAsync(cancellationToken);
+        try
+        {
+            await EnsureReadyAsync(progress, percent, cancellationToken);
+            return await SendAsync(new HelperRequest(InstallHelperContract.OperationForgetGrevReader), TimeSpan.FromMinutes(1), cancellationToken);
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
     private static async Task EnsureReadyAsync(IProgress<PackageInstallProgress>? progress, int percent, CancellationToken cancellationToken)
     {
         if (!IsRegistered)
