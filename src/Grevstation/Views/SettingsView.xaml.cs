@@ -27,7 +27,8 @@ public partial class SettingsView : UserControl
             ["settings-system"] = ["Machine and Windows", ".NET runtime", "Storage", "Connected controllers"],
             ["settings-game-scan"] = ["Scan a folder for games", "Automatic console detection", "Box art download"],
             ["settings-theme"] = ["Screen and Return Home transitions", "Overlay and modal motion", "Tile and button feedback", "Ambient background", "UI and startup sounds", "Sound volume", "Controller vibration", "Animation speed", "Preview intro"],
-            ["settings-power"] = ["Sleep", "Restart", "Shut down", "Power confirmation", "Start with Windows"]
+            ["settings-power"] = ["Sleep", "Restart", "Shut down", "Power confirmation", "Start with Windows"],
+            ["settings-updates"] = ["Current version", "Check for updates", "Update now", "Install updates at night", "What's new"]
         };
 
     private readonly SystemStatusService _systemStatusService = new();
@@ -55,6 +56,25 @@ public partial class SettingsView : UserControl
     public event Action<ShellMotionSettings>? MotionSettingsChanged;
     public event EventHandler? StartupIntroPreviewRequested;
     public event EventHandler? ScanDirectoryRequested;
+    public event EventHandler? UpdateCheckRequested;
+    public event EventHandler? UpdateInstallRequested;
+    public event EventHandler? UpdateAutoInstallToggled;
+
+    public void SetUpdateState(UpdateViewState state)
+    {
+        UpdateCurrentVersionText.Text = $"Grevstation {state.CurrentVersion}";
+        UpdateStatusText.Text = state.Status;
+        UpdateLastCheckedText.Text = state.LastChecked;
+        UpdateNowButton.IsEnabled = state.CanInstall;
+        UpdateCheckButton.IsEnabled = !state.Busy;
+        UpdateAutoButton.Content = state.InstallAutomatically ? "Install updates at night: On" : "Install updates at night: Off";
+        UpdateNotesPanel.Visibility = string.IsNullOrWhiteSpace(state.Notes) ? Visibility.Collapsed : Visibility.Visible;
+        UpdateNotesText.Text = state.Notes;
+    }
+
+    private void UpdateCheck_Click(object sender, RoutedEventArgs e) => UpdateCheckRequested?.Invoke(this, EventArgs.Empty);
+    private void UpdateNow_Click(object sender, RoutedEventArgs e) => UpdateInstallRequested?.Invoke(this, EventArgs.Empty);
+    private void UpdateAuto_Click(object sender, RoutedEventArgs e) => UpdateAutoInstallToggled?.Invoke(this, EventArgs.Empty);
 
     public SettingsView()
     {
@@ -80,7 +100,7 @@ public partial class SettingsView : UserControl
                  {
                      AccountSectionButton, ControllerShortcutsSectionButton, AudioSectionButton,
                      DisplaySectionButton, ConnectionsSectionButton, SystemStatusSectionButton,
-                     GameScanSectionButton, ThemeMotionSectionButton, PowerSectionButton
+                     GameScanSectionButton, ThemeMotionSectionButton, PowerSectionButton, UpdatesSectionButton
                  })
         {
             if (button.Tag is not string id) continue;

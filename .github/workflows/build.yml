@@ -103,6 +103,9 @@ jobs:
       - name: Verify Wi-Fi joining and start-with-Windows
         run: dotnet run --project .\tests\MachineSetup\MachineSetup.csproj --configuration Release
 
+      - name: Verify update schedule, prompt and release notes
+        run: dotnet run --project .\tests\Updates\Updates.csproj --configuration Release
+
       - name: Verify Install Helper catalog and request checks
         run: dotnet run --project .\tests\InstallHelper\InstallHelper.csproj --configuration Release
 

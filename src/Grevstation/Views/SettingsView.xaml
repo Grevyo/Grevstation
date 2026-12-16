@@ -89,6 +89,7 @@
                         <Button x:Name="GameScanSectionButton" Tag="settings-game-scan" Style="{StaticResource SettingsHubTileStyle}" Click="GameScanSectionButton_Click" />
                         <Button x:Name="ThemeMotionSectionButton" Tag="settings-theme" Style="{StaticResource SettingsHubTileStyle}" Click="ThemeMotionSectionButton_Click" />
                         <Button x:Name="PowerSectionButton" Tag="settings-power" Style="{StaticResource SettingsHubTileStyle}" Click="PowerSectionButton_Click" />
+                        <Button x:Name="UpdatesSectionButton" Tag="settings-updates" Style="{StaticResource SettingsHubTileStyle}" Click="UpdatesSectionButton_Click" />
                     </StackPanel>
                 </ScrollViewer>
                 <TextBlock Text="◀  ▶  Choose a settings tile  •  A Open" Margin="10,8,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
@@ -510,6 +511,35 @@
                                    TextWrapping="Wrap" />
                         <Button x:Name="StartWithWindowsButton" Content="Start with Windows: Off" MinWidth="300" MinHeight="56" Margin="0,12,0,8" HorizontalAlignment="Left" Style="{StaticResource WrappedSettingsButtonStyle}" Click="StartWithWindows_Click" />
                         <TextBlock x:Name="StartWithWindowsStatusText" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel x:Name="UpdatesSection" Margin="0,0,0,16" Visibility="Collapsed">
+                <Border x:Name="UpdatesSectionContent"
+                        Visibility="Collapsed"
+                        Background="{DynamicResource CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
+                        BorderThickness="1"
+                        Padding="22"
+                        CornerRadius="0,0,14,14">
+                    <StackPanel>
+                        <TextBlock x:Name="UpdateCurrentVersionText" Text="Grevstation" FontSize="24" FontWeight="SemiBold" />
+                        <TextBlock x:Name="UpdateStatusText" Margin="0,8,0,0" FontSize="16" TextWrapping="Wrap" Text="Not checked yet." />
+                        <TextBlock x:Name="UpdateLastCheckedText" Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,18,0,0">
+                            <Button x:Name="UpdateNowButton" Content="Update now" MinWidth="210" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" IsEnabled="False" Click="UpdateNow_Click" />
+                            <Button x:Name="UpdateCheckButton" Content="Check for updates" MinWidth="210" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="UpdateCheck_Click" />
+                            <Button x:Name="UpdateAutoButton" Content="Install updates at night: On" MinWidth="320" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="UpdateAuto_Click" />
+                        </WrapPanel>
+                        <TextBlock Text="Grevstation downloads and checks new versions in the background. With night installs on, it updates in the early morning when nothing is running; if the PC was off, it updates at the next start. Profiles, games, saves and settings are always kept."
+                                   Margin="0,6,0,0"
+                                   Foreground="{DynamicResource MutedBrush}"
+                                   TextWrapping="Wrap" />
+                        <StackPanel x:Name="UpdateNotesPanel" Visibility="Collapsed" Margin="0,20,0,0">
+                            <TextBlock Text="WHAT'S NEW" FontSize="13" FontWeight="Bold" Margin="0,0,0,8" />
+                            <TextBlock x:Name="UpdateNotesText" TextWrapping="Wrap" FontSize="15" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>

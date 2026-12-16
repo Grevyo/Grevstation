@@ -14,7 +14,7 @@
         Loaded="Window_HeaderNavigationLoaded"
         PreviewKeyDown="Window_PreviewKeyDown"
         Closing="Window_Closing">
-    <Grid KeyboardNavigation.DirectionalNavigation="Continue" Background="{DynamicResource ShellBackgroundBrush}">
+    <Grid KeyboardNavigation.DirectionalNavigation="Continue" Background="{DynamicResource WindowBackgroundBrush}">
 
         <Image x:Name="DashboardArtworkBackground"
                IsHitTestVisible="False"
@@ -366,6 +366,90 @@
                                         Style="{StaticResource ShellModalDangerActionButtonStyle}"
                                         Click="StoreWarningConfirm_Click" />
                             </WrapPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- "Update ready" prompt (Grev Home style): Update now / Later / install at night. Its
+             action row sits outside the notes ScrollViewer, so focus never drags the notes. -->
+        <Border x:Name="UpdatePromptOverlay"
+                Visibility="Collapsed"
+                Background="#E6090C12"
+                Panel.ZIndex="110">
+            <Grid>
+                <Border MinWidth="560"
+                        MaxWidth="820"
+                        MaxHeight="720"
+                        Margin="36"
+                        Style="{StaticResource ShellModalCardStyle}">
+                    <Grid KeyboardNavigation.DirectionalNavigation="Contained">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Name="UpdatePromptTitle"
+                                   Text="Grevstation is ready to update"
+                                   FontSize="30"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="UpdatePromptBody"
+                                   Grid.Row="1"
+                                   Margin="0,14,0,0"
+                                   FontSize="16"
+                                   Foreground="{DynamicResource MutedBrush}"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                        <ScrollViewer Grid.Row="2"
+                                      Margin="0,18,0,0"
+                                      MaxHeight="300"
+                                      Focusable="False"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <Border Padding="16"
+                                    CornerRadius="10"
+                                    Background="{DynamicResource WindowBackgroundBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="WHAT'S NEW"
+                                               FontSize="13"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource AccentBrush}" />
+                                    <TextBlock x:Name="UpdatePromptNotes"
+                                               Margin="0,8,0,0"
+                                               FontSize="15"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </ScrollViewer>
+                        <Border Grid.Row="3"
+                                Margin="0,20,0,0"
+                                Padding="0,14,0,0"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="0,1,0,0">
+                            <StackPanel>
+                                <WrapPanel HorizontalAlignment="Center">
+                                    <Button x:Name="UpdatePromptLaterButton"
+                                            Content="Later"
+                                            Style="{StaticResource ShellModalActionButtonStyle}"
+                                            Click="UpdatePromptLater_Click" />
+                                    <Button x:Name="UpdatePromptNowButton"
+                                            Content="Update now"
+                                            MinWidth="220"
+                                            Style="{StaticResource ShellModalActionButtonStyle}"
+                                            Click="UpdatePromptNow_Click" />
+                                </WrapPanel>
+                                <Button x:Name="UpdatePromptAutoButton"
+                                        Content="Install updates at night: On"
+                                        HorizontalAlignment="Center"
+                                        MinWidth="380"
+                                        Style="{StaticResource ShellModalActionButtonStyle}"
+                                        Click="UpdatePromptAuto_Click" />
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </Border>
