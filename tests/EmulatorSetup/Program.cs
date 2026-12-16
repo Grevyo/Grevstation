@@ -39,6 +39,16 @@ try
     Check(File.ReadAllText(rpcs3Input).Contains("Handler: XInput"), "RPCS3 player 1 must use XInput");
     var rpcs3Gui = File.ReadAllText(Path.Combine(rpcs3, "bin", "GuiConfigs", "CurrentSettings.ini"));
     Check(rpcs3Gui.Contains("infoBoxEnabledWelcome=false") && rpcs3Gui.Contains("checkUpdateStart=false"), "RPCS3 must start without prompts");
+    Check(rpcs3Gui.Contains("confirmationBoxExitGame=false"), "RPCS3 must close a game without an exit question");
+    var rpcs3GuiPath = Path.Combine(rpcs3, "bin", "GuiConfigs", "CurrentSettings.ini");
+    File.WriteAllText(rpcs3GuiPath, "[main_window]\ninfoBoxEnabledWelcome=false\n[Meta]\ncheckUpdateStart=false\n");
+    Configure("rpcs3");
+    var olderGui = File.ReadAllText(rpcs3GuiPath);
+    Check(olderGui.Contains("confirmationBoxExitGame = false") && olderGui.IndexOf("confirmationBoxExitGame") < olderGui.IndexOf("[Meta]"),
+        "An older RPCS3 install gains the setting inside [main_window]: " + olderGui);
+    File.WriteAllText(rpcs3GuiPath, "[main_window]\nconfirmationBoxExitGame=true\n");
+    Configure("rpcs3");
+    Check(File.ReadAllText(rpcs3GuiPath).Contains("confirmationBoxExitGame=true"), "A player's own RPCS3 choice is kept");
     File.WriteAllText(rpcs3Input, "Player 1 Input:\n  Handler: Null\n  Device: Null\n");
     Configure("rpcs3");
     Check(File.ReadAllText(rpcs3Input).Contains("Handler: XInput"), "RPCS3's unbound default must be replaced");
@@ -74,6 +84,10 @@ try
     File.WriteAllText(qtConfig, "[Controls]\nprofiles\\1\\button_a=\"engine:sdl,guid:abc,port:1,button:7\"\n");
     Configure("azahar");
     Check(File.ReadAllText(qtConfig).Contains("guid:abc"), "A person's own Azahar mapping must be kept");
+
+    var azaharUi = File.ReadAllText(Path.Combine(Configure("azahar"), "bin", "user", "config", "qt-config.ini"));
+    Check(azaharUi.Contains(@"fullscreen\default = false") && azaharUi.Contains(@"confirmClose\default = false") && azaharUi.Contains("confirmClose = false"),
+        "Azahar fullscreen must take effect and closing must not ask: " + azaharUi);
 
     // Emulators that bind pads natively still configure without error.
     foreach (var appId in new[] { "xenia", "xemu", "vita3k" }) Configure(appId);
