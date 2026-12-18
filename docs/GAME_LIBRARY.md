@@ -24,6 +24,12 @@ Home exposes one **Your Games** navigation tile rather than rendering the comple
 as a permanent dashboard section. Selecting it opens Installed Apps with the Games filter already
 active, where the complete per-GrevID library and its controller action menus remain available.
 
+**Favourites.** A game's action menu (hold A, or right-click) has **☆ Favourite** / **★ Unfavourite**,
+and so does Game Settings. Favourite games lead the library with a gold star, the rest keeping
+library order, and controller focus stays on a game when starring moves its tile. They are the same
+per-GrevID favourites the profile's Favourite games widget shows and, for a linked profile, sync
+with grev.dad.
+
 Grevstation stores the location only. It does not copy disc images into `C:\GrevCo\Grevstation`, and it never
 shares one profile's library tiles with another Primary GrevID.
 

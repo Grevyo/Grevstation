@@ -130,6 +130,7 @@
                         <WrapPanel HorizontalAlignment="Center">
                             <Button x:Name="AppActionOpenButton" Content="Open" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionOpen_Click" />
                             <Button x:Name="AppActionSwitchButton" Content="Switch to App" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionSwitch_Click" />
+                            <Button x:Name="AppActionFavouriteButton" Content="☆ Favourite" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionFavourite_Click" />
                             <Button x:Name="AppActionSettingsButton" Content="App Settings" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionSettings_Click" />
                             <Button x:Name="AppActionRestartButton" Content="Restart App" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionRestart_Click" />
                             <Button x:Name="AppActionCloseButton" Content="Close App" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionClose_Click" />

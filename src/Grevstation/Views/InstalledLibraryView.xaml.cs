@@ -311,6 +311,7 @@ public partial class InstalledLibraryView : UserControl
 
         AppActionSettingsButton.Visibility = Visibility.Visible;
         AppActionStoreButton.Visibility = Visibility.Visible;
+        AppActionFavouriteButton.Visibility = Visibility.Collapsed;
 
         AppActionOpenButton.Visibility = matching.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         AppActionSwitchButton.Visibility = matching.Length == 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -364,6 +365,7 @@ public partial class InstalledLibraryView : UserControl
         {
             AppActionOpenButton,
             AppActionSwitchButton,
+            AppActionFavouriteButton,
             AppActionSettingsButton,
             AppActionRestartButton,
             AppActionCloseButton,
