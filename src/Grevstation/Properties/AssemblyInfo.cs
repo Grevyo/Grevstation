@@ -8,3 +8,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Updates")]
 [assembly: InternalsVisibleTo("PlayTogether")]
 [assembly: InternalsVisibleTo("RetroArchSettings")]
+[assembly: InternalsVisibleTo("ProfileCarousel")]

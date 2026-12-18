@@ -46,7 +46,7 @@ public static class AppArtworkFactory
         };
 
         var builtIn = TryCreateBuiltInGraphic(assetPath, referenceSize);
-        var image = builtIn is null ? TryCreateImage(assetPath) : null;
+        var image = builtIn is null ? TryCreateImage(assetPath, Math.Max(width, height)) : null;
         host.Child = builtIn ?? image ?? CreateNeutralGraphic(referenceSize);
         return host;
     }
@@ -107,7 +107,7 @@ public static class AppArtworkFactory
             CornerRadius = new CornerRadius(0),
             ClipToBounds = true
         };
-        var image = TryCreateImage(assetPath);
+        var image = TryCreateImage(assetPath, Math.Max(width, height));
         if (image is not null)
         {
             image.Stretch = Stretch.UniformToFill;
@@ -122,7 +122,7 @@ public static class AppArtworkFactory
 
     public static FrameworkElement CreateTransparent(string? assetPath, double size)
     {
-        var image = TryCreateImage(assetPath);
+        var image = TryCreateImage(assetPath, size);
         if (image is null) return new Grid { Width = size, Height = size, Background = Brushes.Transparent };
         image.Width = size;
         image.Height = size;
@@ -211,61 +211,94 @@ public static class AppArtworkFactory
         }
     }
 
-    private static Image? TryCreateImage(string? assetPath)
+    // Tiles are rebuilt whenever a page opens, so every decoded image is kept (frozen, shareable)
+    // and decoded only as large as it is drawn: a 512 px icon shown at 88 px used to be decoded at
+    // full size on the UI thread for every tile, twice per Store visit, which froze page opens and
+    // kept memory climbing. 2.5x the layout size stays sharp on a 4K screen at 250% scaling.
+    private const double DecodeScale = 2.5;
+    private const int MaxCachedImages = 256;
+    private static readonly object ImageCacheGate = new();
+    private static readonly Dictionary<(string Asset, int Width), BitmapSource> ImageCache = new();
+
+    /// <summary>The pixel width to decode an image drawn <paramref name="layoutSize"/> wide at.</summary>
+    internal static int DecodeWidthFor(double layoutSize) =>
+        layoutSize > 0 && !double.IsInfinity(layoutSize) ? (int)Math.Ceiling(layoutSize * DecodeScale) : 1920;
+
+    /// <summary>How many decoded images are cached (for tests).</summary>
+    internal static int CachedImageCount { get { lock (ImageCacheGate) return ImageCache.Count; } }
+
+    private static Image? TryCreateImage(string? assetPath, double layoutSize)
     {
         if (string.IsNullOrWhiteSpace(assetPath)) return null;
-
-        try
-        {
-            BitmapImage bitmap;
-            if (assetPath.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        var source = LoadImageSource(assetPath, DecodeWidthFor(layoutSize));
+        return source is null
+            ? null
+            : new Image
             {
-                bitmap = CreateFromDataUri(assetPath);
-            }
-            else
-            {
-                Uri uri;
-                if (System.IO.Path.IsPathRooted(assetPath))
-                {
-                    // Store hero art can be 3840 wide; nothing in the shell draws it wider than 1920.
-                    var file = ImageFileLoader.Load(assetPath, 1920);
-                    if (file is null) return null;
-                    return new Image
-                    {
-                        Source = file,
-                        Stretch = Stretch.Uniform,
-                        HorizontalAlignment = HorizontalAlignment.Stretch,
-                        VerticalAlignment = VerticalAlignment.Stretch
-                    };
-                }
-                else
-                {
-                    uri = new Uri(assetPath, UriKind.RelativeOrAbsolute);
-                }
-
-                bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.UriSource = uri;
-                bitmap.EndInit();
-                bitmap.Freeze();
-            }
-
-            return new Image
-            {
-                Source = bitmap,
+                Source = source,
                 Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Stretch
             };
+    }
+
+    internal static BitmapSource? LoadImageSource(string assetPath, int decodeWidth)
+    {
+        try
+        {
+            // Files on disk can change (user artwork); ImageFileLoader caches them by write time.
+            if (!assetPath.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase) && System.IO.Path.IsPathRooted(assetPath))
+                return ImageFileLoader.Load(assetPath, decodeWidth);
+
+            var key = (assetPath, decodeWidth);
+            lock (ImageCacheGate)
+            {
+                if (ImageCache.TryGetValue(key, out var cached)) return cached;
+            }
+
+            var bitmap = assetPath.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
+                ? CreateFromDataUri(assetPath, decodeWidth)
+                : CreateFromUri(new Uri(assetPath, UriKind.RelativeOrAbsolute), decodeWidth);
+
+            lock (ImageCacheGate)
+            {
+                if (ImageCache.Count >= MaxCachedImages) ImageCache.Remove(ImageCache.Keys.First());
+                ImageCache[key] = bitmap;
+            }
+            return bitmap;
         }
-        catch (Exception ex) when (ex is IOException or UriFormatException or NotSupportedException or FormatException)
+        catch (Exception ex) when (ex is IOException or UriFormatException or NotSupportedException or FormatException or InvalidOperationException or ArgumentException)
         {
             return null;
         }
     }
 
-    private static BitmapImage CreateFromDataUri(string dataUri)
+    private static BitmapImage CreateFromUri(Uri uri, int decodeWidth)
+    {
+        // Read just the header first so small images are never decoded larger than they are.
+        var width = 0;
+        try
+        {
+            var frame = BitmapFrame.Create(uri, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+            width = frame.PixelWidth;
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or InvalidOperationException)
+        {
+            // Fall through: decode without a target width.
+        }
+
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+        if (decodeWidth > 0 && width > decodeWidth) bitmap.DecodePixelWidth = decodeWidth;
+        bitmap.UriSource = uri;
+        bitmap.EndInit();
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    private static BitmapImage CreateFromDataUri(string dataUri, int decodeWidth)
     {
         var comma = dataUri.IndexOf(',');
         if (comma <= 0 || !dataUri[..comma].Contains(";base64", StringComparison.OrdinalIgnoreCase))
@@ -274,10 +307,15 @@ public static class AppArtworkFactory
         }
 
         var bytes = Convert.FromBase64String(dataUri[(comma + 1)..]);
+        int width;
+        using (var header = new MemoryStream(bytes, writable: false))
+            width = BitmapFrame.Create(header, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).PixelWidth;
         using var stream = new MemoryStream(bytes, writable: false);
         var bitmap = new BitmapImage();
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+        if (decodeWidth > 0 && width > decodeWidth) bitmap.DecodePixelWidth = decodeWidth;
         bitmap.StreamSource = stream;
         bitmap.EndInit();
         bitmap.Freeze();

@@ -194,6 +194,7 @@ public partial class MainWindow : Window
     private async Task InitializeAsync()
     {
         _paths.EnsureMachineLayout();
+        Grevstation.Presentation.UiStallLog.Start(_paths.Logs, () => $"route={_navigation.Current}");
         await _profileService.EnsureBuiltInGuestAsync();
         _profiles = await _profileService.GetProfilesAsync();
         RefreshSessionSurfaces();

@@ -489,8 +489,44 @@ internal static class Program
         {
             if(Directory.Exists(guestRoot))Directory.Delete(guestRoot,true);
         }
+        // Big libraries: the first screens of tiles appear at once, the rest follow behind input,
+        // and cover art is decoded off the UI thread, near the screen only, at tile size.
+        var artFile=Path.Combine(Path.GetTempPath(),$"grev-art-{Guid.NewGuid():N}.png");
+        try
+        {
+            var big=new System.Windows.Media.Imaging.WriteableBitmap(1600,800,96,96,System.Windows.Media.PixelFormats.Bgra32,null);
+            using(var artStream=File.Create(artFile)){var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(big));encoder.Save(artStream);}
+            var bigLibrary=new InstalledLibraryView();
+            window.Content=bigLibrary;
+            bigLibrary.InitializeGameLibraryUi();
+            var manyGames=Enumerable.Range(0,300).Select(i=>new Grevstation.Games.GameLibraryEntry($"big-{i:000}",$"Big {i}",Grevstation.Games.GamePlatform.PlayStation2,Path.Combine(Path.GetTempPath(),$"big-{i}.iso"),DateTimeOffset.UtcNow,TileMediaPath:artFile)).ToList();
+            bigLibrary.SelectFilter("Games");
+            bigLibrary.SetGames(manyGames,player);
+            var bigPanel=(WrapPanel)bigLibrary.FindName("GamesPanel");
+            Check(bigPanel.Children.Count==48,$"Opening a big library must build only the first screens at once (built {bigPanel.Children.Count})");
+            window.UpdateLayout();Pump();
+            Check(bigPanel.Children.Count==300,$"The rest of a big library must follow without being asked (built {bigPanel.Children.Count})");
+            Check(bigLibrary.LazyGameArtCount==300,"Every game with art must get a lazily loaded tile");
+            var artDeadline=DateTime.UtcNow.AddSeconds(5);
+            while(bigLibrary.LoadedGameArtCount==0 && DateTime.UtcNow<artDeadline){Pump();Thread.Sleep(30);}
+            var loadedArt=bigLibrary.LoadedGameArtCount;
+            Check(loadedArt>0,"Cover art near the screen must load");
+            Check(loadedArt<300,$"Cover art far off screen must not be decoded up front (loaded {loadedArt} of 300)");
+            var artImage=FindVisualChildren<Image>(bigPanel).First(image=>image.Source is not null);
+            Check(((System.Windows.Media.Imaging.BitmapSource)artImage.Source).PixelWidth<=Math.Ceiling(DefaultThemeMetrics.AppTileWidth*Math.Max(1,System.Windows.Media.VisualTreeHelper.GetDpi(window).DpiScaleX)),
+                "Cover art must be decoded at tile size, not the artwork's full 1600 px");
+            Check(AppArtworkFactory.DecodeWidthFor(88)==220,"App icons must decode at 2.5x their layout size");
+            var dataIcon="data:image/png;base64,"+Convert.ToBase64String(File.ReadAllBytes(artFile));
+            var firstIcon=AppArtworkFactory.LoadImageSource(dataIcon,220);
+            Check(firstIcon is not null && ReferenceEquals(firstIcon,AppArtworkFactory.LoadImageSource(dataIcon,220)) && firstIcon.PixelWidth==220,
+                "Package icons must be decoded once at display size and reused");
+        }
+        finally
+        {
+            if(File.Exists(artFile))try{File.Delete(artFile);}catch(IOException){}
+        }
         window.Close();
-        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites, separate My Games and Installed Apps pages, game filters, smooth focus scrolling, quiet row refreshes, account reset, interface sounds, scroll bars and password masking.");
+        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites, separate My Games and Installed Apps pages, game filters, smooth focus scrolling, quiet row refreshes, account reset, interface sounds, scroll bars, password masking, staged big libraries, lazy cover art and image caching.");
         app.Shutdown();
     }
     private static void Pump()=>Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);

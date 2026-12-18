@@ -22,13 +22,16 @@
                Opacity="0"
                Stretch="UniformToFill" />
 
-        <Grid x:Name="AmbientBackgroundLayer" IsHitTestVisible="False" Opacity="0.42" ClipToBounds="True">
-            <Ellipse x:Name="AmbientGlowOne" Width="760" Height="760" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-250,-330,0,0">
-                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#667EA6FF" Offset="0" /><GradientStop Color="#007EA6FF" Offset="1" /></RadialGradientBrush></Ellipse.Fill>
+        <!-- The glows are drawn once (BitmapCache) and only slid around, and their 42% strength is
+             baked into the colours: a layer Opacity would make the GPU paint the whole screen off-screen
+             every frame. MainWindow.ShellPresentation.cs moves them a few times a second. -->
+        <Grid x:Name="AmbientBackgroundLayer" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse x:Name="AmbientGlowOne" CacheMode="BitmapCache" Width="760" Height="760" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-250,-330,0,0">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#2B7EA6FF" Offset="0" /><GradientStop Color="#007EA6FF" Offset="1" /></RadialGradientBrush></Ellipse.Fill>
                 <Ellipse.RenderTransform><TranslateTransform x:Name="AmbientGlowOneTransform" /></Ellipse.RenderTransform>
             </Ellipse>
-            <Ellipse x:Name="AmbientGlowTwo" Width="680" Height="680" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-230,-330">
-                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#554C20A0" Offset="0" /><GradientStop Color="#004C20A0" Offset="1" /></RadialGradientBrush></Ellipse.Fill>
+            <Ellipse x:Name="AmbientGlowTwo" CacheMode="BitmapCache" Width="680" Height="680" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-230,-330">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#244C20A0" Offset="0" /><GradientStop Color="#004C20A0" Offset="1" /></RadialGradientBrush></Ellipse.Fill>
                 <Ellipse.RenderTransform><TranslateTransform x:Name="AmbientGlowTwoTransform" /></Ellipse.RenderTransform>
             </Ellipse>
         </Grid>
@@ -36,11 +39,11 @@
         <!-- The grev.dad background (Grid style): a faint accent grid that drifts slowly, dots
              drifting over it and a soft vignette. Drawn under the shell, never hit-testable. -->
         <Grid x:Name="GrevGridLayer" IsHitTestVisible="False" ClipToBounds="True" Visibility="Collapsed">
-            <Rectangle x:Name="GrevGridLines" Margin="0,-32,0,0">
+            <Rectangle x:Name="GrevGridLines" CacheMode="BitmapCache" Margin="0,-32,0,0">
                 <Rectangle.RenderTransform><TranslateTransform x:Name="GrevGridDrift" /></Rectangle.RenderTransform>
             </Rectangle>
             <presentation:AmbientDotField x:Name="GrevDotField" />
-            <Rectangle>
+            <Rectangle CacheMode="BitmapCache">
                 <Rectangle.Fill>
                     <RadialGradientBrush RadiusX="0.75" RadiusY="0.75">
                         <GradientStop Color="#00000000" Offset="0.55" />

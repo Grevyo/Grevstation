@@ -129,7 +129,7 @@ public partial class MainWindow
             return;
         }
 
-        RefreshGrevStore();
+        // The route change below builds the page; building it here as well did all the work twice.
         _navigation.Navigate(Route.GrevStore);
     }
 
