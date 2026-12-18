@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Grevstation.Navigation;
 using Grevstation.Notifications;
+using Grevstation.Presentation;
 using Grevstation.Updates;
 
 namespace Grevstation;
@@ -187,6 +188,7 @@ public partial class MainWindow
     private void ShowUpdatePrompt(GrevstationUpdate update, UpdatePreferences preferences, int? countdownSeconds)
     {
         UpdatePromptTitle.Text = $"Grevstation {update.Version} is ready";
+        PlayUiSound(ShellSound.Notification);
         UpdatePromptNotes.Text = string.IsNullOrWhiteSpace(update.Notes) ? "Improvements and fixes." : update.Notes;
         UpdatePromptAutoButton.Content = preferences.InstallAutomatically
             ? "Install updates at night: On"

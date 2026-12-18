@@ -8,7 +8,7 @@
     <AssemblyName>Grevstation</AssemblyName>
     <RootNamespace>Grevstation</RootNamespace>
     <ApplicationIcon>Assets\Brand\Grevstation.ico</ApplicationIcon>
-    <Version>0.29.0</Version>
+    <Version>0.30.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

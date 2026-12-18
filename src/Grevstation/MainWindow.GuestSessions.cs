@@ -1,4 +1,5 @@
 using Grevstation.Navigation;
+using Grevstation.Presentation;
 
 namespace Grevstation;
 
@@ -14,6 +15,7 @@ public partial class MainWindow
         try
         {
             _session.SignInGuest(controllerIndex);
+            PlayUiSound(ShellSound.SignIn);
             _loginView.ClearStatus();
             CloseSessionLobby();
         }

@@ -270,6 +270,16 @@
                             <Button x:Name="AudioApplyOutputButton" Content="Use selected output" MinWidth="210" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="AudioApplyOutput_Click" />
                         </WrapPanel>
                         <TextBlock x:Name="AudioStatusText" Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+
+                        <TextBlock Text="INTERFACE SOUNDS" Margin="0,18,0,8" FontSize="13" FontWeight="Bold" />
+                        <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                                   Text="Grevstation's own sounds for moving around, opening pages and menus, signing in, launching games and controllers connecting. They have their own Grevstation slider in the Windows volume mixer." />
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button x:Name="UiSoundsButton" Content="UI sounds: On" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="UiSounds_Click" />
+                            <Button x:Name="StartupSoundButton" Content="Startup sound: On" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="StartupSound_Click" />
+                            <Button x:Name="UiSoundVolumeButton" Content="Sound volume: 50%" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="UiSoundVolume_Click" />
+                        </WrapPanel>
+                        <TextBlock x:Name="InterfaceSoundStatusText" Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -470,9 +480,6 @@
                             <Button x:Name="AmbientBackgroundButton" Content="Ambient background: On" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="AmbientBackground_Click" />
                             <Button x:Name="DashboardBackgroundsButton" Content="Selected app backgrounds: On" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="DashboardBackgrounds_Click" />
                             <Button x:Name="ButtonPressFeedbackButton" Content="Button press feedback: On" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="ButtonPressFeedback_Click" />
-                            <Button x:Name="UiSoundsButton" Content="UI sounds: On" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="UiSounds_Click" />
-                            <Button x:Name="StartupSoundButton" Content="Startup sound: On" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="StartupSound_Click" />
-                            <Button x:Name="UiSoundVolumeButton" Content="UI sound volume: 50%" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="UiSoundVolume_Click" />
                             <Button x:Name="ControllerVibrationButton" Content="Controller vibration: On" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="ControllerVibration_Click" />
                             <Button x:Name="AnimationSpeedButton" Content="Animation speed: Normal" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="AnimationSpeed_Click" />
                             <Button x:Name="VibrationStrengthButton" Content="Vibration strength: Low" MinWidth="260" MinHeight="64" Margin="0,0,10,10" Style="{StaticResource WrappedSettingsButtonStyle}" Click="VibrationStrength_Click" />

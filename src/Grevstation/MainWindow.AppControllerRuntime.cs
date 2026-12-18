@@ -1,5 +1,6 @@
 using System.Windows;
 using Grevstation.Input;
+using Grevstation.Presentation;
 using Grevstation.Runtime;
 using Grevstation.Store;
 using Grevstation.Views;
@@ -149,6 +150,7 @@ public partial class MainWindow
         RestoreWindowWithoutChangingRoute();
         const string message = "The app process started, but Grevstation could not find a usable app window to bring forward. The app remains tracked in Running Apps/App Killer if its process is still active.";
         _installedLibraryView.ShowLaunchError(message);
+        PlayUiSound(ShellSound.Error);
         _grevStoreAppView.ShowStatus(message);
     }
 

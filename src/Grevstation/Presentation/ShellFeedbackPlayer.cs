@@ -1,5 +1,6 @@
 using System.IO;
 using System.Media;
+using System.Windows.Media;
 
 namespace Grevstation.Presentation;
 
@@ -10,82 +11,181 @@ public enum ShellSound
     Back,
     Confirm,
     Error,
-    Startup
+    Startup,
+    Notification,
+    PageOpen,
+    MenuOpen,
+    MenuClose,
+    SignIn,
+    Favourite,
+    ControllerConnected,
+    ControllerDisconnected
 }
 
-/// <summary>Small dependency-free theme sound generator. Themes can replace this implementation
-/// later; the default theme deliberately uses short, quiet console-style tones.</summary>
+/// <summary>
+/// Grevstation's interface sounds. Each sound is synthesised once (no audio assets to ship) into a
+/// small WAV file and played through WPF's MediaPlayer, so Grevstation has its own entry in the
+/// Windows Volume Mixer instead of sharing the often-muted "System sounds" slider, and a quick run
+/// of sounds can overlap instead of cutting each other off. Where MediaPlayer is unavailable (Windows
+/// N editions without media components) it falls back to the older in-memory SoundPlayer.
+/// Must be used from the UI thread; sound must never interrupt navigation, so every failure is silent.
+/// </summary>
 public sealed class ShellFeedbackPlayer : IDisposable
 {
-    private readonly object _gate = new();
-    private SoundPlayer? _current;
-    private MemoryStream? _stream;
+    private const int SampleRate = 44100;
+    private const int VoicesPerSound = 3;
+    private readonly string _cacheDirectory;
+    private readonly Dictionary<ShellSound, MediaPlayer[]> _voices = new();
+    private readonly Dictionary<ShellSound, int> _nextVoice = new();
+    private bool _mediaPlayerFailed;
+    private SoundPlayer? _fallback;
+
+    public ShellFeedbackPlayer(string? cacheDirectory = null) =>
+        // v3: bump when the sound design changes so stale cached files are never played.
+        _cacheDirectory = cacheDirectory ?? Path.Combine(Path.GetTempPath(), "Grevstation", "Sounds", "v3");
 
     public void Play(ShellSound sound, int volumePercent)
     {
-        var notes = sound switch
-        {
-            ShellSound.Navigate => new[] { (620d, 34) },
-            ShellSound.Select => new[] { (520d, 45), (780d, 65) },
-            ShellSound.Back => new[] { (600d, 45), (390d, 65) },
-            ShellSound.Confirm => new[] { (520d, 45), (720d, 45), (960d, 80) },
-            ShellSound.Error => new[] { (210d, 75), (165d, 95) },
-            _ => new[] { (330d, 100), (520d, 120), (780d, 170) }
-        };
-
+        var volume = Math.Clamp(volumePercent, 0, 100) / 100d;
+        if (volume <= 0) return;
         try
         {
-            var stream = BuildWave(notes, Math.Clamp(volumePercent, 0, 100) / 100d);
-            lock (_gate)
-            {
-                _current?.Stop();
-                _current?.Dispose();
-                _stream?.Dispose();
-                _stream = stream;
-                _current = new SoundPlayer(stream);
-                _current.Play();
-            }
+            if (!_mediaPlayerFailed && TryPlayWithMediaPlayer(sound, volume)) return;
+            PlayWithSoundPlayer(sound, volume);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
             // Presentation feedback must never interrupt controller navigation.
         }
     }
 
-    private static MemoryStream BuildWave(IReadOnlyList<(double Frequency, int Milliseconds)> notes, double volume)
+    private bool TryPlayWithMediaPlayer(ShellSound sound, double volume)
     {
-        const int sampleRate = 22050;
-        var sampleCount = notes.Sum(note => sampleRate * note.Milliseconds / 1000);
-        var dataLength = sampleCount * sizeof(short);
-        var stream = new MemoryStream(44 + dataLength);
-        using (var writer = new BinaryWriter(stream, System.Text.Encoding.ASCII, leaveOpen: true))
+        if (!_voices.TryGetValue(sound, out var voices))
         {
-            writer.Write("RIFF"u8.ToArray()); writer.Write(36 + dataLength); writer.Write("WAVE"u8.ToArray());
-            writer.Write("fmt "u8.ToArray()); writer.Write(16); writer.Write((short)1); writer.Write((short)1);
-            writer.Write(sampleRate); writer.Write(sampleRate * sizeof(short)); writer.Write((short)sizeof(short)); writer.Write((short)16);
-            writer.Write("data"u8.ToArray()); writer.Write(dataLength);
-            foreach (var note in notes)
+            var file = EnsureSoundFile(sound);
+            voices = new MediaPlayer[VoicesPerSound];
+            for (var index = 0; index < voices.Length; index++)
             {
-                var count = sampleRate * note.Milliseconds / 1000;
-                for (var index = 0; index < count; index++)
-                {
-                    var envelope = Math.Min(1d, Math.Min(index / 90d, (count - index) / 140d));
-                    var sample = Math.Sin(2 * Math.PI * note.Frequency * index / sampleRate);
-                    writer.Write((short)(sample * short.MaxValue * .16 * volume * envelope));
-                }
+                var player = new MediaPlayer();
+                player.MediaFailed += (_, _) => _mediaPlayerFailed = true;
+                player.Open(new Uri(file, UriKind.Absolute));
+                voices[index] = player;
+            }
+            _voices[sound] = voices;
+        }
+
+        // Round-robin voices so a fast run of the same sound overlaps naturally.
+        var next = _nextVoice.GetValueOrDefault(sound);
+        _nextVoice[sound] = (next + 1) % voices.Length;
+        var voice = voices[next];
+        voice.Stop();
+        voice.Volume = volume;
+        voice.Position = TimeSpan.Zero;
+        voice.Play();
+        return !_mediaPlayerFailed;
+    }
+
+    private void PlayWithSoundPlayer(ShellSound sound, double volume)
+    {
+        var bytes = RenderWave(sound, volume);
+        _fallback?.Stop();
+        _fallback?.Dispose();
+        _fallback = new SoundPlayer(new MemoryStream(bytes));
+        _fallback.Play();
+    }
+
+    private string EnsureSoundFile(ShellSound sound)
+    {
+        Directory.CreateDirectory(_cacheDirectory);
+        var path = Path.Combine(_cacheDirectory, $"{sound.ToString().ToLowerInvariant()}.wav");
+        if (!File.Exists(path))
+        {
+            var temporary = path + $".{Guid.NewGuid():N}.tmp";
+            File.WriteAllBytes(temporary, RenderWave(sound, 1));
+            File.Move(temporary, path, overwrite: true);
+        }
+        return path;
+    }
+
+    /// <summary>One tone in a sound: when it starts, its pitch (gliding to an end pitch), length,
+    /// loudness and how bright it is (how much of the 2nd/3rd harmonic is mixed in).</summary>
+    private readonly record struct Tone(int StartMs, double Frequency, double EndFrequency, int Milliseconds, double Level, double Brightness);
+
+    /// <summary>The sound design. Short, soft and console-like: navigation is a tiny tick, selection
+    /// rises, back falls, confirm is a bright three-note chime, error is low and dull.</summary>
+    private static Tone[] Design(ShellSound sound) => sound switch
+    {
+        ShellSound.Navigate => [new(0, 1320, 1250, 45, 0.55, 0.25)],
+        ShellSound.Select => [new(0, 660, 680, 70, 0.75, 0.35), new(45, 990, 1000, 110, 0.7, 0.3)],
+        ShellSound.Back => [new(0, 880, 860, 70, 0.7, 0.3), new(45, 587, 560, 120, 0.7, 0.25)],
+        ShellSound.Confirm => [new(0, 784, 784, 90, 0.7, 0.35), new(70, 988, 988, 90, 0.7, 0.35), new(140, 1319, 1319, 260, 0.75, 0.4)],
+        ShellSound.Error => [new(0, 233, 220, 140, 0.9, 0.55), new(110, 175, 165, 200, 0.9, 0.5)],
+        ShellSound.Notification => [new(0, 1047, 1047, 140, 0.65, 0.3), new(120, 1568, 1568, 320, 0.6, 0.3)],
+        // A soft upward sweep under the select sound as a new page slides in.
+        ShellSound.PageOpen => [new(0, 440, 880, 160, 0.45, 0.15), new(60, 1320, 1320, 140, 0.3, 0.2)],
+        ShellSound.MenuOpen => [new(0, 740, 1110, 90, 0.6, 0.3), new(50, 1480, 1480, 130, 0.45, 0.25)],
+        ShellSound.MenuClose => [new(0, 1110, 740, 90, 0.6, 0.3), new(50, 554, 554, 110, 0.45, 0.25)],
+        // Welcome: a warm major arpeggio.
+        ShellSound.SignIn => [new(0, 523, 523, 120, 0.6, 0.3), new(80, 659, 659, 120, 0.6, 0.3), new(160, 784, 784, 120, 0.6, 0.3), new(240, 1047, 1047, 380, 0.65, 0.35)],
+        // A bright sparkle for starring a game.
+        ShellSound.Favourite => [new(0, 1568, 1568, 70, 0.5, 0.4), new(50, 2093, 2093, 70, 0.5, 0.4), new(100, 2637, 2637, 220, 0.5, 0.35)],
+        ShellSound.ControllerConnected => [new(0, 587, 587, 90, 0.6, 0.35), new(90, 880, 880, 200, 0.65, 0.35)],
+        ShellSound.ControllerDisconnected => [new(0, 880, 880, 90, 0.6, 0.35), new(90, 587, 587, 200, 0.6, 0.35)],
+        _ => [new(0, 392, 392, 900, 0.5, 0.4), new(180, 587, 587, 900, 0.5, 0.35), new(360, 784, 784, 1000, 0.5, 0.3), new(560, 1175, 1175, 1100, 0.45, 0.25)]
+    };
+
+    /// <summary>Renders a sound as a 16-bit mono PCM WAV file. Public so tests can check the format
+    /// and that every sound is audible but never clips.</summary>
+    public static byte[] RenderWave(ShellSound sound, double volume)
+    {
+        var tones = Design(sound);
+        var totalMs = tones.Max(tone => tone.StartMs + tone.Milliseconds) + 20;
+        var samples = new double[SampleRate * totalMs / 1000];
+        foreach (var tone in tones)
+        {
+            var start = SampleRate * tone.StartMs / 1000;
+            var count = SampleRate * tone.Milliseconds / 1000;
+            var phase = 0d;
+            for (var index = 0; index < count && start + index < samples.Length; index++)
+            {
+                var progress = index / (double)count;
+                var frequency = tone.Frequency + (tone.EndFrequency - tone.Frequency) * progress;
+                phase += 2 * Math.PI * frequency / SampleRate;
+                // A 4 ms attack avoids clicks; the exponential decay makes it ring like a chime.
+                var attack = Math.Min(1d, index / (SampleRate * 0.004));
+                var decay = Math.Exp(-4.5 * progress);
+                var release = Math.Min(1d, (count - index) / (SampleRate * 0.01));
+                var wave = Math.Sin(phase) + tone.Brightness * 0.5 * Math.Sin(2 * phase) + tone.Brightness * 0.25 * Math.Sin(3 * phase);
+                samples[start + index] += wave / (1 + 0.75 * tone.Brightness) * tone.Level * attack * decay * release;
             }
         }
-        stream.Position = 0;
-        return stream;
+
+        // Normalise to a fixed peak so every sound sits at the same loudness, never clipping.
+        var peak = samples.Max(Math.Abs);
+        var gain = peak > 0 ? 0.5 / peak * Math.Clamp(volume, 0, 1) : 0;
+        using var stream = new MemoryStream(44 + samples.Length * sizeof(short));
+        using (var writer = new BinaryWriter(stream, System.Text.Encoding.ASCII, leaveOpen: true))
+        {
+            var dataLength = samples.Length * sizeof(short);
+            writer.Write("RIFF"u8.ToArray()); writer.Write(36 + dataLength); writer.Write("WAVE"u8.ToArray());
+            writer.Write("fmt "u8.ToArray()); writer.Write(16); writer.Write((short)1); writer.Write((short)1);
+            writer.Write(SampleRate); writer.Write(SampleRate * sizeof(short)); writer.Write((short)sizeof(short)); writer.Write((short)16);
+            writer.Write("data"u8.ToArray()); writer.Write(dataLength);
+            foreach (var sample in samples) writer.Write((short)Math.Round(sample * gain * short.MaxValue));
+        }
+        return stream.ToArray();
     }
 
     public void Dispose()
     {
-        lock (_gate)
+        foreach (var player in _voices.Values.SelectMany(voices => voices))
         {
-            _current?.Stop();
-            _current?.Dispose();
-            _stream?.Dispose();
+            player.Stop();
+            player.Close();
         }
+        _voices.Clear();
+        _fallback?.Stop();
+        _fallback?.Dispose();
     }
 }
