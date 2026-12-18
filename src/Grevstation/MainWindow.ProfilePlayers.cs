@@ -23,6 +23,7 @@ public partial class MainWindow
     private bool _profilePlayersIntegrationReady;
     private string? _profileDeleteArmedGrevId;
     private DateTimeOffset _profileDeleteArmedUntilUtc;
+    private DateTimeOffset _removeAllAccountsArmedUntilUtc = DateTimeOffset.MinValue;
 
     private void InitializeProfilePlayersIntegration()
     {
@@ -47,6 +48,7 @@ public partial class MainWindow
         _profilePlayersView.AssignControllerRequested += AssignControllerFromProfileMenu;
         _profilePlayersView.UnassignControllerRequested += UnassignControllerFromProfileMenu;
         _profilePlayersView.DeleteProfileRequested += grevId => _ = DeleteProfileAsync(grevId);
+        _profilePlayersView.RemoveAllAccountsRequested += (_, _) => _ = RemoveAllAccountsAsync();
 
         ProfileQuickMenu.ViewProfileRequested += OpenProfileViewFromQuickMenu;
         ProfileQuickMenu.SetPrimaryRequested += SetPrimaryFromProfileMenu;
@@ -148,11 +150,69 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Start fresh (Admin only, two presses within 10 seconds): signs everyone out, moves
+    /// every local account to Data\DeletedProfiles and returns to an empty login screen, where the
+    /// next account created becomes the Admin. Refused while an app is running, because running
+    /// apps write into their players' account folders.</summary>
+    private async Task RemoveAllAccountsAsync()
+    {
+        var actor = _session.PrimaryUser;
+        if (actor is null || !AccountAuthorizationService.Allows(actor.Role, AccountPermission.ManageProfiles))
+        {
+            _profilePlayersView.ShowStatus("Only an Admin can remove all accounts.");
+            return;
+        }
+        if (_runtimeSessions.GetActiveSessions().Count > 0)
+        {
+            DisarmRemoveAllAccounts();
+            _profilePlayersView.ShowStatus("Close every running app first: running apps are still using players' account folders.");
+            return;
+        }
+
+        var count = _profiles.Count(profile => !profile.IsBuiltInGuest);
+        var now = DateTimeOffset.UtcNow;
+        if (now > _removeAllAccountsArmedUntilUtc)
+        {
+            _removeAllAccountsArmedUntilUtc = now.AddSeconds(10);
+            _profilePlayersView.SetRemoveAllAccountsArmed(true);
+            _profilePlayersView.ShowStatus(
+                $"Remove all {count} local account{(count == 1 ? string.Empty : "s")}, including {actor.DisplayName}? Select Remove All Accounts again within 10 seconds to confirm.");
+            return;
+        }
+
+        DisarmRemoveAllAccounts();
+        // Signed-in players must be gone before their folders move, so nothing keeps writing to them.
+        Logout();
+        _profileTargetGrevId = null;
+        try
+        {
+            var result = await _profileService.RemoveAllAccountsAsync();
+            _profiles = await _profileService.GetProfilesAsync();
+            RefreshSessionSurfaces();
+            _loginView.ShowStatus(result.RemovedCount == 0
+                ? "There were no local accounts to remove."
+                : $"Removed {result.RemovedCount} account{(result.RemovedCount == 1 ? string.Empty : "s")}. Create Account to set up the first Admin. The old accounts are in {result.ArchiveFolder}.");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            _profiles = await _profileService.GetProfilesAsync();
+            RefreshSessionSurfaces();
+            _loginView.ShowStatus(ex.Message);
+        }
+    }
+
+    private void DisarmRemoveAllAccounts()
+    {
+        _removeAllAccountsArmedUntilUtc = DateTimeOffset.MinValue;
+        _profilePlayersView.SetRemoveAllAccountsArmed(false);
+    }
+
     private void HandleProfileRouteChanged(Route route)
     {
         switch (route)
         {
             case Route.ProfilePlayers:
+                DisarmRemoveAllAccounts();
                 RefreshProfilePlayerViews();
                 RouteHost.Content = _profilePlayersView;
                 break;

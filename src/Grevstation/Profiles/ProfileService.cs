@@ -7,6 +7,9 @@ using Grevstation.Storage;
 
 namespace Grevstation.Profiles;
 
+/// <summary>How many accounts a reset removed and where their folders went (null when there were none).</summary>
+public sealed record AccountResetResult(int RemovedCount, string? ArchiveFolder);
+
 public sealed class ProfileService
 {
     public const string BuiltInGuestGrevId = "GREVSTATION_GUEST";
@@ -74,6 +77,13 @@ public sealed class ProfileService
     public Task<string> DeleteAsync(string grevId, CancellationToken cancellationToken = default) =>
         SerializedAsync(() => DeleteCoreAsync(grevId, cancellationToken), cancellationToken);
 
+    /// <summary>Start fresh: every local account except the built-in Guest is moved to one
+    /// Data\DeletedProfiles folder, so the next account created becomes the first Admin. Unlike a
+    /// single delete this deliberately includes the final Admin and folders whose metadata can no
+    /// longer be read. Nothing is destroyed; the folder is returned so it can be recovered.</summary>
+    public Task<AccountResetResult> RemoveAllAccountsAsync(CancellationToken cancellationToken = default) =>
+        SerializedAsync(() => RemoveAllAccountsCoreAsync(cancellationToken), cancellationToken);
+
     public bool VerifyControllerPassword(LocalProfile profile, string password)
     {
         if (!profile.HasControllerPassword) return true;
@@ -133,6 +143,42 @@ public sealed class ProfileService
         cancellationToken.ThrowIfCancellationRequested();
         Directory.Move(source, destination);
         return destination;
+    }
+
+    private Task<AccountResetResult> RemoveAllAccountsCoreAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _paths.EnsureMachineLayout();
+        var accountFolders = Directory.EnumerateDirectories(_paths.Profiles)
+            .Where(directory =>
+            {
+                var name = Path.GetFileName(directory);
+                return !name.StartsWith('_') && !string.Equals(name, BuiltInGuestGrevId, StringComparison.OrdinalIgnoreCase);
+            })
+            .ToArray();
+        var archive = Path.Combine(_paths.Data, "DeletedProfiles",
+            $"{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}-all-accounts-{Guid.NewGuid():N}");
+        if (accountFolders.Length == 0) return Task.FromResult(new AccountResetResult(0, null));
+
+        Directory.CreateDirectory(archive);
+        var moved = 0;
+        foreach (var folder in accountFolders)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                Directory.Move(folder, Path.Combine(archive, Path.GetFileName(folder)));
+                moved++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException(
+                    $"Removed {moved} of {accountFolders.Length} accounts, then {Path.GetFileName(folder)} could not be moved " +
+                    $"({ex.Message}). Close anything using it and try again; removed accounts are in {archive}.", ex);
+            }
+        }
+
+        return Task.FromResult(new AccountResetResult(moved, archive));
     }
 
     private async Task<LocalProfile> EnsureBuiltInGuestCoreAsync(CancellationToken cancellationToken = default)

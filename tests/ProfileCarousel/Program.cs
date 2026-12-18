@@ -288,6 +288,16 @@ internal static class Program
             Pump();
         }
 
+        var playersView=new ProfilePlayersView();
+        var removeAllButton=(Button)playersView.FindName("RemoveAllAccountsButton");
+        var removeAllRequests=0;
+        playersView.RemoveAllAccountsRequested+=(_,_)=>removeAllRequests++;
+        removeAllButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        playersView.SetRemoveAllAccountsArmed(true);
+        Check(removeAllRequests==1 && ((string)removeAllButton.Content).StartsWith("CONFIRM"),"Remove All Accounts must ask MainWindow and show its armed confirmation");
+        playersView.SetRemoveAllAccountsArmed(false);
+        Check((string)removeAllButton.Content=="Remove All Accounts","Disarming must restore the normal Remove All Accounts label");
+
         var guestRoot=Path.Combine(Path.GetTempPath(),"GrevstationBuiltInGuestTest-"+Guid.NewGuid().ToString("N"));
         try
         {
@@ -300,13 +310,40 @@ internal static class Program
             try { profilesService.UpdateDisplayNameAsync(builtInGuest.GrevId,"Renamed").GetAwaiter().GetResult(); }
             catch(InvalidOperationException) { guestRenameBlocked=true; }
             Check(guestRenameBlocked,"The built-in Guest identity must be immutable");
+
+            // Start fresh: every account goes, including the final Admin and a damaged folder;
+            // the built-in Guest and shared folders stay; nothing is destroyed.
+            var resetPaths=new AppPaths(guestRoot);
+            var secondCreated=profilesService.CreateAsync("Second",AccountRole.Standard).GetAwaiter().GetResult();
+            File.WriteAllText(Path.Combine(resetPaths.GetProfileSaves(secondCreated.GrevId),"save.dat"),"progress");
+            Directory.CreateDirectory(Path.Combine(resetPaths.Profiles,"GDAMAGEDFolder123"));
+            var reset=profilesService.RemoveAllAccountsAsync().GetAwaiter().GetResult();
+            Check(reset.RemovedCount==3 && reset.ArchiveFolder is not null,"Remove All Accounts must remove every account folder, the final Admin and damaged folders included");
+            var remaining=Directory.EnumerateDirectories(resetPaths.Profiles).Select(Path.GetFileName).ToArray();
+            Check(remaining.Contains(ProfileService.BuiltInGuestGrevId) && remaining.Contains("_GuestShared") && remaining.Length==2,
+                "Only the built-in Guest and shared folders may remain after Remove All Accounts");
+            Check(File.ReadAllText(Path.Combine(reset.ArchiveFolder!,secondCreated.GrevId,"Saves","save.dat"))=="progress" &&
+                  Directory.Exists(Path.Combine(reset.ArchiveFolder!,firstCreated.GrevId)) &&
+                  reset.ArchiveFolder!.StartsWith(Path.Combine(resetPaths.Data,"DeletedProfiles"),StringComparison.OrdinalIgnoreCase),
+                "Removed accounts must be kept, with their saves, in one Data\\DeletedProfiles folder");
+            var afterReset=profilesService.GetProfilesAsync().GetAwaiter().GetResult();
+            Check(afterReset.Count==1 && afterReset[0].IsBuiltInGuest,"Only the built-in Guest is listed after Remove All Accounts");
+            var freshAdmin=profilesService.CreateAsync("Real",AccountRole.Standard).GetAwaiter().GetResult();
+            Check(freshAdmin.Role==AccountRole.Admin,"The first account created after Remove All Accounts must become Admin");
+            var singleDeleteBlocked=false;
+            try { profilesService.DeleteAsync(freshAdmin.GrevId).GetAwaiter().GetResult(); }
+            catch(InvalidOperationException) { singleDeleteBlocked=true; }
+            Check(singleDeleteBlocked,"A single delete must still protect the final Admin; only a full reset removes it");
+            Check(profilesService.RemoveAllAccountsAsync().GetAwaiter().GetResult().RemovedCount==1,"A second reset removes the new Admin");
+            var empty=profilesService.RemoveAllAccountsAsync().GetAwaiter().GetResult();
+            Check(empty.RemovedCount==0 && empty.ArchiveFolder is null,"Remove All Accounts with no accounts must do nothing");
         }
         finally
         {
             if(Directory.Exists(guestRoot))Directory.Delete(guestRoot,true);
         }
         window.Close();
-        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites and password masking.");
+        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites, account reset and password masking.");
         app.Shutdown();
     }
     private static void Pump()=>Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
