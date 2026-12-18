@@ -46,7 +46,12 @@ internal static class Program
         profilePreview.SetFriend(sample with { PublicCard = sample.PublicCard! with { ShowStatus=false } });
         Check(((TextBlock)profilePreview.FindName("StatusText")).Text.Length == 0, "Hidden status must remain hidden in full profile");
         var login=new LoginView();
-        var window=new Window {Content=login,Width=1280,Height=720,WindowStyle=WindowStyle.None};
+        // Opened past the right edge of every monitor: on a real desktop the user's mouse pointer
+        // would otherwise rest over the window and its real hover events would overwrite the
+        // simulated MouseEnter/MouseMove checks below (CI runners have no pointer, so they never fail).
+        var window=new Window {Content=login,Width=1280,Height=720,WindowStyle=WindowStyle.None,ShowInTaskbar=false,
+            WindowStartupLocation=WindowStartupLocation.Manual,
+            Left=SystemParameters.VirtualScreenLeft+SystemParameters.VirtualScreenWidth+100,Top=SystemParameters.VirtualScreenTop};
         window.Show();
         var profiles=Enumerable.Range(1,8).Select(i=>new LocalProfile("GTEST"+i,"Player"+i,"Player "+i,DateTimeOffset.UtcNow,AccountRole.Standard)).ToArray();
         login.Refresh(profiles.Take(4).ToArray(),new SessionContext(),[true,false,false,false]);
