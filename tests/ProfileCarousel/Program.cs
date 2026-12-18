@@ -270,6 +270,15 @@ internal static class Program
         library.SetFavouriteGames(new HashSet<string>(["game-b"],StringComparer.OrdinalIgnoreCase));Pump();
         Check(TileOrder()[0]=="game-b" && Keyboard.FocusedElement is Button{Tag:Grevstation.Games.GameLibraryEntry focusedMoved} && focusedMoved==gameB,
             "Controller focus must follow a game whose tile moves to the front");
+
+        // A library refresh renders twice back to back, as MainWindow does it: favourites, then
+        // games, with no input processed in between. Focus must still land on the same game.
+        library.SetFavouriteGames(new HashSet<string>(["game-a"],StringComparer.OrdinalIgnoreCase));
+        library.SetGames([gameA,gameB,gameC],player);
+        Pump();
+        Check(Keyboard.FocusedElement is Button{Tag:Grevstation.Games.GameLibraryEntry focusedRefreshed} && focusedRefreshed==gameB &&
+              gamesPanel.Children.Contains((Button)Keyboard.FocusedElement),
+            "Controller focus must survive a combined favourites and library refresh");
         Check(Grevstation.Profiles.FavouriteGameService.LibraryGameIds([new("grevhome:game-a","A"),new("web:halo","Halo"),new("grevhome:","Empty")]).SetEquals(["game-a"]),
             "Only library favourites (grevhome: keys) become My Games stars");
 

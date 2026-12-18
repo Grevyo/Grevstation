@@ -13,6 +13,7 @@ public partial class InstalledLibraryView
     private IReadOnlyList<GameLibraryEntry> _games = Array.Empty<GameLibraryEntry>();
     private IReadOnlySet<string> _favouriteGameIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private string? _gamesOwnerGrevId;
+    private string? _pendingFocusGameId;
     private bool _gameUiInitialized;
 
     public event EventHandler? AddGameRequested;
@@ -66,7 +67,9 @@ public partial class InstalledLibraryView
     private void RenderGames()
     {
         // Rebuilding the tiles drops the focused one; remember which game had focus (or opened the
-        // action menu) so the controller stays on it after a favourite moves it to the front.
+        // action menu) so the controller stays on it after a favourite moves it to the front. A
+        // refocus still queued from an earlier render counts too: a library refresh renders twice
+        // in a row (favourites, then games), and the second must not lose the first one's game.
         string? focusedGameId = null;
         if (Keyboard.FocusedElement is Button { Tag: GameLibraryEntry focusedGame } focusedTile && GamesPanel.Children.Contains(focusedTile))
         {
@@ -75,6 +78,10 @@ public partial class InstalledLibraryView
         else if (_actionMenuOriginButton?.Tag is GameLibraryEntry originGame)
         {
             focusedGameId = originGame.GameId;
+        }
+        else
+        {
+            focusedGameId = _pendingFocusGameId;
         }
         GamesPanel.Children.Clear();
         var gamesOnly = string.Equals(_filter, "Games", StringComparison.OrdinalIgnoreCase);
@@ -153,8 +160,19 @@ public partial class InstalledLibraryView
 
             if (AppActionOverlay.Visibility != Visibility.Visible)
             {
-                var target = refocus;
-                Dispatcher.BeginInvoke(new Action(() => target.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+                // Resolve the tile when focus is applied, not now: a later render may already have
+                // replaced this one.
+                var gameId = focusedGameId!;
+                _pendingFocusGameId = gameId;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!string.Equals(_pendingFocusGameId, gameId, StringComparison.OrdinalIgnoreCase)) return;
+                    _pendingFocusGameId = null;
+                    GamesPanel.Children.OfType<Button>()
+                        .FirstOrDefault(tile => tile.Tag is GameLibraryEntry current &&
+                                                string.Equals(current.GameId, gameId, StringComparison.OrdinalIgnoreCase))
+                        ?.Focus();
+                }), System.Windows.Threading.DispatcherPriority.Input);
             }
         }
 
