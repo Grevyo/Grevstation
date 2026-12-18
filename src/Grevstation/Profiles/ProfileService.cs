@@ -161,24 +161,103 @@ public sealed class ProfileService
         if (accountFolders.Length == 0) return Task.FromResult(new AccountResetResult(0, null));
 
         Directory.CreateDirectory(archive);
-        var moved = 0;
+        var moved = new List<(string From, string To)>();
         foreach (var folder in accountFolders)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            var destination = Path.Combine(archive, Path.GetFileName(folder));
             try
             {
-                Directory.Move(folder, Path.Combine(archive, Path.GetFileName(folder)));
-                moved++;
+                cancellationToken.ThrowIfCancellationRequested();
+                Directory.Move(folder, destination);
+                moved.Add((folder, destination));
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
             {
+                // All or nothing: a half-done reset could remove the only Admin while leaving a
+                // damaged folder that blocks creating a new one. Put every moved account back.
+                var notRestored = RollBackMoves(moved);
+                TryDeleteEmptyDirectory(archive);
+                if (ex is OperationCanceledException && notRestored.Count == 0) throw;
+                var restored = notRestored.Count == 0
+                    ? "No accounts were removed."
+                    : $"{notRestored.Count} account(s) could not be put back and are in {archive}: {string.Join(", ", notRestored)}.";
                 throw new IOException(
-                    $"Removed {moved} of {accountFolders.Length} accounts, then {Path.GetFileName(folder)} could not be moved " +
-                    $"({ex.Message}). Close anything using it and try again; removed accounts are in {archive}.", ex);
+                    $"{Path.GetFileName(folder)} could not be moved ({ex.Message}). {restored} Close anything using it and try again.", ex);
             }
         }
 
-        return Task.FromResult(new AccountResetResult(moved, archive));
+        return Task.FromResult(new AccountResetResult(moved.Count, archive));
+    }
+
+    /// <summary>Moves archived accounts back, newest first. Returns the GrevIDs it could not restore.</summary>
+    private static List<string> RollBackMoves(List<(string From, string To)> moved)
+    {
+        var notRestored = new List<string>();
+        for (var index = moved.Count - 1; index >= 0; index--)
+        {
+            var (from, to) = moved[index];
+            try
+            {
+                if (Directory.Exists(from))
+                {
+                    // Something recreated the folder meanwhile; keep both rather than overwrite.
+                    notRestored.Add(Path.GetFileName(from));
+                    continue;
+                }
+                Directory.Move(to, from);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                notRestored.Add(Path.GetFileName(from));
+            }
+        }
+        return notRestored;
+    }
+
+    private static void TryDeleteEmptyDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path) && !Directory.EnumerateFileSystemEntries(path).Any()) Directory.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // An empty leftover archive folder is harmless.
+        }
+    }
+
+    /// <summary>
+    /// A background writer (a grev.dad sync finishing late, say) can recreate the folder of an
+    /// account that was deleted or reset, with no profile.json. Such a folder is not an account,
+    /// but it would make the identity health check refuse to create accounts, including the first
+    /// Admin after a reset. Folders without metadata whose GrevID was deliberately removed (it is in
+    /// Data\DeletedProfiles) are moved there too; any other damaged folder is left for the check.
+    /// </summary>
+    private void SweepRemovedAccountLeftovers()
+    {
+        var trashRoot = Path.Combine(_paths.Data, "DeletedProfiles");
+        if (!Directory.Exists(trashRoot)) return;
+        string[]? archives = null;
+        foreach (var directory in Directory.EnumerateDirectories(_paths.Profiles).ToArray())
+        {
+            var grevId = Path.GetFileName(directory);
+            if (grevId.StartsWith('_') || string.Equals(grevId, BuiltInGuestGrevId, StringComparison.OrdinalIgnoreCase) ||
+                File.Exists(Path.Combine(directory, "profile.json")))
+                continue;
+            archives ??= Directory.EnumerateDirectories(trashRoot).ToArray();
+            var wasRemoved = archives.Any(archive =>
+                Path.GetFileName(archive).Contains($"-{grevId}-", StringComparison.OrdinalIgnoreCase) || // single delete
+                Directory.Exists(Path.Combine(archive, grevId)));                                       // Remove All Accounts
+            if (!wasRemoved) continue;
+            try
+            {
+                Directory.Move(directory, Path.Combine(trashRoot, $"{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}-leftover-{grevId}-{Guid.NewGuid():N}"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Still being written to; the health check reports it and the next attempt sweeps it.
+            }
+        }
     }
 
     private async Task<LocalProfile> EnsureBuiltInGuestCoreAsync(CancellationToken cancellationToken = default)
@@ -562,6 +641,7 @@ public sealed class ProfileService
 
     private void EnsureProfileIdentitySetHealthy(IReadOnlyCollection<LocalProfile> readableProfiles)
     {
+        SweepRemovedAccountLeftovers();
         var persistentDirectories = Directory.EnumerateDirectories(_paths.Profiles)
             .Where(directory => !Path.GetFileName(directory).StartsWith('_'))
             .ToArray();
