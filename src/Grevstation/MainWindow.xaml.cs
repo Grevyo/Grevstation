@@ -967,7 +967,9 @@ public partial class MainWindow : Window
 
     private void HandleInput(InputAction action, int? controllerIndex)
     {
-        if (_startupIntroPlaying)
+        // In the background the shell is not on screen, so presses belong to whatever is. Only
+        // the Return Home shortcut (handled separately) brings Grevstation back.
+        if (_startupIntroPlaying || _backgroundMode)
         {
             return;
         }

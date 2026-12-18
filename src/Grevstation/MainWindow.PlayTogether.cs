@@ -157,7 +157,7 @@ public partial class MainWindow
     private async Task CheckPlayInvitesAsync()
     {
         var grevId = _session.PrimaryUser?.GrevId;
-        if (_playInvitePollActive || grevId is null || !IsVisible || _playStep is not null || _onlineGame is not null) return;
+        if (_playInvitePollActive || grevId is null || (!IsVisible && !_backgroundMode) || _playStep is not null || _onlineGame is not null) return;
         _playInvitePollActive = true;
         try
         {
@@ -165,6 +165,12 @@ public partial class MainWindow
             var waiting = (await service.GetPlayInvitesAsync(grevId))
                 .FirstOrDefault(invite => !invite.IsHost && invite.Status == "pending" && invite.System == PlayTogetherRules.RetroArchSystem);
             if (grevId != _session.PrimaryUser?.GrevId) return;
+            if (_backgroundMode)
+            {
+                // Off screen: a tray notification now, the real prompt once the shell is back.
+                if (waiting is not null && waiting.Id != _promptedInvite?.Id) NotifyPlayInviteInBackground(waiting);
+                return;
+            }
             if (IsPlayInvitePromptOpen)
             {
                 // Withdrawn, expired or replaced while it was on screen.

@@ -362,6 +362,9 @@ public partial class MainWindow
         OpenRunningApps();
     }
 
+    private void PowerBackground_Click(object sender, RoutedEventArgs e) =>
+        EnterBackgroundMode();
+
     private void PowerSleep_Click(object sender, RoutedEventArgs e) =>
         ArmOrExecuteHeaderPower(SystemPowerAction.Sleep);
 

@@ -8,8 +8,15 @@
     <AssemblyName>Grevstation</AssemblyName>
     <RootNamespace>Grevstation</RootNamespace>
     <ApplicationIcon>Assets\Brand\Grevstation.ico</ApplicationIcon>
-    <Version>0.31.0</Version>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Version>0.32.0</Version>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms is only here for the notification-area icon; keep its types out of every file. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
