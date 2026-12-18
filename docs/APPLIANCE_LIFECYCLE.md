@@ -20,6 +20,23 @@ Only one Grevstation process may own the shell/runtime state in a Windows sessio
 
 If a second development instance is launched while Grevstation is already running, it signals the existing instance to surface itself and then exits. This prevents duplicate runtime/session ownership.
 
+## Running in the background
+
+Power menu -> **Run in Background** hides the shell and puts a Grevstation icon in the Windows
+notification area. The process, and everything online, keeps running:
+
+- presence heartbeats continue, so friends still see the player online (privacy settings apply);
+- linked-account upkeep and Grev.dad sync carry on;
+- play invites are still checked every 15 seconds. A new one shows a Windows notification, and the
+  usual Accept/Decline prompt appears as soon as the shell is back;
+- playtime keeps counting for anything Grevstation already launched.
+
+While in the background, controller navigation is ignored so presses go to whatever is on screen.
+Any of these brings the shell back where it was left: clicking the tray icon or a notification,
+the tray menu's **Open Grevstation**, the Return Home shortcut (LB + RB + View by default), or
+starting Grevstation again. The tray menu also has **Close Grevstation**. Code:
+`MainWindow.BackgroundMode.cs`.
+
 ## Startup ordering
 
 Controller polling starts only after MainWindow has explicitly initialized its integration graph and established the initial route.

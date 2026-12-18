@@ -211,9 +211,14 @@
                                 Click="PowerAppKiller_Click" />
                         <Button x:Name="PowerRunningAppsButton"
                                 Content="Running Apps"
-                                Margin="0,0,0,14"
+                                Margin="0,0,0,7"
                                 Style="{StaticResource PowerMenuButtonStyle}"
                                 Click="PowerRunningApps_Click" />
+                        <Button x:Name="PowerBackgroundButton"
+                                Content="Run in Background"
+                                Margin="0,0,0,14"
+                                Style="{StaticResource PowerMenuButtonStyle}"
+                                Click="PowerBackground_Click" />
 
                         <Border Height="1" Background="{DynamicResource CardBorderBrush}" Margin="0,0,0,14" />
 

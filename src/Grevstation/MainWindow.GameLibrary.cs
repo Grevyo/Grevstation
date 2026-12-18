@@ -80,6 +80,7 @@ public partial class MainWindow
         _gameAddView.ChooseFileRequested += OpenGameFilePicker;
 
         InitializePlayTogether();
+        InitializeBackgroundMode();
         InitializeGameScanIntegration();
         InitializeGameAutoAdd();
 
