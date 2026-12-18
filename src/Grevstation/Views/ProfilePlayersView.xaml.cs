@@ -22,6 +22,11 @@ public partial class ProfilePlayersView : UserControl
     public event Action<PlayerControllerAssignmentRequest>? AssignControllerRequested;
     public event Action<PlayerControllerAssignmentRequest>? UnassignControllerRequested;
     public event Action<string>? DeleteProfileRequested;
+    public event EventHandler? RemoveAllAccountsRequested;
+
+    /// <summary>Shows whether the next Remove All Accounts press will go ahead.</summary>
+    public void SetRemoveAllAccountsArmed(bool armed) =>
+        RemoveAllAccountsButton.Content = armed ? "CONFIRM: Remove All Accounts" : "Remove All Accounts";
 
     public ProfilePlayersView()
     {
@@ -323,4 +328,5 @@ public partial class ProfilePlayersView : UserControl
 
     private void AddPlayer_Click(object sender, RoutedEventArgs e) => AddPlayerRequested?.Invoke(this, EventArgs.Empty);
     private void Logout_Click(object sender, RoutedEventArgs e) => LogoutRequested?.Invoke(this, EventArgs.Empty);
+    private void RemoveAllAccounts_Click(object sender, RoutedEventArgs e) => RemoveAllAccountsRequested?.Invoke(this, EventArgs.Empty);
 }

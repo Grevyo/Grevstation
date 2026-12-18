@@ -50,6 +50,11 @@
                 <TextBlock Text="Admin only. Signed-in profiles, the built-in Guest and the final Admin are protected."
                            Margin="2,0,0,12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
                 <StackPanel x:Name="LocalProfilesPanel" />
+
+                <TextBlock Text="START FRESH" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="2,22,0,8" />
+                <TextBlock Text="Removes every local account, including this one, and signs everyone out. The next account created becomes the Admin. Games, installed apps and machine settings stay; removed accounts are kept in Data\DeletedProfiles for recovery."
+                           Margin="2,0,0,12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                <Button x:Name="RemoveAllAccountsButton" Content="Remove All Accounts" Width="240" Height="52" HorizontalAlignment="Left" Click="RemoveAllAccounts_Click" />
             </StackPanel>
 
             <TextBlock x:Name="StatusText" Margin="2,10,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Text="Connected controllers can be assigned, reassigned or unassigned below." />
