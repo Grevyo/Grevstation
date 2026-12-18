@@ -21,8 +21,16 @@ The first schema stores:
 - time added.
 
 Home exposes one **Your Games** navigation tile rather than rendering the complete game collection
-as a permanent dashboard section. Selecting it opens Installed Apps with the Games filter already
-active, where the complete per-GrevID library and its controller action menus remain available.
+as a permanent dashboard section. Selecting it opens the **My Games** page, which shows only games;
+Home's **Installed Apps** tile opens a separate Installed Apps page (All / Apps / Emulators / Tools)
+with no games on it.
+
+**Filters.** My Games has a row of controller-friendly filters, each a button that steps through
+its choices with A: **Search** (opens the controller keyboard; matches any part of the name),
+**Platform** (All, then each platform the player has games for), **Show** (All games, ★ Favourites,
+Ready to play — the game file is present) and **Sort** (Favourites first, A to Z, Recently added,
+Platform). An applied filter keeps an accent border, the count reads "N of M games", and **Clear
+filters** resets everything. Genre is not filterable yet: the library does not record a game's genre.
 
 **Favourites.** A game's action menu (hold A, or right-click) has **☆ Favourite** / **★ Unfavourite**,
 and so does Game Settings. Favourite games lead the library with a gold star, the rest keeping

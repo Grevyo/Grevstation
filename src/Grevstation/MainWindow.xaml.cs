@@ -977,6 +977,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (ResumeControllerFocus(action))
+        {
+            // That press found the player's place again rather than moving away from it.
+            PlayUiSound(ShellSound.Navigate);
+            NoteShellInput();
+            return;
+        }
+
         HandlePresentationInputFeedback(action, controllerIndex);
         NoteShellInput();
 

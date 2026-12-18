@@ -48,7 +48,6 @@ public partial class InstalledLibraryView
         AppsFilterButton.Click += refresh;
         EmulatorsFilterButton.Click += refresh;
         ToolsFilterButton.Click += refresh;
-        GamesFilterButton.Click += refresh;
     }
 
     public void SetGames(IReadOnlyList<GameLibraryEntry> games, SessionUser? primaryUser)
@@ -84,29 +83,25 @@ public partial class InstalledLibraryView
             focusedGameId = _pendingFocusGameId;
         }
         GamesPanel.Children.Clear();
-        var gamesOnly = string.Equals(_filter, "Games", StringComparison.OrdinalIgnoreCase);
-        var showGames = gamesOnly || string.Equals(_filter, "All", StringComparison.OrdinalIgnoreCase);
-
-        GamesSection.Visibility = showGames ? Visibility.Visible : Visibility.Collapsed;
-        AppsPanel.Visibility = gamesOnly ? Visibility.Collapsed : Visibility.Visible;
-        if (gamesOnly)
-        {
-            EmptyText.Visibility = Visibility.Collapsed;
-        }
-
-        if (!showGames)
+        if (_page != LibraryPage.Games)
         {
             return;
         }
 
-        NoGamesText.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateGameFilterButtons();
+        var shown = FilterAndSortGames(_games);
+        NoGamesText.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoGamesText.Text = _games.Count == 0
+            ? "No individual games added yet. Use Add Game to add one."
+            : "No games match these filters. Clear filters shows them all again.";
         GamesCountText.Text = _games.Count == 0
             ? ""
-            : $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")}";
+            : shown.Count == _games.Count
+                ? $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")}"
+                : $"{shown.Count} of {_games.Count} games";
 
         Button? refocus = null;
-        // OrderBy is stable, so favourites and the rest each keep the library's own order.
-        foreach (var game in _games.OrderBy(game => !IsFavouriteGame(game)))
+        foreach (var game in shown)
         {
             var available = GameLibraryService.IsSourceAvailable(game);
             var emulatorPackage = _storeCatalog.Find(game.Platform == GamePlatform.PlayStation2 ? "pcsx2" : "retroarch");
@@ -176,12 +171,9 @@ public partial class InstalledLibraryView
             }
         }
 
-        if (gamesOnly)
-        {
-            StatusText.Text = _games.Count == 0
-                ? "No games have been added for this GrevID yet."
-                : $"{_games.Count} individual game{(_games.Count == 1 ? string.Empty : "s")} in this GrevID's library.";
-        }
+        StatusText.Text = _games.Count == 0
+            ? "No games have been added for this GrevID yet."
+            : $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")} in this GrevID's library. A/Enter plays • hold A or right-click a game for more.";
     }
 
     private void Game_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
