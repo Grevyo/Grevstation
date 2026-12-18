@@ -100,51 +100,23 @@ public partial class InstalledLibraryView
                 ? $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")}"
                 : $"{shown.Count} of {_games.Count} games";
 
+        // Big libraries (1,400+ games) are built in stages: the first screens now, the rest in small
+        // batches behind input, so opening My Games never blocks. Cover art loads off the UI thread
+        // for tiles near the screen only (InstalledLibraryView.GameArt.cs).
+        ResetGameArt();
+        var generation = ++_gameRenderGeneration;
+        var focusIndex = focusedGameId is null
+            ? -1
+            : shown.ToList().FindIndex(game => string.Equals(game.GameId, focusedGameId, StringComparison.OrdinalIgnoreCase));
+        var firstBatch = Math.Min(shown.Count, Math.Max(InitialGameTiles, focusIndex + 1));
         Button? refocus = null;
-        foreach (var game in shown)
+        for (var index = 0; index < firstBatch; index++)
         {
-            var available = GameLibraryService.IsSourceAvailable(game);
-            var emulatorPackage = _storeCatalog.Find(game.Platform == GamePlatform.PlayStation2 ? "pcsx2" : "retroarch");
-            var tileColor = GameArtworkFactory.GetTileColor(game);
-            var tile = string.IsNullOrWhiteSpace(game.TileMediaPath)
-                ? AppArtworkFactory.CreateTile(
-                    game.DisplayName,
-                    emulatorPackage?.Presentation.IconAsset,
-                    tileColor)
-                : AppArtworkFactory.CreateFullTile(game.TileMediaPath, tileColor);
-
-            var content = new Grid();
-            content.Children.Add(tile);
-            content.Children.Add(GameArtworkFactory.CreateConsoleMark(game, available));
-            if (IsFavouriteGame(game))
-            {
-                content.Children.Add(CreateFavouriteBadge(game));
-            }
-
-            var button = new Button
-            {
-                Style = (Style)FindResource("SharpTileButtonStyle"),
-                Width = DefaultThemeMetrics.AppTileWidth,
-                Height = DefaultThemeMetrics.AppTileHeight,
-                Margin = new Thickness(8),
-                Padding = new Thickness(0),
-                Tag = game,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                VerticalContentAlignment = VerticalAlignment.Stretch,
-                Content = content,
-                ToolTip = available
-                    ? $"Open {game.DisplayName} through {GameLibraryService.GetPlatformDisplayName(game.Platform)} emulation."
-                    : $"The saved game file is unavailable: {game.SourcePath}"
-            };
-            ShellTileMotion.Attach(button);
-            button.Click += Game_Click;
-            button.PreviewMouseRightButtonUp += Game_RightClick;
-            GamesPanel.Children.Add(button);
-            if (focusedGameId is not null && string.Equals(focusedGameId, game.GameId, StringComparison.OrdinalIgnoreCase))
-            {
-                refocus = button;
-            }
+            var button = AddGameTile(shown[index]);
+            if (index == focusIndex) refocus = button;
         }
+        if (firstBatch < shown.Count) QueueGameTiles(shown, firstBatch, generation);
+        ScheduleGameArtRefresh();
 
         if (refocus is not null)
         {
@@ -174,6 +146,67 @@ public partial class InstalledLibraryView
         StatusText.Text = _games.Count == 0
             ? "No games have been added for this GrevID yet."
             : $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")} in this GrevID's library. A/Enter plays • hold A or right-click a game for more.";
+    }
+
+    private const int InitialGameTiles = 48;
+    private const int GameTileBatch = 40;
+    private int _gameRenderGeneration;
+
+    private void QueueGameTiles(IReadOnlyList<GameLibraryEntry> shown, int start, int generation)
+    {
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+        {
+            if (generation != _gameRenderGeneration || _page != LibraryPage.Games) return;
+            var end = Math.Min(shown.Count, start + GameTileBatch);
+            for (var index = start; index < end; index++) AddGameTile(shown[index]);
+            if (end < shown.Count) QueueGameTiles(shown, end, generation);
+            ScheduleGameArtRefresh();
+        }));
+    }
+
+    private Button AddGameTile(GameLibraryEntry game)
+    {
+        var available = GameLibraryService.IsSourceAvailable(game);
+        var tileColor = GameArtworkFactory.GetTileColor(game);
+        FrameworkElement tile;
+        if (string.IsNullOrWhiteSpace(game.TileMediaPath))
+        {
+            var emulatorPackage = _storeCatalog.Find(game.Platform == GamePlatform.PlayStation2 ? "pcsx2" : "retroarch");
+            tile = AppArtworkFactory.CreateTile(game.DisplayName, emulatorPackage?.Presentation.IconAsset, tileColor);
+        }
+        else
+        {
+            tile = CreateLazyArtTile(game.TileMediaPath, tileColor);
+        }
+
+        var content = new Grid();
+        content.Children.Add(tile);
+        content.Children.Add(GameArtworkFactory.CreateConsoleMark(game, available));
+        if (IsFavouriteGame(game))
+        {
+            content.Children.Add(CreateFavouriteBadge(game));
+        }
+
+        var button = new Button
+        {
+            Style = (Style)FindResource("SharpTileButtonStyle"),
+            Width = DefaultThemeMetrics.AppTileWidth,
+            Height = DefaultThemeMetrics.AppTileHeight,
+            Margin = new Thickness(8),
+            Padding = new Thickness(0),
+            Tag = game,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+            Content = content,
+            ToolTip = available
+                ? $"Open {game.DisplayName} through {GameLibraryService.GetPlatformDisplayName(game.Platform)} emulation."
+                : $"The saved game file is unavailable: {game.SourcePath}"
+        };
+        ShellTileMotion.Attach(button);
+        button.Click += Game_Click;
+        button.PreviewMouseRightButtonUp += Game_RightClick;
+        GamesPanel.Children.Add(button);
+        return button;
     }
 
     private void Game_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

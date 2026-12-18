@@ -5,8 +5,9 @@ namespace Grevstation.Presentation;
 
 /// <summary>
 /// The drifting, twinkling dots from grev.dad's background. Decoration only, so it stays cheap and
-/// out of the way: about one dot per 16,000 px² (at most 90), drawn at up to 30 frames a second,
-/// and fully stopped — no frame callback at all — while hidden, paused (Grevstation is behind a game
+/// out of the way: about one dot per 16,000 px² (at most 90). It has no clock of its own: the shell's
+/// ambient timer calls <see cref="Advance"/> a few times a second, so it never makes WPF render at
+/// the display's full refresh rate. Nothing moves while hidden, paused (Grevstation is behind a game
 /// or minimised) or turned off with the Ambient background setting.
 /// </summary>
 public sealed class AmbientDotField : FrameworkElement
@@ -14,15 +15,11 @@ public sealed class AmbientDotField : FrameworkElement
     private sealed class Dot
     {
         public double X, Y, Vx, Vy, Radius, Alpha, Twinkle;
-        public Brush Fill = Brushes.White;
+        public Color Color = Colors.White;
     }
 
-    private const double FrameSeconds = 1.0 / 30;
     private readonly List<Dot> _dots = [];
     private readonly Random _random = new();
-    private TimeSpan _lastFrame;
-    private double _pending;
-    private bool _hooked;
     private bool _isRunning;
     private bool _isPaused;
     private Color _accent = Color.FromRgb(125, 147, 255);
@@ -31,7 +28,6 @@ public sealed class AmbientDotField : FrameworkElement
     {
         IsHitTestVisible = false;
         Focusable = false;
-        IsVisibleChanged += (_, _) => UpdateHook();
         SizeChanged += (_, _) => Populate();
     }
 
@@ -39,14 +35,14 @@ public sealed class AmbientDotField : FrameworkElement
     public bool IsRunning
     {
         get => _isRunning;
-        set { _isRunning = value; UpdateHook(); InvalidateVisual(); }
+        set { _isRunning = value; InvalidateVisual(); }
     }
 
     /// <summary>Temporarily stop while the window is inactive; the dots resume where they were.</summary>
     public bool IsPaused
     {
         get => _isPaused;
-        set { _isPaused = value; UpdateHook(); }
+        set => _isPaused = value;
     }
 
     /// <summary>The theme accent; most dots take this colour, the rest the site's violet, cyan and white.</summary>
@@ -63,14 +59,13 @@ public sealed class AmbientDotField : FrameworkElement
     private void Populate()
     {
         _dots.Clear();
+        _brushes.Clear();
         if (ActualWidth <= 0 || ActualHeight <= 0) return;
         var palette = Palette;
         var count = (int)Math.Min(90, ActualWidth * ActualHeight / 16000);
         for (var i = 0; i < count; i++)
         {
             var color = palette[_random.Next(palette.Length)];
-            var fill = new SolidColorBrush(color);
-            fill.Freeze();
             _dots.Add(new Dot
             {
                 X = _random.NextDouble() * ActualWidth,
@@ -80,35 +75,17 @@ public sealed class AmbientDotField : FrameworkElement
                 Radius = _random.NextDouble() * 1.5 + .6,
                 Alpha = (_random.NextDouble() * .45 + .2) * .85,
                 Twinkle = _random.NextDouble() * Math.PI * 2,
-                Fill = fill
+                Color = color
             });
         }
         InvalidateVisual();
     }
 
-    private void UpdateHook()
+    /// <summary>One frame from the shell's ambient timer: moves and redraws the dots if they are running.</summary>
+    public void Advance(double seconds)
     {
-        var want = _isRunning && !_isPaused && IsVisible;
-        if (want == _hooked) return;
-        _hooked = want;
-        if (want)
-        {
-            _lastFrame = TimeSpan.Zero;
-            CompositionTarget.Rendering += OnRendering;
-        }
-        else CompositionTarget.Rendering -= OnRendering;
-    }
-
-    private void OnRendering(object? sender, EventArgs e)
-    {
-        var now = (e as RenderingEventArgs)?.RenderingTime ?? TimeSpan.Zero;
-        if (_lastFrame == TimeSpan.Zero) { _lastFrame = now; return; }
-        var dt = Math.Min(0.1, (now - _lastFrame).TotalSeconds);
-        _lastFrame = now;
-        _pending += dt;
-        if (_pending < FrameSeconds) return;
-        Step(_pending);
-        _pending = 0;
+        if (!_isRunning || _isPaused || !IsVisible || _dots.Count == 0) return;
+        Step(Math.Min(0.25, seconds));
         InvalidateVisual();
     }
 
@@ -132,14 +109,29 @@ public sealed class AmbientDotField : FrameworkElement
 
     internal int DotCount => _dots.Count;
 
+    // Brightness is baked into each brush's alpha rather than pushed with PushOpacity: every
+    // PushOpacity is its own off-screen layer, and 90 of them per frame at 4K kept an RTX 3070 about
+    // 30% busy. 32 alpha steps per colour are indistinguishable from smooth on dots this small.
+    private const int AlphaSteps = 32;
+    private readonly Dictionary<(Color Color, int Step), SolidColorBrush> _brushes = new();
+
+    private SolidColorBrush BrushFor(Color color, double opacity)
+    {
+        var step = (int)Math.Round(Math.Clamp(opacity, 0, 1) * AlphaSteps);
+        if (_brushes.TryGetValue((color, step), out var brush)) return brush;
+        brush = new SolidColorBrush(Color.FromArgb((byte)Math.Round(255.0 * step / AlphaSteps), color.R, color.G, color.B));
+        brush.Freeze();
+        _brushes[(color, step)] = brush;
+        return brush;
+    }
+
     protected override void OnRender(DrawingContext dc)
     {
         foreach (var dot in _dots)
         {
             // Twinkle between 50% and 100% of each dot's own brightness, like the site.
-            dc.PushOpacity(dot.Alpha * (.75 + Math.Sin(dot.Twinkle) * .25));
-            dc.DrawEllipse(dot.Fill, null, new Point(dot.X, dot.Y), dot.Radius, dot.Radius);
-            dc.Pop();
+            var opacity = dot.Alpha * (.75 + Math.Sin(dot.Twinkle) * .25);
+            dc.DrawEllipse(BrushFor(dot.Color, opacity), null, new Point(dot.X, dot.Y), dot.Radius, dot.Radius);
         }
     }
 }

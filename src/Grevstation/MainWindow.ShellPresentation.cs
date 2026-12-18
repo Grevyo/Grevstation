@@ -50,11 +50,18 @@ public partial class MainWindow
         ApplyAmbientBackgroundSetting();
         // The grev.dad grid comes and goes with the theme, so re-apply when the theme changes.
         ThemeApplier.LayoutApplied += _ => Dispatcher.BeginInvoke(ApplyAmbientBackgroundSetting);
-        // Pause the drifting dots while Grevstation is behind a game or minimised.
-        Activated += (_, _) => GrevDotField.IsPaused = false;
+        // All background motion stops while Grevstation is behind a game, in the background or minimised.
+        _ambientTimer.Tick += (_, _) => AmbientTick();
+        IsVisibleChanged += (_, _) => UpdateAmbientTimer();
+        Activated += (_, _) =>
+        {
+            GrevDotField.IsPaused = false;
+            UpdateAmbientTimer();
+        };
         Deactivated += (_, _) =>
         {
             GrevDotField.IsPaused = true;
+            UpdateAmbientTimer();
             // Never leave the pointer hidden over another app or a game.
             if (Mouse.OverrideCursor == Cursors.None) Mouse.OverrideCursor = null;
         };
@@ -245,21 +252,65 @@ public partial class MainWindow
         transform.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(.97, 1, MotionDuration(190)) { EasingFunction = easing });
     }
 
+    // The whole ambient background (glows, grid drift and dots) moves on this one slow timer rather
+    // than on WPF animations and a per-frame callback. Those made WPF redraw the full screen at the
+    // display's refresh rate forever; this redraws it 20 times a second, and not at all while
+    // Grevstation is not the active window. Background priority keeps it behind input and page loads.
+    private const double AmbientFramesPerSecond = 20;
+    private readonly DispatcherTimer _ambientTimer = new(DispatcherPriority.Background)
+    {
+        Interval = TimeSpan.FromMilliseconds(1000 / AmbientFramesPerSecond)
+    };
+    private readonly System.Diagnostics.Stopwatch _ambientFrameClock = new();
+    private double _ambientSeconds;
+    private bool _ambientGlowMoving;
+    private bool _ambientGridMoving;
+
+    /// <summary>True while the ambient background is being moved (for tests and diagnostics).</summary>
+    internal bool IsAmbientMotionRunning => _ambientTimer.IsEnabled;
+
     private void ApplyAmbientBackgroundSetting()
     {
-        AmbientBackgroundLayer.Visibility = _shellMotionSettings.AmbientBackgroundEnabled ? Visibility.Visible : Visibility.Collapsed;
-        AmbientGlowOneTransform.BeginAnimation(TranslateTransform.XProperty, null);
-        AmbientGlowOneTransform.BeginAnimation(TranslateTransform.YProperty, null);
-        AmbientGlowTwoTransform.BeginAnimation(TranslateTransform.XProperty, null);
-        AmbientGlowTwoTransform.BeginAnimation(TranslateTransform.YProperty, null);
+        var enabled = _shellMotionSettings.AmbientBackgroundEnabled;
+        AmbientBackgroundLayer.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        _ambientGlowMoving = enabled;
         ApplyGrevGridBackground();
-        if (!_shellMotionSettings.AmbientBackgroundEnabled) return;
-        var duration = TimeSpan.FromSeconds(18 * MotionSpeedFactor);
-        var drift = new SineEase { EasingMode = EasingMode.EaseInOut };
-        AmbientGlowOneTransform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, 150, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = drift });
-        AmbientGlowOneTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, 90, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = drift });
-        AmbientGlowTwoTransform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, -130, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = drift });
-        AmbientGlowTwoTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -70, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = drift });
+        UpdateAmbientTimer();
+    }
+
+    private void UpdateAmbientTimer()
+    {
+        var want = (_ambientGlowMoving || _ambientGridMoving) && IsVisible && IsActive;
+        if (want == _ambientTimer.IsEnabled) return;
+        if (want)
+        {
+            _ambientFrameClock.Restart();
+            _ambientTimer.Start();
+        }
+        else
+        {
+            _ambientTimer.Stop();
+        }
+    }
+
+    private void AmbientTick()
+    {
+        var seconds = Math.Min(0.25, _ambientFrameClock.Elapsed.TotalSeconds);
+        _ambientFrameClock.Restart();
+        _ambientSeconds += seconds / MotionSpeedFactor;
+
+        if (_ambientGlowMoving)
+        {
+            // An 18-second ease-in-out drift there and back, as the old animations did.
+            var phase = (1 - Math.Cos(Math.PI * _ambientSeconds / 18)) / 2;
+            AmbientGlowOneTransform.X = 150 * phase;
+            AmbientGlowOneTransform.Y = 90 * phase;
+            AmbientGlowTwoTransform.X = -130 * phase;
+            AmbientGlowTwoTransform.Y = -70 * phase;
+        }
+
+        if (_ambientGridMoving) GrevGridDrift.Y = _ambientSeconds / 9 * 32 % 32;
+        GrevDotField.Advance(seconds);
     }
 
     /// <summary>
@@ -271,15 +322,13 @@ public partial class MainWindow
         var grid = ThemeApplier.CurrentLayout.BackgroundStyle == HomeBackgroundStyle.Grid;
         var moving = grid && _shellMotionSettings.AmbientBackgroundEnabled;
         GrevGridLayer.Visibility = grid ? Visibility.Visible : Visibility.Collapsed;
-        GrevGridDrift.BeginAnimation(TranslateTransform.YProperty, null);
         var accent = (TryFindResource(ThemeApplier.AccentKey) as SolidColorBrush)?.Color ?? Colors.CornflowerBlue;
         GrevDotField.Accent = accent;
         GrevDotField.IsRunning = moving;
+        _ambientGridMoving = moving;
+        if (!moving) GrevGridDrift.Y = 0;
         if (!grid) return;
         GrevGridLines.Fill = ThemeApplier.CreateGridBrush(accent);
-        if (moving)
-            GrevGridDrift.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(0, 32, TimeSpan.FromSeconds(9 * MotionSpeedFactor)) { RepeatBehavior = RepeatBehavior.Forever });
     }
 
     /// <summary>Plays an interface sound when UI sounds are on, at the chosen volume.</summary>

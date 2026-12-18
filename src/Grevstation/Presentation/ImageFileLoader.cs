@@ -11,7 +11,7 @@ namespace Grevstation.Presentation;
 /// </summary>
 public static class ImageFileLoader
 {
-    private const int CacheLimit = 48;
+    private const int CacheLimit = 192;
     private static readonly object Gate = new();
     private static readonly Dictionary<(string Path, int MaxWidth), (DateTime Written, long Length, BitmapSource Image)> Cache = new();
 

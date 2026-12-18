@@ -63,7 +63,7 @@
                     Click="AddGame_Click" />
         </Grid>
 
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="LibraryScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
                 <StackPanel x:Name="GamesSection" Margin="0,0,0,18">
                     <Grid Margin="8,0,8,8">
