@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Grevstation.Apps;
 using Grevstation.Navigation;
+using Grevstation.Presentation;
 using Grevstation.Store;
 using Grevstation.Store.Installers;
 using Grevstation.Views;
@@ -458,7 +459,12 @@ public partial class MainWindow
         catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or
                                    InvalidOperationException or InvalidDataException or Win32Exception)
         {
-            _grevStoreAppView.ShowStatus($"{action} failed: {ex.Message}");
+            // The page refresh that follows redraws the status line, so the failure is kept and
+            // shown again after it; it is also logged, since the store page is the only other trace.
+            _storeOperationFailure = $"⚠ {action} failed: {ex.Message}";
+            _grevStoreAppView.ShowStatus(_storeOperationFailure);
+            PlayUiSound(ShellSound.Error);
+            LogStoreOperationFailure(package, action, ex);
             return false;
         }
         finally
@@ -469,17 +475,40 @@ public partial class MainWindow
         }
     }
 
+    private string? _storeOperationFailure;
+
     private async Task RefreshAfterStoreOperationAsync(GrevStorePackageDefinition package, string? successMessage)
     {
+        var failure = _storeOperationFailure;
+        _storeOperationFailure = null;
         if (_navigation.Current == Route.GrevStoreApp && _selectedStorePackage == package)
         {
             await RefreshSelectedStorePackageAsync();
             if (!string.IsNullOrWhiteSpace(successMessage))
             {
                 _grevStoreAppView.ShowStatus(successMessage);
+                PlayUiSound(ShellSound.Confirm);
+            }
+            else if (failure is not null)
+            {
+                _grevStoreAppView.ShowStatus(failure);
             }
         }
         RefreshGrevStore();
+    }
+
+    private void LogStoreOperationFailure(GrevStorePackageDefinition package, string action, Exception exception)
+    {
+        try
+        {
+            Directory.CreateDirectory(_paths.Logs);
+            File.AppendAllText(Path.Combine(_paths.Logs, "grevstation-store.log"),
+                $"[{DateTimeOffset.Now:O}] {action} failed for {package.App.AppId} (GrevID {_session.PrimaryUser?.GrevId ?? "none"}){Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Logging must never turn a reported failure into a crash.
+        }
     }
 
     private async Task RemoveGlobalAppFromLibraryAsync(GrevStorePackageDefinition package)

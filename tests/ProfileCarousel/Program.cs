@@ -315,6 +315,94 @@ internal static class Program
         Check(Grevstation.Profiles.FavouriteGameService.LibraryGameIds([new("grevhome:game-a","A"),new("web:halo","Halo"),new("grevhome:","Empty")]).SetEquals(["game-a"]),
             "Only library favourites (grevhome: keys) become My Games stars");
 
+        // My Games and Installed Apps are separate pages: Home's two tiles must not land on a mix.
+        var pageTitle=(TextBlock)library.FindName("PageTitleText");
+        library.SelectFilter("Games");Pump();
+        Check(pageTitle.Text=="My Games" && library.Page==LibraryPage.Games &&
+              ((FrameworkElement)library.FindName("GamesSection")).Visibility==Visibility.Visible &&
+              ((FrameworkElement)library.FindName("AppsPanel")).Visibility==Visibility.Collapsed &&
+              ((FrameworkElement)library.FindName("AppFiltersPanel")).Visibility==Visibility.Collapsed,"My Games must show only games and the game filters");
+        library.SelectFilter("Emulators");Pump();
+        Check(pageTitle.Text=="Installed Apps" && library.Page==LibraryPage.Apps &&
+              ((FrameworkElement)library.FindName("GamesSection")).Visibility==Visibility.Collapsed &&
+              ((FrameworkElement)library.FindName("GameFiltersPanel")).Visibility==Visibility.Collapsed &&
+              gamesPanel.Children.Count==0,"Installed Apps must show only apps");
+        Check(((Button)library.FindName("EmulatorsFilterButton")).ReadLocalValue(Control.BorderBrushProperty)!=DependencyProperty.UnsetValue &&
+              ((Button)library.FindName("AllFilterButton")).ReadLocalValue(Control.BorderBrushProperty)==DependencyProperty.UnsetValue,
+            "Home's filter name must select the matching app filter and mark it");
+        Check(library.FindName("GamesFilterButton") is null,"Installed Apps must not offer a Games filter any more");
+
+        // Game filters: name search, platform, favourites/ready, sort and clear.
+        library.SelectFilter("Games");
+        Grevstation.Games.GameLibraryEntry Game(string id,string name,Grevstation.Games.GamePlatform platform,int day)=>
+            new(id,name,platform,Path.Combine(Path.GetTempPath(),id+".iso"),new DateTimeOffset(2026,1,day,0,0,0,TimeSpan.Zero));
+        var zelda=Game("z","Zelda",Grevstation.Games.GamePlatform.Nintendo64,1);
+        var mario=Game("m","Mario Kart",Grevstation.Games.GamePlatform.Nintendo64,3);
+        var gt=Game("g","Gran Turismo",Grevstation.Games.GamePlatform.PlayStation2,2);
+        library.SetGames([zelda,mario,gt],player);
+        library.SetFavouriteGames(new HashSet<string>(["g"],StringComparer.OrdinalIgnoreCase));Pump();
+        string[] Shown()=>gamesPanel.Children.OfType<Button>().Select(tile=>((Grevstation.Games.GameLibraryEntry)tile.Tag).GameId).ToArray();
+        var countText=(TextBlock)library.FindName("GamesCountText");
+        library.SetGameSearch("KART");Pump();
+        Check(Shown().SequenceEqual(["m"]) && countText.Text=="1 of 3 games","Search must match any part of a game's name, any case");
+        library.SetGameSearch("");
+        var platformButton=(Button)library.FindName("GamePlatformButton");
+        platformButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        var firstPlatform=library.GamePlatformFilter;
+        Check(firstPlatform is not null && Shown().All(id=>new[]{zelda,mario,gt}.Single(game=>game.GameId==id).Platform==firstPlatform) &&
+              ((string)platformButton.Content).StartsWith("Platform: ") && (string)platformButton.Content!="Platform: All","Platform must step to a platform the player has and filter by it");
+        platformButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        platformButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(library.GamePlatformFilter is null && Shown().Length==3,"Platform must cycle back to All after the player's last platform");
+        ((Button)library.FindName("GameShowButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(library.GameShow==GameShowFilter.Favourites && Shown().SequenceEqual(["g"]),"Show must narrow to favourites");
+        ((Button)library.FindName("GameShowButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(library.GameShow==GameShowFilter.ReadyToPlay && Shown().Length==0,"Ready to play must hide games whose files are missing");
+        ((Button)library.FindName("GameShowButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var sortButton=(Button)library.FindName("GameSortButton");
+        sortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(library.GameSort==GameSortOrder.NameAToZ && Shown().SequenceEqual(["g","m","z"]),"Sort A to Z");
+        sortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(Shown().SequenceEqual(["m","g","z"]),"Sort recently added");
+        sortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(Shown().SequenceEqual(["m","z","g"]),"Sort by platform, then name");
+        library.SetGameSearch("zz");
+        ((Button)library.FindName("GameClearFiltersButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(Shown().SequenceEqual(["g","z","m"]) && library.GameSearch=="" && !((Button)library.FindName("GameClearFiltersButton")).IsEnabled,
+            "Clear filters must restore every game in favourites-first order");
+
+        // Smooth focus scrolling: the row glides to a focused tile instead of jumping, and ends
+        // exactly where WPF would have put it.
+        var glideRow=new StackPanel{Orientation=Orientation.Horizontal};
+        for(var index=0;index<12;index++)glideRow.Children.Add(new Button{Width=150,Height=80,Content=index.ToString()});
+        var glide=new ScrollViewer{HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,CanContentScroll=false,Content=glideRow,Width=600,Height=100};
+        window.Content=glide;window.UpdateLayout();Pump();
+        ShellSmoothScroll.Register();ShellSmoothScroll.Enabled=true;ShellSmoothScroll.DurationMilliseconds=200;
+        try
+        {
+            ((Button)glideRow.Children[8]).Focus();Pump();
+            var early=glide.HorizontalOffset;
+            var waited=System.Diagnostics.Stopwatch.StartNew();
+            while(waited.ElapsedMilliseconds<600){Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.Background);Thread.Sleep(10);}
+            Pump();
+            Check(early<600-1 && Math.Abs(glide.HorizontalOffset-(9*150-600))<1,$"Focus scrolling must glide to the tile (started {early:0}, ended {glide.HorizontalOffset:0})");
+        }
+        finally { ShellSmoothScroll.Enabled=false; }
+
+        // Background refreshes rebuild rows: the reveal only replays for new content, and focus stays in the row.
+        var revealRow=new StackPanel();
+        revealRow.Children.Add(new Button{Content="one"});revealRow.Children.Add(new Button{Content="two"});
+        window.Content=revealRow;window.UpdateLayout();Pump();
+        ShellTileMotion.PlayRevealIfChanged(revealRow,"one|two");
+        var firstReveal=revealRow.Children[0].HasAnimatedProperties;
+        revealRow.Children[0].BeginAnimation(UIElement.OpacityProperty,null);revealRow.Children[0].ClearValue(UIElement.OpacityProperty);
+        ShellTileMotion.PlayRevealIfChanged(revealRow,"one|two");
+        Check(firstReveal && !revealRow.Children[0].HasAnimatedProperties && revealRow.Children[0].Opacity==1,"An unchanged row must not replay its reveal");
+        ((Button)revealRow.Children[1]).Focus();
+        ShellTileMotion.RebuildKeepingFocus(revealRow,()=>{revealRow.Children.Clear();revealRow.Children.Add(new Button{Content="uno"});revealRow.Children.Add(new Button{Content="dos"});});
+        Check(Keyboard.FocusedElement is Button{Content:"dos"},"Rebuilding a row must keep focus on the same position");
+        window.Content=library;
+
         void OpenGameMenu(Button tile)
         {
             tile.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Right){RoutedEvent=UIElement.PreviewMouseRightButtonUpEvent});
@@ -402,7 +490,7 @@ internal static class Program
             if(Directory.Exists(guestRoot))Directory.Delete(guestRoot,true);
         }
         window.Close();
-        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites, account reset, interface sounds, scroll bars and password masking.");
+        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites, separate My Games and Installed Apps pages, game filters, smooth focus scrolling, quiet row refreshes, account reset, interface sounds, scroll bars and password masking.");
         app.Shutdown();
     }
     private static void Pump()=>Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);

@@ -35,6 +35,10 @@ public static class ShellTileMotion
     /// </summary>
     public static void Configure(ShellMotionSettings settings) => _settings = settings;
 
+    /// <summary>True while the controller is in use: a tile under a parked mouse pointer then no
+    /// longer looks selected, so the only highlighted tile is the one the controller is on.</summary>
+    public static bool HoverSuppressed { get; set; }
+
     /// <summary>
     /// The active theme's focus style: how far a focused tile grows, its glow colour (the theme's
     /// accent) and whether it glows at all. Motion settings can still turn motion off entirely.
@@ -90,7 +94,7 @@ public static class ShellTileMotion
         // Each toggle keeps its own meaning: "Tile hover effects" governs the mouse, "Tile focus
         // animation" governs controller/keyboard focus. A tile only rises for a state whose
         // setting is on, so turning one off never silently disables the other.
-        var hovered = button.IsMouseOver && _settings.TileHoverEffectsEnabled;
+        var hovered = button.IsMouseOver && !HoverSuppressed && _settings.TileHoverEffectsEnabled;
         var focused = button.IsKeyboardFocused && _settings.TileFocusAnimationEnabled;
         var active = button.IsEnabled && (hovered || focused);
         var moves = ActiveScale > 1.0001;
@@ -132,6 +136,49 @@ public static class ShellTileMotion
     /// Fades and lifts tiles into place in sequence when a carousel or grid is first populated.
     /// The stagger is capped so a long library does not take seconds to appear.
     /// </summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Panel, string> RevealedContent = new();
+
+    /// <summary>
+    /// Plays the reveal only when a row's contents actually changed. Rows such as Friends are
+    /// rebuilt on every background refresh; replaying the fade and rise each time made Home look
+    /// like it was jumping while nothing had changed.
+    /// </summary>
+    public static void PlayRevealIfChanged(Panel panel, string contentKey)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        if (RevealedContent.TryGetValue(panel, out var previous) && previous == contentKey) return;
+        RevealedContent.AddOrUpdate(panel, contentKey);
+        PlayReveal(panel.Children.OfType<FrameworkElement>());
+    }
+
+    /// <summary>
+    /// Rebuilds a row's tiles while keeping controller focus in it: if a tile in the row had
+    /// focus, the tile at the same position (or the last one) gets it back afterwards.
+    /// </summary>
+    public static void RebuildKeepingFocus(Panel panel, Action rebuild)
+    {
+        ArgumentNullException.ThrowIfNull(rebuild);
+        var focusedIndex = FocusedIndex(panel);
+        rebuild();
+        RestoreFocus(panel, focusedIndex);
+    }
+
+    /// <summary>The position of the tile in a row that has keyboard focus, or -1.</summary>
+    public static int FocusedIndex(Panel panel)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        return panel.Children.OfType<UIElement>().ToList().FindIndex(child => child.IsKeyboardFocusWithin);
+    }
+
+    /// <summary>Gives focus back to the tile at <paramref name="index"/> (or the row's last tile).</summary>
+    public static void RestoreFocus(Panel panel, int index)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        if (index < 0) return;
+        var tiles = panel.Children.OfType<UIElement>().Where(child => child.Focusable && child.IsEnabled).ToList();
+        if (tiles.Count > 0) tiles[Math.Min(index, tiles.Count - 1)].Focus();
+    }
+
     public static void PlayReveal(IEnumerable<FrameworkElement> tiles)
     {
         ArgumentNullException.ThrowIfNull(tiles);

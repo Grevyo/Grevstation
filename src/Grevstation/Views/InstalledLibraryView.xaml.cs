@@ -10,8 +10,17 @@ using Grevstation.Games;
 
 namespace Grevstation.Views;
 
+/// <summary>The two pages this view shows: Home's My Games and Installed Apps tiles each open
+/// their own, so neither lands on a mix of both.</summary>
+public enum LibraryPage
+{
+    Apps,
+    Games
+}
+
 public partial class InstalledLibraryView : UserControl
 {
+    private LibraryPage _page = LibraryPage.Games;
     private readonly GrevStoreCatalogService _storeCatalog = new();
     private IReadOnlyList<InstalledAppEntry> _entries = Array.Empty<InstalledAppEntry>();
     private IReadOnlyList<LaunchSessionSnapshot> _runningSessions = Array.Empty<LaunchSessionSnapshot>();
@@ -47,6 +56,40 @@ public partial class InstalledLibraryView : UserControl
     public InstalledLibraryView()
     {
         InitializeComponent();
+        InitializeGameFilters();
+        ApplyPageChrome();
+    }
+
+    public LibraryPage Page => _page;
+
+    /// <summary>Switches between My Games and Installed Apps.</summary>
+    public void ShowPage(LibraryPage page)
+    {
+        _page = page;
+        ApplyPageChrome();
+        Render();
+        RenderGames();
+    }
+
+    private void ApplyPageChrome()
+    {
+        var games = _page == LibraryPage.Games;
+        PageTitleText.Text = games ? "My Games" : "Installed Apps";
+        AppFiltersPanel.Visibility = games ? Visibility.Collapsed : Visibility.Visible;
+        GameFiltersPanel.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
+        AddGameButton.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
+        GamesSection.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
+        AppsPanel.Visibility = games ? Visibility.Collapsed : Visibility.Visible;
+        if (games) EmptyText.Visibility = Visibility.Collapsed;
+        foreach (var button in AppFiltersPanel.Children.OfType<Button>())
+            MarkActive(button, Equals(button.Tag, _filter));
+    }
+
+    /// <summary>The chosen filter keeps an accent border so the player can see what is applied.</summary>
+    private static void MarkActive(Button button, bool active)
+    {
+        if (active) button.SetResourceReference(Control.BorderBrushProperty, "AccentBrush");
+        else button.ClearValue(Control.BorderBrushProperty);
     }
 
     public void SetLibrary(IReadOnlyList<InstalledAppEntry> entries, SessionUser? primaryUser)
@@ -55,7 +98,6 @@ public partial class InstalledLibraryView : UserControl
         CloseActionMenu(returnFocus: false);
         _entries = entries;
         _primaryUser = primaryUser;
-        _filter = "All";
 
         ContextText.Text = primaryUser is null
             ? "No primary user."
@@ -66,11 +108,24 @@ public partial class InstalledLibraryView : UserControl
         Render();
     }
 
+    /// <summary>Opens a page by name: "Games" is My Games; "Apps", "Emulators", "Tools" or
+    /// "All" open Installed Apps with that filter.</summary>
     public void SelectFilter(string filter)
     {
-        _filter = filter is "Games" or "Apps" or "Emulators" or "Tools" ? filter : "All";
-        Render();
-        RenderGames();
+        if (string.Equals(filter, "Games", StringComparison.OrdinalIgnoreCase))
+        {
+            ShowPage(LibraryPage.Games);
+            return;
+        }
+        // The buttons' tags are the app kinds; the names Home and other callers use map onto them.
+        _filter = filter switch
+        {
+            "Apps" or "Application" => "Application",
+            "Emulators" or "Emulator" => "Emulator",
+            "Tools" or "Utility" => "Utility",
+            _ => "All"
+        };
+        ShowPage(LibraryPage.Apps);
     }
 
     public void SetRunningSessions(IReadOnlyList<LaunchSessionSnapshot> sessions)
@@ -218,6 +273,7 @@ public partial class InstalledLibraryView : UserControl
     private void Render()
     {
         AppsPanel.Children.Clear();
+        if (_page == LibraryPage.Games) return;
 
         var visible = _entries.Where(MatchesFilter).ToArray();
         EmptyText.Visibility = visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -491,6 +547,7 @@ public partial class InstalledLibraryView : UserControl
         if (sender is Button { Tag: string filter })
         {
             _filter = filter;
+            ApplyPageChrome();
             Render();
         }
     }

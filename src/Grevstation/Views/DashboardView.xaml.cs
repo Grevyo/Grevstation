@@ -181,6 +181,7 @@ public partial class DashboardView : UserControl
             ContinueButton.Content = null;
         }
 
+        var focusedRecentIndex = ShellTileMotion.FocusedIndex(RecentAppsPanel);
         foreach (var old in RecentAppsPanel.Children.OfType<Button>()) _tileTitles.Remove(old);
         RecentAppsPanel.Children.Clear();
         var recentItems = snapshot.RecentlyUsed
@@ -197,7 +198,8 @@ public partial class DashboardView : UserControl
             RecentAppsPanel.Children.Add(button);
         }
 
-        ShellTileMotion.PlayReveal(RecentAppsPanel.Children.OfType<FrameworkElement>());
+        ShellTileMotion.PlayRevealIfChanged(RecentAppsPanel, string.Join("|", recentItems.Select(item => item.AppId)));
+        ShellTileMotion.RestoreFocus(RecentAppsPanel, focusedRecentIndex);
 
         _recentAvailable = snapshot.AppsPlayed > 0;
         RefreshSections();
@@ -245,6 +247,7 @@ public partial class DashboardView : UserControl
     public void SetFriends(bool available, IReadOnlyList<GrevDadFriend> friends, bool offline)
     {
         _friendsAvailable = available;
+        var focusedFriendIndex = ShellTileMotion.FocusedIndex(FriendsPanel);
         foreach (var old in FriendsPanel.Children.OfType<Button>()) _tileTitles.Remove(old);
         FriendsPanel.Children.Clear();
         RefreshSections();
@@ -275,7 +278,9 @@ public partial class DashboardView : UserControl
             ApplyTileMetrics(friendButton, keepSize: true);
         }
 
-        ShellTileMotion.PlayReveal(FriendsPanel.Children.OfType<FrameworkElement>());
+        // Friends refresh in the background; only a changed friend list replays the reveal.
+        ShellTileMotion.PlayRevealIfChanged(FriendsPanel, string.Join("|", friends.Select(friend => friend.UserId).Order()));
+        ShellTileMotion.RestoreFocus(FriendsPanel, focusedFriendIndex);
     }
 
     public bool BeginControllerTilePress()

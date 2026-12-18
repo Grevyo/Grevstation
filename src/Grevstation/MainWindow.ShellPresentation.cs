@@ -45,12 +45,19 @@ public partial class MainWindow
             PlayUiSound(StoreModalOverlay.IsVisible ? ShellSound.MenuOpen : ShellSound.MenuClose);
         };
         ShellTileMotion.Configure(_shellMotionSettings);
+        ShellSmoothScroll.Register();
+        ConfigureSmoothScroll(_shellMotionSettings);
         ApplyAmbientBackgroundSetting();
         // The grev.dad grid comes and goes with the theme, so re-apply when the theme changes.
         ThemeApplier.LayoutApplied += _ => Dispatcher.BeginInvoke(ApplyAmbientBackgroundSetting);
         // Pause the drifting dots while Grevstation is behind a game or minimised.
         Activated += (_, _) => GrevDotField.IsPaused = false;
-        Deactivated += (_, _) => GrevDotField.IsPaused = true;
+        Deactivated += (_, _) =>
+        {
+            GrevDotField.IsPaused = true;
+            // Never leave the pointer hidden over another app or a game.
+            if (Mouse.OverrideCursor == Cursors.None) Mouse.OverrideCursor = null;
+        };
     }
 
     private async Task SaveMotionSettingsAsync(ShellMotionSettings settings)
@@ -66,6 +73,7 @@ public partial class MainWindow
             if (settings.StartupSoundEnabled && !previous.StartupSoundEnabled)
                 _shellFeedback.Play(ShellSound.Startup, settings.UiSoundVolumePercent);
             ShellTileMotion.Configure(settings);
+            ConfigureSmoothScroll(settings);
             _settingsView.SetMotionSettings(settings);
             _overlayWindow.ConfigurePresentation(settings);
             if (!settings.ScreenTransitionsEnabled) ResetRouteAnimation();
@@ -78,6 +86,18 @@ public partial class MainWindow
             _settingsView.SetMotionSettings(_shellMotionSettings);
             _settingsView.ShowMotionStatus($"Could not save these settings: {ex.Message}");
         }
+    }
+
+    /// <summary>Focus scrolling glides with the tile focus animation and follows animation speed.</summary>
+    private void ConfigureSmoothScroll(ShellMotionSettings settings)
+    {
+        ShellSmoothScroll.Enabled = settings.TileFocusAnimationEnabled;
+        ShellSmoothScroll.DurationMilliseconds = 170 * settings.AnimationSpeed switch
+        {
+            ShellAnimationSpeed.Relaxed => 1.35,
+            ShellAnimationSpeed.Fast => .72,
+            _ => 1
+        };
     }
 
     private void AnimateRouteTransition(NavigationTransition? transition)
@@ -199,6 +219,8 @@ public partial class MainWindow
     /// </summary>
     private void PresentationFocusChanged(object sender, KeyboardFocusChangedEventArgs e)
     {
+        if (e.NewFocus is Control newControl and not ScrollViewer and not TextBox && Window.GetWindow(newControl) == this)
+            _lastFocusedControl = new WeakReference<Control>(newControl);
         if (e.OldFocus is Button oldButton) ShellTileMotion.Settle(oldButton);
         if (e.NewFocus is not Button newButton) return;
         ShellTileMotion.Attach(newButton);
@@ -277,9 +299,21 @@ public partial class MainWindow
         return current is ButtonBase { IsEnabled: true, IsVisible: true } button ? button : null;
     }
 
+    private Point? _lastMouseScreenPosition;
+    private bool _mouseUsedSinceControllerInput;
+    private WeakReference<Control>? _lastFocusedControl;
+
     private void PresentationMouseMove(object sender, MouseEventArgs e)
     {
         if (_startupIntroPlaying) return;
+        // WPF also raises MouseMove when a layout change slides a new element under a still
+        // pointer (a carousel scrolling under a parked mouse). Only a real movement counts as the
+        // player picking the mouse back up.
+        var position = PointToScreen(e.GetPosition(this));
+        if (_lastMouseScreenPosition is { } last && (position - last).Length < 2) return;
+        _lastMouseScreenPosition = position;
+        EnterMouseMode();
+
         var button = FindSoundButton(e.OriginalSource);
         if (ReferenceEquals(button, _mouseHoverButton)) return;
         _mouseHoverButton = button;
@@ -292,8 +326,96 @@ public partial class MainWindow
 
     private void PresentationMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (_startupIntroPlaying || e.ChangedButton != MouseButton.Left) return;
+        if (_startupIntroPlaying) return;
+        EnterMouseMode();
+        if (e.ChangedButton != MouseButton.Left) return;
         if (FindSoundButton(e.OriginalSource) is not null) PlayUiSound(ShellSound.Select);
+    }
+
+    /// <summary>The mouse is in use: show the pointer and let hover highlight tiles again.</summary>
+    private void EnterMouseMode()
+    {
+        _mouseUsedSinceControllerInput = true;
+        if (Mouse.OverrideCursor == Cursors.None) Mouse.OverrideCursor = null;
+        if (ShellTileMotion.HoverSuppressed)
+        {
+            ShellTileMotion.HoverSuppressed = false;
+            if (_mouseHoverButton is Button hovered) ShellTileMotion.Settle(hovered);
+        }
+    }
+
+    /// <summary>
+    /// A controller or keyboard press after the mouse was used. The pointer and its hover glow are
+    /// hidden (so only one tile ever looks selected), and when focus is not on something the
+    /// player can see, the press first puts it back instead of being lost: on the tile under the
+    /// pointer, else where the controller last was, else the first reachable button. Returns true
+    /// when that press was spent restoring focus.
+    /// </summary>
+    private bool ResumeControllerFocus(InputAction action)
+    {
+        // The Guide overlay is its own window with its own focus, and a background Grevstation
+        // (a game in front) must never move focus or hide the pointer.
+        if (_overlayWindow.IsOpen || !IsActive) return false;
+        var mouseWasUsed = _mouseUsedSinceControllerInput;
+        _mouseUsedSinceControllerInput = false;
+        if (mouseWasUsed && Mouse.OverrideCursor is null && IsActive) Mouse.OverrideCursor = Cursors.None;
+        if (!ShellTileMotion.HoverSuppressed)
+        {
+            ShellTileMotion.HoverSuppressed = true;
+            if (_mouseHoverButton is Button hovered && !hovered.IsKeyboardFocused) ShellTileMotion.Settle(hovered);
+        }
+
+        if (action == InputAction.Back) return false;
+        if (Keyboard.FocusedElement is TextBox) return false;
+
+        // The player was pointing at a tile: carry on from there, as if the controller had moved to it.
+        if (mouseWasUsed && _mouseHoverButton is { IsMouseOver: true } pointed && IsUsableFocusTarget(pointed) &&
+            !pointed.IsKeyboardFocused)
+        {
+            pointed.Focus();
+            return action != InputAction.Accept;
+        }
+
+        if (Keyboard.FocusedElement is Control current and not ScrollViewer && IsUsableFocusTarget(current)) return false;
+
+        if (_lastFocusedControl?.TryGetTarget(out var previous) == true && IsUsableFocusTarget(previous))
+            previous.Focus();
+        else
+            FocusFirstReachableButton();
+        return true;
+    }
+
+    /// <summary>A focus target the player can actually see and reach: shown, enabled, in this
+    /// window and not covered by an overlay (the hit test at its centre lands on it).</summary>
+    private bool IsUsableFocusTarget(Control control)
+    {
+        if (!control.IsVisible || !control.IsEnabled || !control.Focusable) return false;
+        if (Window.GetWindow(control) != this || control.ActualWidth < 1 || control.ActualHeight < 1) return false;
+        try
+        {
+            var centre = control.TranslatePoint(new Point(control.ActualWidth / 2, control.ActualHeight / 2), this);
+            var hit = InputHitTest(centre) as DependencyObject;
+            while (hit is not null && !ReferenceEquals(hit, control))
+                hit = hit is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(hit) : LogicalTreeHelper.GetParent(hit);
+            return hit is not null;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private void FocusFirstReachableButton()
+    {
+        if (GetOpenControllerKeyboard() is { } controllerKeyboard)
+        {
+            controllerKeyboard.FocusInitial();
+            return;
+        }
+        // Only a button that is not covered counts, so an open overlay's buttons win over the page.
+        var candidate = FindVisualChildren<Button>(this).FirstOrDefault(IsUsableFocusTarget);
+        if (candidate is not null) candidate.Focus();
+        else FocusFirstButton();
     }
 
     private void HandlePresentationInputFeedback(InputAction action, int? controllerIndex)
