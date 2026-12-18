@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Grevstation.Navigation;
+using Grevstation.Presentation;
 
 namespace Grevstation;
 
@@ -74,6 +75,7 @@ public partial class MainWindow
 
         var transition = _pendingShellNavigationTransition;
         AnimateRouteTransition(transition);
+        if (transition?.Kind is NavigationTransitionKind.Forward or NavigationTransitionKind.SameRoutePush) PlayUiSound(ShellSound.PageOpen);
         var backBookmark = _pendingBackFocusBookmark;
         _pendingBackFocusBookmark = null;
         var requestVersion = ++_shellFocusRequestVersion;

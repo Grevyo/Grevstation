@@ -292,6 +292,7 @@ public partial class MainWindow : Window
 
         _loginView.ClearStatus();
         _session.SignInLocal(request.Profile, request.ControllerIndex);
+        PlayUiSound(ShellSound.SignIn);
 
         if (_profileManagementSignInPending)
         {
@@ -650,12 +651,14 @@ public partial class MainWindow : Window
             var launched = await _runtimeSessions.LaunchAsync(entry, _session, keepShellHidden);
             _foregroundLaunchSessionId = launched.LaunchSessionId;
             _installedLibraryView.ShowLaunchStarted(launched);
+            PlayUiSound(ShellSound.Confirm);
             UpdateRuntimeSurfaces();
             Hide();
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception)
         {
             _installedLibraryView.ShowLaunchError(ex.Message);
+            PlayUiSound(ShellSound.Error);
         }
     }
 
@@ -1139,7 +1142,9 @@ public partial class MainWindow : Window
 
     private void UpdateControllerStatus(ControllerConnectionEventArgs change)
     {
+        var wasConnected = _controllers[change.ControllerIndex];
         _controllers[change.ControllerIndex] = change.IsConnected;
+        if (wasConnected != change.IsConnected) PlayUiSound(change.IsConnected ? ShellSound.ControllerConnected : ShellSound.ControllerDisconnected);
         RefreshSessionSurfaces();
     }
 

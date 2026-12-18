@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using Grevstation.Games;
+using Grevstation.Presentation;
 using Grevstation.Navigation;
 using Grevstation.Profiles;
 using Grevstation.Views;
@@ -197,6 +198,7 @@ public partial class MainWindow
                 GameLibraryService.GetPlatformDisplayName(game.Platform),
                 ContentId: game.GameId);
             var isFavourite = await _grevDad.ToggleFavouriteGameAsync(primary.GrevId, favourite);
+            PlayUiSound(isFavourite ? ShellSound.Favourite : ShellSound.Back);
             return (isFavourite, isFavourite ? $"{game.DisplayName} added to your favourite games." : $"{game.DisplayName} removed from your favourite games.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -640,6 +642,7 @@ public partial class MainWindow
                 keepShellHiddenWhileRunning: true);
             _foregroundLaunchSessionId = launched.LaunchSessionId;
             _installedLibraryView.ShowLaunchStarted(launched);
+            PlayUiSound(ShellSound.Confirm);
             _dashboardView.ShowStatus($"Starting {game.DisplayName}…");
             UpdateRuntimeSurfaces();
             Hide();
@@ -719,6 +722,7 @@ public partial class MainWindow
         else
         {
             _installedLibraryView.ShowLaunchError(message);
+            PlayUiSound(ShellSound.Error);
         }
     }
 

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -29,13 +30,19 @@ public partial class MainWindow
     {
         AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(PresentationFocusChanged), true);
         AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(PresentationFocusChanged), true);
+        // Mouse users get the same sounds as controller users: a tick when the pointer moves onto
+        // a different button, and the select sound when one is pressed.
+        AddHandler(Mouse.PreviewMouseMoveEvent, new MouseEventHandler(PresentationMouseMove), true);
+        AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(PresentationMouseDown), true);
         PowerMenuOverlay.IsVisibleChanged += (_, _) =>
         {
             if (PowerMenuOverlay.IsVisible) AnimateModalEntrance(PowerMenuCard.IsVisible ? PowerMenuCard : ProfileQuickMenuCard);
+            PlayUiSound(PowerMenuOverlay.IsVisible ? ShellSound.MenuOpen : ShellSound.MenuClose);
         };
         StoreModalOverlay.IsVisibleChanged += (_, _) =>
         {
             if (StoreModalOverlay.IsVisible && StoreModalOverlay.Child is FrameworkElement card) AnimateModalEntrance(card);
+            PlayUiSound(StoreModalOverlay.IsVisible ? ShellSound.MenuOpen : ShellSound.MenuClose);
         };
         ShellTileMotion.Configure(_shellMotionSettings);
         ApplyAmbientBackgroundSetting();
@@ -51,19 +58,25 @@ public partial class MainWindow
         try
         {
             await _shellMotionSettingsService.SaveAsync(settings);
+            var previous = _shellMotionSettings;
             _shellMotionSettings = settings;
+            // Let the player hear what they just chose.
+            if (settings.UiSoundsEnabled && (!previous.UiSoundsEnabled || previous.UiSoundVolumePercent != settings.UiSoundVolumePercent))
+                PlayUiSound(ShellSound.Select);
+            if (settings.StartupSoundEnabled && !previous.StartupSoundEnabled)
+                _shellFeedback.Play(ShellSound.Startup, settings.UiSoundVolumePercent);
             ShellTileMotion.Configure(settings);
             _settingsView.SetMotionSettings(settings);
             _overlayWindow.ConfigurePresentation(settings);
             if (!settings.ScreenTransitionsEnabled) ResetRouteAnimation();
             ApplyAmbientBackgroundSetting();
             if (!settings.DashboardBackgroundsEnabled) ShowDashboardBackground(null);
-            _settingsView.ShowMotionStatus("Theme and motion settings saved for this Grevstation machine.");
+            _settingsView.ShowMotionStatus("Saved for this Grevstation machine.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _settingsView.SetMotionSettings(_shellMotionSettings);
-            _settingsView.ShowMotionStatus($"Could not save theme and motion settings: {ex.Message}");
+            _settingsView.ShowMotionStatus($"Could not save these settings: {ex.Message}");
         }
     }
 
@@ -247,6 +260,42 @@ public partial class MainWindow
                 new DoubleAnimation(0, 32, TimeSpan.FromSeconds(9 * MotionSpeedFactor)) { RepeatBehavior = RepeatBehavior.Forever });
     }
 
+    /// <summary>Plays an interface sound when UI sounds are on, at the chosen volume.</summary>
+    private void PlayUiSound(ShellSound sound)
+    {
+        if (_shellMotionSettings.UiSoundsEnabled) _shellFeedback.Play(sound, _shellMotionSettings.UiSoundVolumePercent);
+    }
+
+    private ButtonBase? _mouseHoverButton;
+    private DateTime _lastMouseHoverSoundUtc;
+
+    private static ButtonBase? FindSoundButton(object? source)
+    {
+        var current = source as DependencyObject;
+        while (current is not null && current is not ButtonBase)
+            current = current is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current);
+        return current is ButtonBase { IsEnabled: true, IsVisible: true } button ? button : null;
+    }
+
+    private void PresentationMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_startupIntroPlaying) return;
+        var button = FindSoundButton(e.OriginalSource);
+        if (ReferenceEquals(button, _mouseHoverButton)) return;
+        _mouseHoverButton = button;
+        // Sweeping the pointer across a row of tiles should tick, not buzz.
+        var now = DateTime.UtcNow;
+        if (button is null || now - _lastMouseHoverSoundUtc < TimeSpan.FromMilliseconds(70)) return;
+        _lastMouseHoverSoundUtc = now;
+        PlayUiSound(ShellSound.Navigate);
+    }
+
+    private void PresentationMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_startupIntroPlaying || e.ChangedButton != MouseButton.Left) return;
+        if (FindSoundButton(e.OriginalSource) is not null) PlayUiSound(ShellSound.Select);
+    }
+
     private void HandlePresentationInputFeedback(InputAction action, int? controllerIndex)
     {
         var sound = action switch
@@ -255,7 +304,7 @@ public partial class MainWindow
             InputAction.Back => ShellSound.Back,
             _ => ShellSound.Navigate
         };
-        if (_shellMotionSettings.UiSoundsEnabled) _shellFeedback.Play(sound, _shellMotionSettings.UiSoundVolumePercent);
+        PlayUiSound(sound);
         if (action == InputAction.Accept && _shellMotionSettings.ButtonPressFeedbackEnabled && Keyboard.FocusedElement is Button button) PulseFocusedButton(button);
         if (controllerIndex.HasValue && _shellMotionSettings.ControllerVibrationEnabled && action is InputAction.Accept or InputAction.Back)
         {

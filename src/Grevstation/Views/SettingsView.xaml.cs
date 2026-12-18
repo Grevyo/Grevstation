@@ -21,12 +21,12 @@ public partial class SettingsView : UserControl
         {
             ["settings-account"] = ["Display name", "Username and GrevID", "Profile identity"],
             ["settings-controller"] = ["Controllers and living-room remotes", "Return Home shortcuts", "Grev Overlay shortcuts", "Hold duration", "Reset shortcuts"],
-            ["settings-audio"] = ["Master volume", "Mute", "Output device"],
+            ["settings-audio"] = ["Master volume", "Mute", "Output device", "Interface sounds", "Startup sound", "Sound volume"],
             ["settings-display"] = ["Resolution", "Refresh rate", "Display mode confirmation"],
             ["settings-connections"] = ["Wi-Fi status", "Wi-Fi networks", "Join new networks", "Bluetooth devices", "Refresh connections"],
             ["settings-system"] = ["Machine and Windows", ".NET runtime", "Storage", "Connected controllers"],
             ["settings-game-scan"] = ["Scan a folder for games", "Add new games automatically", "Automatic console detection", "Box art download"],
-            ["settings-theme"] = ["Screen and Return Home transitions", "Overlay and modal motion", "Tile and button feedback", "Ambient background", "UI and startup sounds", "Sound volume", "Controller vibration", "Animation speed", "Preview intro"],
+            ["settings-theme"] = ["Screen and Return Home transitions", "Overlay and modal motion", "Tile and button feedback", "Ambient background", "Controller vibration", "Animation speed", "Preview intro"],
             ["settings-power"] = ["Sleep", "Restart", "Shut down", "Power confirmation", "Start with Windows"],
             ["settings-updates"] = ["Current version", "Check for updates", "Update now", "Install updates at night", "What's new"],
             ["settings-system-files"] = ["PlayStation 2 BIOS", "PS3 and Vita firmware", "Xbox system files", "Wii U and 3DS keys", "Scan this PC and USB drives"]
@@ -134,13 +134,13 @@ public partial class SettingsView : UserControl
         ButtonPressFeedbackButton.Content = $"Button press feedback: {(settings.ButtonPressFeedbackEnabled ? "On" : "Off")}";
         UiSoundsButton.Content = $"UI sounds: {(settings.UiSoundsEnabled ? "On" : "Off")}";
         StartupSoundButton.Content = $"Startup sound: {(settings.StartupSoundEnabled ? "On" : "Off")}";
-        UiSoundVolumeButton.Content = $"UI sound volume: {settings.UiSoundVolumePercent}%";
+        UiSoundVolumeButton.Content = $"Sound volume: {settings.UiSoundVolumePercent}%";
         ControllerVibrationButton.Content = $"Controller vibration: {(settings.ControllerVibrationEnabled ? "On" : "Off")}";
         AnimationSpeedButton.Content = $"Animation speed: {settings.AnimationSpeed}";
         VibrationStrengthButton.Content = $"Vibration strength: {settings.VibrationStrength}";
     }
 
-    public void ShowMotionStatus(string message) => MotionSettingsStatusText.Text = message;
+    public void ShowMotionStatus(string message) => MotionSettingsStatusText.Text = InterfaceSoundStatusText.Text = message;
 
     private void ScreenTransitions_Click(object sender, RoutedEventArgs e)
     {
@@ -168,7 +168,7 @@ public partial class SettingsView : UserControl
     private void ButtonPressFeedback_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { ButtonPressFeedbackEnabled = !_motionSettings.ButtonPressFeedbackEnabled });
     private void UiSounds_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { UiSoundsEnabled = !_motionSettings.UiSoundsEnabled });
     private void StartupSound_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { StartupSoundEnabled = !_motionSettings.StartupSoundEnabled });
-    private void UiSoundVolume_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { UiSoundVolumePercent = _motionSettings.UiSoundVolumePercent >= 100 ? 25 : _motionSettings.UiSoundVolumePercent + 25 });
+    private void UiSoundVolume_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { UiSoundVolumePercent = _motionSettings.UiSoundVolumePercent >= 100 ? 10 : Math.Min(100, _motionSettings.UiSoundVolumePercent / 10 * 10 + 10) });
     private void ControllerVibration_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { ControllerVibrationEnabled = !_motionSettings.ControllerVibrationEnabled });
     private void AnimationSpeed_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { AnimationSpeed = _motionSettings.AnimationSpeed switch { ShellAnimationSpeed.Relaxed => ShellAnimationSpeed.Normal, ShellAnimationSpeed.Normal => ShellAnimationSpeed.Fast, _ => ShellAnimationSpeed.Relaxed } });
     private void VibrationStrength_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { VibrationStrength = _motionSettings.VibrationStrength switch { ShellVibrationStrength.Low => ShellVibrationStrength.Medium, ShellVibrationStrength.Medium => ShellVibrationStrength.High, _ => ShellVibrationStrength.Low } });

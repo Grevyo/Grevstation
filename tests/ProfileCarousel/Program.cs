@@ -148,7 +148,14 @@ internal static class Program
         Pump();Pump();
         themeTile.Focus();Pump();
         themeTile.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice,Environment.TickCount){RoutedEvent=Mouse.MouseMoveEvent});Pump();
-        Check(previewTitle.Text.Contains("Theme") && previewItems.Items.Count>=9,$"Theme tile must preview every presentation control group (preview showed \"{previewTitle.Text}\" with {previewItems.Items.Count} items, theme tile tag {themeTile.Tag})");
+        Check(previewTitle.Text.Contains("Theme") && previewItems.Items.Count>=7,$"Theme tile must preview every presentation control group (preview showed \"{previewTitle.Text}\" with {previewItems.Items.Count} items, theme tile tag {themeTile.Tag})");
+        var audioTile=(Button)settings.FindName("AudioSectionButton");
+        audioTile.Focus();Pump();
+        audioTile.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice,Environment.TickCount){RoutedEvent=Mouse.MouseMoveEvent});Pump();
+        Check(previewItems.Items.Cast<object>().Any(item=>item?.ToString()=="Interface sounds"),"Audio tile must preview the interface sound settings");
+        Check(FindParent<StackPanel>((Button)settings.FindName("UiSoundsButton"))?.Parent is not null &&
+              IsInside((Button)settings.FindName("UiSoundsButton"),(FrameworkElement)settings.FindName("AudioSection")),"Interface sound settings must live on the Audio page");
+        themeTile.Focus();Pump();
         themeTile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
         Check(((FrameworkElement)settings.FindName("ThemeMotionSection")).IsVisible,"Theme & Motion must have a dedicated controller page");
         ShellMotionSettings? changedMotion=null;
@@ -191,6 +198,32 @@ internal static class Program
         {
             if(Directory.Exists(motionRoot))Directory.Delete(motionRoot,true);
         }
+
+        // Every interface sound must be a valid, short, audible WAV that never clips, and the volume
+        // setting must scale it (a silent sound was what made the old ones easy to miss).
+        foreach(var sound in Enum.GetValues<ShellSound>())
+        {
+            var full=ShellFeedbackPlayer.RenderWave(sound,1);
+            var quiet=ShellFeedbackPlayer.RenderWave(sound,.25);
+            static int Peak(byte[] wave){var peak=0;for(var i=44;i+1<wave.Length;i+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(wave,i)));return peak;}
+            var seconds=(full.Length-44)/2/44100d;
+            Check(System.Text.Encoding.ASCII.GetString(full,0,4)=="RIFF" && System.Text.Encoding.ASCII.GetString(full,8,4)=="WAVE" && BitConverter.ToInt32(full,40)==full.Length-44,$"{sound} sound must be a valid WAV file");
+            Check(seconds is >0.03 and <2.5,$"{sound} sound must be short ({seconds:0.00}s)");
+            Check(Peak(full) is >12000 and <=16400,$"{sound} sound must be clearly audible without clipping (peak {Peak(full)})");
+            Check(Math.Abs(Peak(quiet)-Peak(full)/4)<=2,$"{sound} sound must follow the volume setting");
+        }
+
+        // Controller-first: scroll bars are thin themed rails with no arrow buttons, and never take focus.
+        var scroller=new ScrollViewer{Width=200,Height=100,VerticalScrollBarVisibility=ScrollBarVisibility.Visible,Content=new Border{Height=600}};
+        var scrollHost=new Window{Content=scroller,Width=240,Height=140,WindowStyle=WindowStyle.None,ShowInTaskbar=false,
+            WindowStartupLocation=WindowStartupLocation.Manual,Left=SystemParameters.VirtualScreenLeft+SystemParameters.VirtualScreenWidth+100,Top=SystemParameters.VirtualScreenTop};
+        scrollHost.Show();
+        scrollHost.UpdateLayout();
+        var scrollBar=FindVisualChildren<System.Windows.Controls.Primitives.ScrollBar>(scroller).First(bar=>bar.Orientation==Orientation.Vertical);
+        Check(scrollBar.ActualWidth<=14 && !scrollBar.Focusable,"Scroll bars must be thin and never take controller focus");
+        Check(!FindVisualChildren<System.Windows.Controls.Primitives.RepeatButton>(scrollBar).Any(button=>button.Focusable),"Scroll bars must not have focusable arrow buttons");
+        Check(FindVisualChildren<System.Windows.Controls.Primitives.Thumb>(scrollBar).Single().ActualHeight>0,"Scroll bars must still show where the page is");
+        scrollHost.Close();
 
         // Every "settings-" tile in the dashboard catalogue must open a real settings page. A tile
         // that exists in the catalogue but resolves to nothing is a dead button on Home.
@@ -306,11 +339,21 @@ internal static class Program
             if(Directory.Exists(guestRoot))Directory.Delete(guestRoot,true);
         }
         window.Close();
-        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites and password masking.");
+        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites, interface sounds, scroll bars and password masking.");
         app.Shutdown();
     }
     private static void Pump()=>Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
     private static void Check(bool value,string message){if(!value)throw new Exception(message);}
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T:DependencyObject
+    {
+        for(var index=0;index<System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);index++)
+        {
+            var child=System.Windows.Media.VisualTreeHelper.GetChild(parent,index);
+            if(child is T match)yield return match;
+            foreach(var nested in FindVisualChildren<T>(child))yield return nested;
+        }
+    }
+    private static bool IsInside(DependencyObject child,DependencyObject ancestor){for(var current=child;current is not null;current=LogicalTreeHelper.GetParent(current))if(ReferenceEquals(current,ancestor))return true;return false;}
     private static T? FindParent<T>(DependencyObject child) where T:DependencyObject
     {
         DependencyObject? current=child;
