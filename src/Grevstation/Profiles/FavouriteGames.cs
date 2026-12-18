@@ -43,6 +43,17 @@ public sealed class FavouriteGameService
     /// <summary>Library games use a key that is stable on this PC and readable on grev.dad.</summary>
     public static string KeyForLibraryGame(string gameId) => $"grevhome:{gameId}";
 
+    private const string LibraryKeyPrefix = "grevhome:";
+
+    /// <summary>The library game IDs among these favourites (games starred on grev.dad that are not
+    /// in this PC's library have other keys and are skipped). Case-insensitive, like the keys.</summary>
+    public static IReadOnlySet<string> LibraryGameIds(IEnumerable<FavouriteGame> favourites) =>
+        favourites
+            .Select(game => game.ItemKey)
+            .Where(key => key.StartsWith(LibraryKeyPrefix, StringComparison.OrdinalIgnoreCase) && key.Length > LibraryKeyPrefix.Length)
+            .Select(key => key[LibraryKeyPrefix.Length..])
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     public async Task<FavouriteGamesState> GetAsync(string grevId, CancellationToken cancellationToken = default)
     {
         var path = FilePath(grevId);

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Grevstation.Games;
 using Grevstation.Presentation;
@@ -10,11 +11,25 @@ namespace Grevstation.Views;
 public partial class InstalledLibraryView
 {
     private IReadOnlyList<GameLibraryEntry> _games = Array.Empty<GameLibraryEntry>();
+    private IReadOnlySet<string> _favouriteGameIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private string? _gamesOwnerGrevId;
+    private string? _pendingFocusGameId;
     private bool _gameUiInitialized;
 
     public event EventHandler? AddGameRequested;
     public event Action<GameLibraryEntry>? GameLaunchRequested;
     public event Action<GameLibraryEntry>? GameSettingsRequested;
+    public event Action<GameLibraryEntry>? GameFavouriteToggleRequested;
+
+    public bool IsFavouriteGame(GameLibraryEntry game) => _favouriteGameIds.Contains(game.GameId);
+
+    /// <summary>The Primary User's starred library games: they sort to the front of My Games and
+    /// carry a star. Controller focus stays on the same game when its tile moves.</summary>
+    public void SetFavouriteGames(IReadOnlySet<string> gameIds)
+    {
+        _favouriteGameIds = gameIds ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        RenderGames();
+    }
 
     public void InitializeGameLibraryUi()
     {
@@ -39,6 +54,7 @@ public partial class InstalledLibraryView
     public void SetGames(IReadOnlyList<GameLibraryEntry> games, SessionUser? primaryUser)
     {
         _games = games ?? Array.Empty<GameLibraryEntry>();
+        _gamesOwnerGrevId = primaryUser?.GrevId;
         AddGameButton.IsEnabled = primaryUser?.GrevId is not null;
         AddGameButton.ToolTip = primaryUser?.GrevId is null
             ? "A persistent Primary GrevID is required to add games."
@@ -50,6 +66,23 @@ public partial class InstalledLibraryView
 
     private void RenderGames()
     {
+        // Rebuilding the tiles drops the focused one; remember which game had focus (or opened the
+        // action menu) so the controller stays on it after a favourite moves it to the front. A
+        // refocus still queued from an earlier render counts too: a library refresh renders twice
+        // in a row (favourites, then games), and the second must not lose the first one's game.
+        string? focusedGameId = null;
+        if (Keyboard.FocusedElement is Button { Tag: GameLibraryEntry focusedGame } focusedTile && GamesPanel.Children.Contains(focusedTile))
+        {
+            focusedGameId = focusedGame.GameId;
+        }
+        else if (_actionMenuOriginButton?.Tag is GameLibraryEntry originGame)
+        {
+            focusedGameId = originGame.GameId;
+        }
+        else
+        {
+            focusedGameId = _pendingFocusGameId;
+        }
         GamesPanel.Children.Clear();
         var gamesOnly = string.Equals(_filter, "Games", StringComparison.OrdinalIgnoreCase);
         var showGames = gamesOnly || string.Equals(_filter, "All", StringComparison.OrdinalIgnoreCase);
@@ -71,7 +104,9 @@ public partial class InstalledLibraryView
             ? ""
             : $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")}";
 
-        foreach (var game in _games)
+        Button? refocus = null;
+        // OrderBy is stable, so favourites and the rest each keep the library's own order.
+        foreach (var game in _games.OrderBy(game => !IsFavouriteGame(game)))
         {
             var available = GameLibraryService.IsSourceAvailable(game);
             var emulatorPackage = _storeCatalog.Find(game.Platform == GamePlatform.PlayStation2 ? "pcsx2" : "retroarch");
@@ -86,6 +121,10 @@ public partial class InstalledLibraryView
             var content = new Grid();
             content.Children.Add(tile);
             content.Children.Add(GameArtworkFactory.CreateConsoleMark(game, available));
+            if (IsFavouriteGame(game))
+            {
+                content.Children.Add(CreateFavouriteBadge(game));
+            }
 
             var button = new Button
             {
@@ -106,6 +145,35 @@ public partial class InstalledLibraryView
             button.Click += Game_Click;
             button.PreviewMouseRightButtonUp += Game_RightClick;
             GamesPanel.Children.Add(button);
+            if (focusedGameId is not null && string.Equals(focusedGameId, game.GameId, StringComparison.OrdinalIgnoreCase))
+            {
+                refocus = button;
+            }
+        }
+
+        if (refocus is not null)
+        {
+            if (_actionMenuOriginButton?.Tag is GameLibraryEntry)
+            {
+                _actionMenuOriginButton = refocus;
+            }
+
+            if (AppActionOverlay.Visibility != Visibility.Visible)
+            {
+                // Resolve the tile when focus is applied, not now: a later render may already have
+                // replaced this one.
+                var gameId = focusedGameId!;
+                _pendingFocusGameId = gameId;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!string.Equals(_pendingFocusGameId, gameId, StringComparison.OrdinalIgnoreCase)) return;
+                    _pendingFocusGameId = null;
+                    GamesPanel.Children.OfType<Button>()
+                        .FirstOrDefault(tile => tile.Tag is GameLibraryEntry current &&
+                                                string.Equals(current.GameId, gameId, StringComparison.OrdinalIgnoreCase))
+                        ?.Focus();
+                }), System.Windows.Threading.DispatcherPriority.Input);
+            }
         }
 
         if (gamesOnly)
@@ -136,6 +204,9 @@ public partial class InstalledLibraryView
         AppActionTitleText.Text = game.DisplayName;
         AppActionStateText.Text = $"{GameLibraryService.GetPlatformDisplayName(game.Platform)} game • Open launches it through its emulator.";
         AppActionOpenButton.Visibility = Visibility.Visible;
+        AppActionFavouriteButton.Visibility = Visibility.Visible;
+        AppActionFavouriteButton.IsEnabled = _gamesOwnerGrevId is not null;
+        AppActionFavouriteButton.Content = IsFavouriteGame(game) ? "★ Unfavourite" : "☆ Favourite";
         AppActionSettingsButton.Visibility = Visibility.Visible;
         AppActionSwitchButton.Visibility = Visibility.Collapsed;
         AppActionRestartButton.Visibility = Visibility.Collapsed;
@@ -147,6 +218,31 @@ public partial class InstalledLibraryView
         AppActionOverlay.Visibility = Visibility.Visible;
         FocusFirstActionButton();
         ActionMenuOpened?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void AppActionFavourite_Click(object sender, RoutedEventArgs e)
+    {
+        if (_actionMenuGame is not null)
+        {
+            GameFavouriteToggleRequested?.Invoke(_actionMenuGame);
+        }
+    }
+
+    /// <summary>A star in the tile corner the console mark is not using.</summary>
+    private static FrameworkElement CreateFavouriteBadge(GameLibraryEntry game)
+    {
+        var markOnRight = game.ConsoleLogoPosition is GameConsoleLogoPosition.TopRight;
+        return new TextBlock
+        {
+            Text = "★",
+            FontSize = 22,
+            Foreground = Brushes.Gold,
+            Margin = new Thickness(8, 4, 8, 4),
+            HorizontalAlignment = markOnRight ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            IsHitTestVisible = false,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 4, ShadowDepth = 1, Opacity = 0.95 }
+        };
     }
 
     private void Game_Click(object sender, RoutedEventArgs e)

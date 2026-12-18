@@ -226,6 +226,68 @@ internal static class Program
         ShellTileMotion.Press(framedTile);
         Check(ReferenceEquals(framedTile.Effect,ownEffect),"Tile hover motion must never replace a tile's own effect");
 
+        // My Games favourites: starred games lead the library with a star, the action menu stars
+        // and unstars, and controller focus follows a game when starring moves its tile.
+        var library=new InstalledLibraryView();
+        window.Content=library;
+        library.InitializeGameLibraryUi();
+        var player=new SessionUser("GFAVSPlayer123","player","Player",AccountKind.Local,AccountRole.Standard);
+        Grevstation.Games.GameLibraryEntry LibraryGame(string id)=>new(id,id,Grevstation.Games.GamePlatform.PlayStation2,Path.Combine(Path.GetTempPath(),id+".iso"),DateTimeOffset.UtcNow);
+        var gameA=LibraryGame("game-a");var gameB=LibraryGame("game-b");var gameC=LibraryGame("game-c");
+        library.SetGames([gameA,gameB,gameC],player);
+        library.SetFavouriteGames(new HashSet<string>(["GAME-C"],StringComparer.OrdinalIgnoreCase));
+        window.UpdateLayout();Pump();
+        var gamesPanel=(WrapPanel)library.FindName("GamesPanel");
+        string[] TileOrder()=>gamesPanel.Children.OfType<Button>().Select(tile=>((Grevstation.Games.GameLibraryEntry)tile.Tag).GameId).ToArray();
+        bool HasStar(Button tile)=>((Grid)tile.Content).Children.OfType<TextBlock>().Any(text=>text.Text=="★");
+        Check(TileOrder().SequenceEqual(["game-c","game-a","game-b"]),"A favourite game must lead My Games, the rest keeping library order");
+        var tiles=gamesPanel.Children.OfType<Button>().ToArray();
+        Check(HasStar(tiles[0]) && !HasStar(tiles[1]) && !HasStar(tiles[2]),"Only favourite games carry the star badge");
+
+        OpenGameMenu(tiles[1]);
+        var favouriteAction=(Button)library.FindName("AppActionFavouriteButton");
+        Check(favouriteAction.Visibility==Visibility.Visible && favouriteAction.IsEnabled && (string)favouriteAction.Content=="☆ Favourite","The game action menu must offer Favourite for an unstarred game");
+        Grevstation.Games.GameLibraryEntry? toggled=null;
+        library.GameFavouriteToggleRequested+=game=>toggled=game;
+        favouriteAction.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(toggled==gameA,"Favourite in the action menu must ask to star that game");
+
+        // The app stars it and re-renders while the menu is still open; closing the menu must
+        // return focus to the game's new tile rather than to the discarded one.
+        library.SetFavouriteGames(new HashSet<string>(["game-c","game-a"],StringComparer.OrdinalIgnoreCase));
+        Pump();
+        Check(TileOrder().SequenceEqual(["game-a","game-c","game-b"]),"Two favourites keep library order between themselves");
+        library.CloseActionMenu();Pump(); // what MainWindow does on Cancel
+        Check(Keyboard.FocusedElement is Button{Tag:Grevstation.Games.GameLibraryEntry focusedAfterMenu} && focusedAfterMenu==gameA && gamesPanel.Children.Contains((Button)Keyboard.FocusedElement),
+            "Closing the menu must put focus on the starred game's new tile");
+        OpenGameMenu(gamesPanel.Children.OfType<Button>().First());
+        Check((string)favouriteAction.Content=="★ Unfavourite","The game action menu must offer Unfavourite for a starred game");
+        library.CloseActionMenu();Pump(); // what MainWindow does on Cancel
+
+        // Without the menu: a focused tile that moves keeps controller focus.
+        var tileB=gamesPanel.Children.OfType<Button>().Single(tile=>tile.Tag==gameB);
+        tileB.Focus();Pump();
+        library.SetFavouriteGames(new HashSet<string>(["game-b"],StringComparer.OrdinalIgnoreCase));Pump();
+        Check(TileOrder()[0]=="game-b" && Keyboard.FocusedElement is Button{Tag:Grevstation.Games.GameLibraryEntry focusedMoved} && focusedMoved==gameB,
+            "Controller focus must follow a game whose tile moves to the front");
+
+        // A library refresh renders twice back to back, as MainWindow does it: favourites, then
+        // games, with no input processed in between. Focus must still land on the same game.
+        library.SetFavouriteGames(new HashSet<string>(["game-a"],StringComparer.OrdinalIgnoreCase));
+        library.SetGames([gameA,gameB,gameC],player);
+        Pump();
+        Check(Keyboard.FocusedElement is Button{Tag:Grevstation.Games.GameLibraryEntry focusedRefreshed} && focusedRefreshed==gameB &&
+              gamesPanel.Children.Contains((Button)Keyboard.FocusedElement),
+            "Controller focus must survive a combined favourites and library refresh");
+        Check(Grevstation.Profiles.FavouriteGameService.LibraryGameIds([new("grevhome:game-a","A"),new("web:halo","Halo"),new("grevhome:","Empty")]).SetEquals(["game-a"]),
+            "Only library favourites (grevhome: keys) become My Games stars");
+
+        void OpenGameMenu(Button tile)
+        {
+            tile.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Right){RoutedEvent=UIElement.PreviewMouseRightButtonUpEvent});
+            Pump();
+        }
+
         var guestRoot=Path.Combine(Path.GetTempPath(),"GrevstationBuiltInGuestTest-"+Guid.NewGuid().ToString("N"));
         try
         {
@@ -244,7 +306,7 @@ internal static class Program
             if(Directory.Exists(guestRoot))Directory.Delete(guestRoot,true);
         }
         window.Close();
-        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades and password masking.");
+        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites and password masking.");
         app.Shutdown();
     }
     private static void Pump()=>Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
