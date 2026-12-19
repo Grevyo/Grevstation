@@ -668,6 +668,9 @@ public partial class MainWindow
             {
                 try { Store.Installers.RetroArchInstallerService.ApplyQuickResumeOnce(Path.Combine(retroArchData, "retroarch.cfg")); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                // RetroAchievements: this profile's username, with achievements on, before the game starts.
+                try { new RetroAchievementsSetup(_paths).ApplyBeforeLaunch(grevId, Path.Combine(retroArchData, "retroarch.cfg")); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
 
             if (retroArch is not null) await MoveRetroArchSavesAsync(retroArch);

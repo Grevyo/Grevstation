@@ -41,6 +41,10 @@ loop.
 - **Settings → Updates** shows the current version, the status (including whether grev.dad or
   GitHub answered), when it last checked, the release
   notes, Update now, Check for updates and the night-install switch.
+- **Check for updates** (Settings or Activity Center) never downloads on its own: when it finds a
+  new version it asks "Download and update" or "Not now". If that version is already downloaded
+  and checked, it shows the ready prompt instead. Background checks still download quietly so the
+  night install can happen.
 - After an update, a notification says which version was installed, with its notes.
 
 State is kept in `Data\update-preferences.json`. The schedule rules are in `UpdatePolicy`

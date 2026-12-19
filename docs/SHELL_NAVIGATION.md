@@ -169,11 +169,11 @@ Only implemented destinations appear as tiles. Milestone/foundation status cards
 
 Current groups are:
 
-### Apps & Content
+### Games, Apps and Content
 
-- Installed Apps;
-- Grev Store;
-- Files.
+- Games: Your Games, All Games (separate pages), Add a Game;
+- Apps: Installed Apps, Running Apps, App Killer, Grev Store;
+- Content: Grev Files, Grev Web, Grev.dad.
 
 ### System
 

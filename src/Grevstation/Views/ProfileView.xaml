@@ -64,7 +64,7 @@
                     ClipToBounds="True">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="168" />
+                        <RowDefinition Height="220" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
@@ -72,13 +72,15 @@
                         <Image x:Name="ProfileBannerImage"
                                Stretch="UniformToFill"
                                Visibility="Collapsed" />
+                        <!-- The banner is the profile tile's art at full width: its scene, GIF and animation. -->
+                        <Grid x:Name="ProfileBannerArtHost" IsHitTestVisible="False" ClipToBounds="True" />
                         <Rectangle Fill="#22000000" />
                         <Rectangle Width="310"
-                                   Height="168"
+                                   Height="220"
                                    HorizontalAlignment="Right"
                                    Fill="#14223834" />
                         <Rectangle Width="170"
-                                   Height="168"
+                                   Height="220"
                                    HorizontalAlignment="Right"
                                    Fill="#102D405E"
                                    Margin="0,0,310,0" />
@@ -90,8 +92,8 @@
                                    Foreground="#D8E0EC"
                                    Opacity="0.74" />
                         <TextBlock x:Name="BannerLabelText"
-                                   Margin="28,0,0,22"
-                                   VerticalAlignment="Bottom"
+                                   Margin="28,44,0,0"
+                                   VerticalAlignment="Top"
                                    FontSize="11"
                                    FontWeight="Bold"
                                    Foreground="#B8C3D3"

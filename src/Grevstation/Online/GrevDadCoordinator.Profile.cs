@@ -318,37 +318,66 @@ public sealed partial class GrevDadCoordinator
     // --- RetroAchievements ------------------------------------------------------------------------
 
     /// <summary>The Edit Profile section shows only for the linked Primary User's own profile.</summary>
+    private Games.RetroAchievementsSetup RetroAchievementsSetup => new(_paths);
+
     private async Task LoadRetroAchievementsForEditorAsync()
     {
-        _profileEditView.SetRetroAchievementsState(null);
+        _profileEditView.HideRetroAchievements();
         var target = _getProfileTarget();
         var primary = _session.PrimaryUser?.GrevId;
-        if (target is null || primary is null || !string.Equals(target.GrevId, primary, StringComparison.OrdinalIgnoreCase) ||
-            ConnectionState(primary) != GrevDadConnectionState.Linked) return;
+        if (target is null || primary is null || !string.Equals(target.GrevId, primary, StringComparison.OrdinalIgnoreCase)) return;
+
+        // A username saved only on grev.dad (from before 0.37) is kept on this PC too, so games pick it up.
+        var setup = RetroAchievementsSetup;
+        _profileEditView.SetRetroAchievementsState(setup.GetStatus(primary), null);
+        if (ConnectionState(primary) != GrevDadConnectionState.Linked) return;
         try
         {
-            var state = await GetRetroAchievementsAsync(primary);
-            if (_navigation.Current == Route.ProfileEdit && _session.PrimaryUser?.GrevId == primary) _profileEditView.SetRetroAchievementsState(state);
+            var online = await GetRetroAchievementsAsync(primary);
+            if (online.Linked && setup.GetUsername(primary) is null && Games.RetroAchievementsSetup.Normalize(online.Username) is not null)
+            {
+                try { setup.SetUsername(primary, online.Username); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+            if (_navigation.Current == Route.ProfileEdit && _session.PrimaryUser?.GrevId == primary)
+                _profileEditView.SetRetroAchievementsState(setup.GetStatus(primary), online);
         }
         catch (Exception ex) when (IsExpectedGrevDadBackgroundFailure(ex) || ex is InvalidOperationException or InvalidDataException)
         {
         }
     }
 
+    /// <summary>Saves the username on this PC (and RetroArch) first, then tells grev.dad when linked.</summary>
     private async Task ChangeRetroAchievementsAsync(string? username)
     {
         var primary = _session.PrimaryUser?.GrevId;
         if (primary is null) return;
+        var setup = RetroAchievementsSetup;
         try
         {
-            var state = username is null ? await UnlinkRetroAchievementsAsync(primary) : await LinkRetroAchievementsAsync(primary, username);
-            _profileEditView.SetRetroAchievementsState(state, username is null ? "RetroAchievements unlinked." : null);
+            setup.SetUsername(primary, username);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            _profileEditView.SetRetroAchievementsState(setup.GetStatus(primary), null,
+                ex is InvalidOperationException ? ex.Message : "RetroAchievements could not be saved on this PC.");
+            return;
+        }
+
+        if (ConnectionState(primary) != GrevDadConnectionState.Linked)
+        {
+            _profileEditView.SetRetroAchievementsState(setup.GetStatus(primary), null, username is null ? "RetroAchievements removed." : null);
+            return;
+        }
+        try
+        {
+            var online = username is null ? await UnlinkRetroAchievementsAsync(primary) : await LinkRetroAchievementsAsync(primary, username);
+            _profileEditView.SetRetroAchievementsState(setup.GetStatus(primary), online, username is null ? "RetroAchievements removed." : null);
         }
         catch (Exception ex) when (IsExpectedGrevDadBackgroundFailure(ex) || ex is InvalidOperationException or InvalidDataException)
         {
-            var current = await GetRetroAchievementsAsync(primary).ContinueWith(task => task.IsCompletedSuccessfully ? task.Result : null);
-            _profileEditView.SetRetroAchievementsState(current ?? new GrevDadRetroAchievements(false, true),
-                ex is InvalidOperationException ? ex.Message : "RetroAchievements could not be updated. Check your connection.");
+            _profileEditView.SetRetroAchievementsState(setup.GetStatus(primary), null,
+                "Saved on this PC for games. " + (ex is InvalidOperationException ? ex.Message : "Grev.dad couldn't be updated; check your connection."));
         }
     }
 

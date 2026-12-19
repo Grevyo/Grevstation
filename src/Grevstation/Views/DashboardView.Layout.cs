@@ -22,7 +22,7 @@ public partial class DashboardView
     private bool _layoutInitialized;
     private bool _recentAvailable;
     private bool _friendsAvailable;
-    private string _selectedSection = "apps";
+    private string _selectedSection = "games";
     private readonly Dictionary<Button, string> _tileTitles = new();
     private readonly Dictionary<FrameworkElement, Thickness> _originalMargins = new();
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(15) };
@@ -33,9 +33,13 @@ public partial class DashboardView
     [
         new("recent", "Recent", ActivitySection, ActivityHeading, RecentCarousel),
         new("account", "Account", AccountSection, AccountHeading, AccountCarousel),
+        new("games", "Games", GamesSection, GamesHeading, GamesCarousel),
         new("apps", "Apps", AppsSection, AppsHeading, AppsCarousel),
+        new("content", "Content", ContentSection, ContentHeading, ContentCarousel),
         new("friends", "Friends", FriendsSection, FriendsHeading, FriendsCarousel),
-        new("system", "System", SystemSection, SystemHeading, SystemCarousel)
+        new("system", "System", SystemSection, SystemHeading, SystemCarousel),
+        new("settings", "Settings", SettingsSection, SettingsHeading, SettingsCarousel),
+        new("pc", "PC & Library", PcSection, PcHeading, PcCarousel)
     ];
 
     private void InitializeLayout()
@@ -132,7 +136,7 @@ public partial class DashboardView
         var oneAtATime = _layout.SectionMode is HomeSectionMode.Tabs or HomeSectionMode.Blades;
         if (oneAtATime && available.Count > 0 && available.All(section => section.Id != _selectedSection))
         {
-            _selectedSection = available.Any(section => section.Id == "apps") ? "apps" : available[0].Id;
+            _selectedSection = available.Any(section => section.Id == "games") ? "games" : available[0].Id;
         }
 
         foreach (var section in Sections)

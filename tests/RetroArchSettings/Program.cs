@@ -32,6 +32,7 @@ return failures == 0 ? 0 : 1;
 
 void Offline()
 {
+    RetroAchievements(Path.Combine(root, "Cheevos"));
     Check(GameLaunchResolver.RetroArchArguments(@"C:\data\retroarch.cfg", "core.dll", "game.sfc", null) ==
           "-c \"C:\\data\\retroarch.cfg\" -L \"core.dll\" -f \"game.sfc\"", "Games start with the profile's own settings");
 
@@ -187,4 +188,39 @@ static byte[] Sfo(string key, string value)
     keyBytes.CopyTo(sfo, 36);
     valueBytes.CopyTo(sfo, dataTable);
     return sfo;
+}
+
+// RetroAchievements: the username lives on this PC per GrevID and reaches that profile's RetroArch
+// config, with achievements on; a new account drops the old token; nothing saved leaves RetroArch alone.
+void RetroAchievements(string cheevosRoot)
+{
+    var paths = new AppPaths(cheevosRoot);
+    var setup = new RetroAchievementsSetup(paths);
+    var config = setup.GetRetroArchConfigPath("GRAPlayer1");
+    Directory.CreateDirectory(Path.GetDirectoryName(config)!);
+    File.WriteAllLines(config, ["video_fullscreen = \"true\"", "cheevos_enable = \"false\"", "cheevos_username = \"someone\"", "cheevos_token = \"oldtoken\""]);
+    var before = File.ReadAllText(config);
+    setup.ApplyBeforeLaunch("GRAPlayer1", config);
+    Check(File.ReadAllText(config) == before, "With no username saved, RetroArch's own achievement settings are left alone");
+
+    Check(setup.GetStatus("GRAPlayer1") is { Username: null, RetroArchInstalled: true, SignedIn: false }, "Status reads RetroArch as installed and not set up");
+    setup.SetUsername("GRAPlayer1", "Grev_Player");
+    var text = File.ReadAllText(config);
+    Check(text.Contains("cheevos_enable = \"true\"") && text.Contains("cheevos_username = \"Grev_Player\"") && text.Contains("cheevos_token = \"\"") && text.Contains("video_fullscreen = \"true\""),
+        "Saving a username switches achievements on for it, clears the other account's token and keeps other settings");
+    Check(setup.GetUsername("GRAPlayer1") == "Grev_Player" && setup.GetUsername("GRAPlayer2") is null, "The username is kept per GrevID");
+
+    File.WriteAllText(config, File.ReadAllText(config).Replace("cheevos_token = \"\"", "cheevos_token = \"signedin\""));
+    Check(setup.GetStatus("GRAPlayer1").SignedIn, "A token for the same username counts as signed in");
+    setup.ApplyBeforeLaunch("GRAPlayer1", config);
+    Check(File.ReadAllText(config).Contains("cheevos_token = \"signedin\""), "Launching keeps the sign-in token for the same account");
+
+    var threw = false;
+    try { setup.SetUsername("GRAPlayer1", "bad name!"); } catch (InvalidOperationException) { threw = true; }
+    Check(threw && setup.GetUsername("GRAPlayer1") == "Grev_Player", "An invalid username is refused and the old one kept");
+
+    setup.SetUsername("GRAPlayer1", null);
+    text = File.ReadAllText(config);
+    Check(setup.GetUsername("GRAPlayer1") is null && text.Contains("cheevos_enable = \"false\"") && text.Contains("cheevos_token = \"\""),
+        "Removing the username switches achievements off and signs RetroArch out");
 }

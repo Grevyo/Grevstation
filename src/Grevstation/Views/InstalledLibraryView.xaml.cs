@@ -74,7 +74,7 @@ public partial class InstalledLibraryView : UserControl
     private void ApplyPageChrome()
     {
         var games = _page == LibraryPage.Games;
-        PageTitleText.Text = games ? "My Games" : "Installed Apps";
+        PageTitleText.Text = !games ? "Installed Apps" : _gamesTab == GamesTab.AllGames ? "All Games" : "Your Games";
         AppFiltersPanel.Visibility = games ? Visibility.Collapsed : Visibility.Visible;
         GameFiltersPanel.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
         AddGameButton.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
@@ -112,8 +112,11 @@ public partial class InstalledLibraryView : UserControl
     /// "All" open Installed Apps with that filter.</summary>
     public void SelectFilter(string filter)
     {
-        if (string.Equals(filter, "Games", StringComparison.OrdinalIgnoreCase))
+        // Your Games and All Games are separate places on Home, each opening straight to its list.
+        if (filter is "Games" or "YourGames" or "AllGames")
         {
+            _gamesTab = filter == "AllGames" ? GamesTab.AllGames : GamesTab.YourGames;
+            if (_gamesTab == GamesTab.YourGames && _gameShow == GameShowFilter.NotInYourGames) _gameShow = GameShowFilter.All;
             ShowPage(LibraryPage.Games);
             return;
         }

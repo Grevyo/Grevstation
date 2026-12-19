@@ -194,7 +194,7 @@ public partial class ProfileEditView
         panel.Children.Add(heading);
         var intro = new TextBlock
         {
-            Text = "Show your RetroAchievements points, rank and latest unlocks in the RetroAchievements profile widget. Only your username is needed; never enter a RetroAchievements password or API key here.",
+            Text = "Earn achievements in RetroArch games, and show your points, rank and latest unlocks in the RetroAchievements profile widget. Grevstation only needs your username; it never asks for your RetroAchievements password or API key.",
             Margin = new Thickness(0, 6, 0, 0),
             TextWrapping = TextWrapping.Wrap
         };
@@ -219,20 +219,47 @@ public partial class ProfileEditView
         stack.Children.Add(_retroAchievementsPanel);
     }
 
-    /// <summary>null hides the section (profile not linked, or not this profile's Primary User).</summary>
-    public void SetRetroAchievementsState(GrevDadRetroAchievements? state, string? message = null)
+    /// <summary>Hides the section (not this profile's Primary User).</summary>
+    public void HideRetroAchievements()
     {
         InitializeGrevDadEditor();
-        _retroAchievementsPanel.Visibility = state is null ? Visibility.Collapsed : Visibility.Visible;
-        if (state is null) return;
-        _retroAchievementsUsername = state.Username;
-        _retroAchievementsUnlinkButton.Visibility = state.Linked ? Visibility.Visible : Visibility.Collapsed;
-        _retroAchievementsLinkButton.Content = state.Linked ? "Change RetroAchievements username" : "Enter RetroAchievements username";
-        _retroAchievementsText.Text = message ?? (!state.Linked
-            ? "Not linked."
-            : state.Summary is not null
-                ? $"Linked as {state.Username} • {state.TotalPoints:N0} points"
-                : $"Linked as {state.Username}{(string.IsNullOrWhiteSpace(state.Error) ? "" : $" • {state.Error}")}{(state.Configured ? "" : " • RetroAchievements is not switched on for grev.dad yet")}");
+        _retroAchievementsPanel.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// The local part (username on this PC, RetroArch sign-in for games) always shows for the
+    /// Primary User's own profile; <paramref name="online"/> is grev.dad's widget state, or null
+    /// when this profile isn't linked to grev.dad.
+    /// </summary>
+    public void SetRetroAchievementsState(Games.RetroAchievementsStatus local, GrevDadRetroAchievements? online, string? message = null)
+    {
+        InitializeGrevDadEditor();
+        _retroAchievementsPanel.Visibility = Visibility.Visible;
+        var username = local.Username ?? (online?.Linked == true ? online.Username : null);
+        _retroAchievementsUsername = username;
+        _retroAchievementsUnlinkButton.Visibility = username is not null ? Visibility.Visible : Visibility.Collapsed;
+        _retroAchievementsLinkButton.Content = username is not null ? "Change RetroAchievements username" : "Enter RetroAchievements username";
+        _retroAchievementsText.Text = message ?? DescribeRetroAchievements(local, online, username);
+    }
+
+    internal static string DescribeRetroAchievements(Games.RetroAchievementsStatus local, GrevDadRetroAchievements? online, string? username)
+    {
+        if (username is null) return "Not set up. Enter your RetroAchievements username to start.";
+        var games = !local.RetroArchInstalled
+            ? "In games: install RetroArch from the Grev Store to earn achievements."
+            : local.SignedIn
+                ? "In games: RetroArch is signed in, so achievements unlock while you play."
+                : "In games: sign in once inside RetroArch. Start a RetroArch game, press L3 + R3, then Settings → Achievements → Password. RetroArch keeps a sign-in token for this profile; Grevstation never sees your password.";
+        var widget = online is null
+            ? "Profile widget: link Grev.dad to show your points and unlocks."
+            : !online.Linked
+                ? "Profile widget: not linked on Grev.dad yet."
+                : online.Summary is not null
+                    ? $"Profile widget: {online.TotalPoints:N0} points."
+                    : !online.Configured
+                        ? "Profile widget: Grev.dad hasn't switched RetroAchievements on yet."
+                        : $"Profile widget: {(string.IsNullOrWhiteSpace(online.Error) ? "waiting for RetroAchievements." : online.Error)}";
+        return $"Username: {username}\n{games}\n{widget}";
     }
 
     public void SetGrevDadContext(LocalProfile? profile, bool canManage)

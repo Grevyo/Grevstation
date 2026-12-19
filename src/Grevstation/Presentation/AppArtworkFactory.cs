@@ -137,6 +137,7 @@ public static class AppArtworkFactory
             var glyph = assetPath[20..].ToLowerInvariant() switch
             {
                 "games" => "\uE7FC",
+                "library" => "\uE8F1",
                 "apps" => "\uE71D",
                 "store" => "\uE719",
                 "files" => "\uE8B7",

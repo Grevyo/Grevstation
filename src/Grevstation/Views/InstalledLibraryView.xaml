@@ -47,9 +47,9 @@
             </StackPanel>
             <!-- My Games: each button steps through its choices with A, so every filter works on a controller. -->
             <WrapPanel x:Name="GameFiltersPanel" Visibility="Collapsed" Margin="0,0,170,0">
-                <!-- Your Games is what the player added; All Games is everything found on this PC. -->
-                <Button x:Name="YourGamesTabButton" Content="🎮 Your Games" MinWidth="170" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" FontWeight="SemiBold" Click="YourGamesTab_Click" />
-                <Button x:Name="AllGamesTabButton" Content="📚 All Games" MinWidth="170" MinHeight="44" Height="Auto" Margin="0,0,24,8" Padding="14,6" FontWeight="SemiBold" Click="AllGamesTab_Click" />
+                <!-- Your Games and All Games open from their own Home tiles; these tab buttons stay hidden. -->
+                <Button x:Name="YourGamesTabButton" Visibility="Collapsed" Content="🎮 Your Games" MinWidth="170" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" FontWeight="SemiBold" Click="YourGamesTab_Click" />
+                <Button x:Name="AllGamesTabButton" Visibility="Collapsed" Content="📚 All Games" MinWidth="170" MinHeight="44" Height="Auto" Margin="0,0,24,8" Padding="14,6" FontWeight="SemiBold" Click="AllGamesTab_Click" />
                 <Button x:Name="GameSearchButton" Content="🔍 Search: Any name" MinWidth="200" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GameSearch_Click" />
                 <Button x:Name="GamePlatformButton" Content="Platform: All" MinWidth="190" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GamePlatform_Click" />
                 <Button x:Name="GameShowButton" Content="Show: All games" MinWidth="190" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GameShow_Click" />

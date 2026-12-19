@@ -12,6 +12,7 @@ public partial class ProfileEditView
     private bool _presentationPreviewHooksAttached;
     private bool _tileAnimationButtonsBuilt;
     private bool _tileSceneButtonsBuilt;
+    private bool _backdropButtonsBuilt;
 
     /// <summary>One button per pre-made tile animation; the chosen one carries a tick.</summary>
     private void UpdateTileAnimationButtons()
@@ -81,6 +82,44 @@ public partial class ProfileEditView
             var name = ProfileTileScenes.Choices.First(choice => choice.Scene == scene).Name;
             button.Content = scene == _selectedTileScene ? $"✓ {name}" : name;
         }
+        UpdateBackdropButtons();
+    }
+
+    /// <summary>The profile page backdrop: the banner art, or any scene, chosen apart from the tile scene.</summary>
+    private void UpdateBackdropButtons()
+    {
+        if (!_backdropButtonsBuilt)
+        {
+            _backdropButtonsBuilt = true;
+            foreach (var choice in ProfileTileScenes.Choices)
+            {
+                var name = choice.Scene == ProfileTileScene.None ? "Banner art" : choice.Name;
+                var button = new Button
+                {
+                    Tag = choice.Scene,
+                    MinWidth = 150,
+                    Height = 48,
+                    Margin = new Thickness(3),
+                    Padding = new Thickness(10, 4, 10, 4),
+                    ToolTip = choice.Scene == ProfileTileScene.None ? "Your banner or picture, softly behind the page" : choice.Description
+                };
+                button.Click += (_, _) =>
+                {
+                    _selectedBackdropScene = choice.Scene;
+                    UpdateBackdropButtons();
+                    StatusText.Text = choice.Scene == ProfileTileScene.None
+                        ? "Backdrop: your banner art. Save Profile to keep it."
+                        : $"Backdrop: {choice.Name} plays behind your profile. Save Profile to keep it.";
+                };
+                BackdropButtonsPanel.Children.Add(button);
+            }
+        }
+        foreach (var button in BackdropButtonsPanel.Children.OfType<Button>())
+        {
+            var scene = (ProfileTileScene)button.Tag;
+            var name = scene == ProfileTileScene.None ? "Banner art" : ProfileTileScenes.Choices.First(choice => choice.Scene == scene).Name;
+            button.Content = scene == _selectedBackdropScene ? $"✓ {name}" : name;
+        }
     }
 
     /// <summary>Redraws the profile tile preview from the choices on screen, before saving.</summary>
@@ -138,6 +177,7 @@ public partial class ProfileEditView
         _selectedAvatarShape = settings.AvatarShape;
         _selectedTileAnimation = settings.TileAnimation;
         _selectedTileScene = settings.TileScene;
+        _selectedBackdropScene = settings.BackdropScene;
         ApplyCardVisibility(settings.ShowUsername, settings.ShowLevel, settings.ShowXp, settings.ShowPlaytime, settings.ShowSessions, settings.ShowStatus);
         _customBannerSourcePath = null;
         UpdateBannerPresentation();

@@ -169,30 +169,63 @@
                 <WrapPanel x:Name="AccountCarouselPanel" Orientation="Horizontal">
                 <Button x:Name="MyProfileButton" Tag="my-profile" Style="{StaticResource DashboardTileStyle}" Click="MyProfile_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
                 <Button x:Name="UsersControllersButton" Tag="users-controllers" Style="{StaticResource DashboardTileStyle}" Click="UsersControllers_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="SettingsAccountButton" Tag="settings-account" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
                 </WrapPanel>
             </ScrollViewer>
             </StackPanel>
 
-            <StackPanel x:Name="AppsSection">
-            <TextBlock x:Name="AppsHeading"
-                       Text="APPS &amp; CONTENT"
+            <StackPanel x:Name="GamesSection">
+            <TextBlock x:Name="GamesHeading"
+                       Text="GAMES"
                        Margin="10,0,0,8"
                        FontSize="13"
                        FontWeight="Bold"
                        Foreground="{DynamicResource MutedBrush}" />
-            <ScrollViewer x:Name="AppsCarousel" Style="{StaticResource DashboardCarouselStyle}" Margin="0,0,0,22">
-                <WrapPanel x:Name="AppsCarouselPanel" Orientation="Horizontal">
+            <ScrollViewer x:Name="GamesCarousel" Style="{StaticResource DashboardCarouselStyle}" Margin="0,0,0,22">
+                <WrapPanel x:Name="GamesCarouselPanel" Orientation="Horizontal">
                 <Button x:Name="YourGamesButton" Tag="your-games" Style="{StaticResource DashboardTileStyle}" Click="YourGames_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
                     <StackPanel>
                         <TextBlock Text="Your Games" Style="{StaticResource DashboardTileTitleStyle}" />
                         <TextBlock x:Name="GamesSummaryText" Text="Open your complete game library" Style="{StaticResource DashboardTileDetailStyle}" />
                     </StackPanel>
                 </Button>
+                <Button x:Name="AllGamesButton" Tag="all-games" Style="{StaticResource DashboardTileStyle}" Click="AllGames_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
                 <Button x:Name="AddGameButton" Tag="add-game" Style="{StaticResource DashboardTileStyle}" Click="AddGame_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                </WrapPanel>
+            </ScrollViewer>
+            </StackPanel>
+
+            <StackPanel x:Name="AppsSection">
+            <TextBlock x:Name="AppsHeading"
+                       Text="APPS"
+                       Margin="10,0,0,8"
+                       FontSize="13"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource MutedBrush}" />
+            <ScrollViewer x:Name="AppsCarousel" Style="{StaticResource DashboardCarouselStyle}" Margin="0,0,0,22">
+                <WrapPanel x:Name="AppsCarouselPanel" Orientation="Horizontal">
                 <Button x:Name="InstalledAppsButton" Tag="installed-apps" Style="{StaticResource DashboardTileStyle}" Click="InstalledApps_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
                     <StackPanel>
                         <TextBlock Text="Installed Apps" Style="{StaticResource DashboardTileTitleStyle}" />
                         <TextBlock Text="Apps, emulators and individual games" Style="{StaticResource DashboardTileDetailStyle}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="RunningAppsButton"
+                        Tag="running-apps"
+                        Style="{StaticResource DashboardTileStyle}"
+                        PreviewMouseRightButtonUp="DashboardTile_RightClick"
+                        Click="RunningApps_Click">
+                    <StackPanel>
+                        <TextBlock Text="Running Apps" Style="{StaticResource DashboardTileTitleStyle}" />
+                        <TextBlock x:Name="RunningCountText"
+                                   Text="0 active"
+                                   Style="{StaticResource DashboardTileDetailStyle}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="AppKillerButton" Tag="app-killer" Style="{StaticResource DashboardTileStyle}" Click="AppKiller_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
+                    <StackPanel>
+                        <TextBlock Text="App Killer" Style="{StaticResource DashboardTileTitleStyle}" />
+                        <TextBlock Text="Manage or force-close a stuck app" Style="{StaticResource DashboardTileDetailStyle}" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="StoreButton" Tag="grev-store" Style="{StaticResource DashboardTileStyle}" Click="Store_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
@@ -201,14 +234,27 @@
                         <TextBlock Text="Browse supported apps" Style="{StaticResource DashboardTileDetailStyle}" />
                     </StackPanel>
                 </Button>
+                </WrapPanel>
+            </ScrollViewer>
+            </StackPanel>
+
+            <StackPanel x:Name="ContentSection">
+            <TextBlock x:Name="ContentHeading"
+                       Text="CONTENT"
+                       Margin="10,0,0,8"
+                       FontSize="13"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource MutedBrush}" />
+            <ScrollViewer x:Name="ContentCarousel" Style="{StaticResource DashboardCarouselStyle}" Margin="0,0,0,22">
+                <WrapPanel x:Name="ContentCarouselPanel" Orientation="Horizontal">
                 <Button x:Name="FilesButton" Tag="files" Style="{StaticResource DashboardTileStyle}" Click="Files_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
                     <StackPanel>
                         <TextBlock Text="Grev Files" Style="{StaticResource DashboardTileTitleStyle}" />
                         <TextBlock Text="Browse local files and folders" Style="{StaticResource DashboardTileDetailStyle}" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="GrevDadButton" Tag="grev-dad" Content="Grev.dad" Style="{StaticResource DashboardTileStyle}" Click="GrevDad_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
                 <Button x:Name="WebBrowserButton" Tag="web-browser" Content="Grev Web" Style="{StaticResource DashboardTileStyle}" Click="WebBrowser_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="GrevDadButton" Tag="grev-dad" Content="Grev.dad" Style="{StaticResource DashboardTileStyle}" Click="GrevDad_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
                 </WrapPanel>
             </ScrollViewer>
             </StackPanel>
@@ -230,18 +276,12 @@
                        FontSize="13"
                        FontWeight="Bold"
                        Foreground="{DynamicResource MutedBrush}" />
-            <ScrollViewer x:Name="SystemCarousel" Style="{StaticResource DashboardCarouselStyle}">
+            <ScrollViewer x:Name="SystemCarousel" Style="{StaticResource DashboardCarouselStyle}" Margin="0,0,0,22">
                 <WrapPanel x:Name="SystemCarouselPanel" Orientation="Horizontal">
-                <Button x:Name="RunningAppsButton"
-                        Tag="running-apps"
-                        Style="{StaticResource DashboardTileStyle}"
-                        PreviewMouseRightButtonUp="DashboardTile_RightClick"
-                        Click="RunningApps_Click">
+                <Button x:Name="SettingsButton" Tag="settings" Style="{StaticResource DashboardTileStyle}" Click="Settings_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
                     <StackPanel>
-                        <TextBlock Text="Running Apps" Style="{StaticResource DashboardTileTitleStyle}" />
-                        <TextBlock x:Name="RunningCountText"
-                                   Text="0 active"
-                                   Style="{StaticResource DashboardTileDetailStyle}" />
+                        <TextBlock Text="Settings" Style="{StaticResource DashboardTileTitleStyle}" />
+                        <TextBlock Text="Grevstation and controller settings" Style="{StaticResource DashboardTileDetailStyle}" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="ActivityCenterButton" Tag="activity-center" Style="{StaticResource DashboardTileStyle}" Click="ActivityCenter_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
@@ -252,26 +292,6 @@
                                    Style="{StaticResource DashboardTileDetailStyle}" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="AppKillerButton" Tag="app-killer" Style="{StaticResource DashboardTileStyle}" Click="AppKiller_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
-                    <StackPanel>
-                        <TextBlock Text="App Killer" Style="{StaticResource DashboardTileTitleStyle}" />
-                        <TextBlock Text="Manage or force-close a stuck app" Style="{StaticResource DashboardTileDetailStyle}" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="SettingsButton" Tag="settings" Style="{StaticResource DashboardTileStyle}" Click="Settings_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick">
-                    <StackPanel>
-                        <TextBlock Text="Settings" Style="{StaticResource DashboardTileTitleStyle}" />
-                        <TextBlock Text="Grevstation and controller settings" Style="{StaticResource DashboardTileDetailStyle}" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="SettingsAccountButton" Tag="settings-account" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
-                <Button x:Name="SettingsControllerButton" Tag="settings-controller" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
-                <Button x:Name="SettingsAudioButton" Tag="settings-audio" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
-                <Button x:Name="SettingsDisplayButton" Tag="settings-display" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
-                <Button x:Name="SettingsConnectionsButton" Tag="settings-connections" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
-                <Button x:Name="SettingsSystemButton" Tag="settings-system" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
-                <Button x:Name="SettingsGameScanButton" Tag="settings-game-scan" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
-                <Button x:Name="SettingsThemeButton" Tag="settings-theme" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
                 <Button x:Name="SettingsPowerButton" Tag="settings-power" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
                 <Button x:Name="AdminConsoleButton"
                         Tag="admin-console"
@@ -284,6 +304,41 @@
                         <TextBlock Text="Machine, apps and account administration" Style="{StaticResource DashboardTileDetailStyle}" />
                     </StackPanel>
                 </Button>
+                </WrapPanel>
+            </ScrollViewer>
+            </StackPanel>
+
+            <StackPanel x:Name="SettingsSection">
+            <TextBlock x:Name="SettingsHeading"
+                       Text="SETTINGS"
+                       Margin="10,0,0,8"
+                       FontSize="13"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource MutedBrush}" />
+            <ScrollViewer x:Name="SettingsCarousel" Style="{StaticResource DashboardCarouselStyle}" Margin="0,0,0,22">
+                <WrapPanel x:Name="SettingsCarouselPanel" Orientation="Horizontal">
+                <Button x:Name="SettingsControllerButton" Tag="settings-controller" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="SettingsAudioButton" Tag="settings-audio" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="SettingsDisplayButton" Tag="settings-display" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="SettingsConnectionsButton" Tag="settings-connections" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="SettingsThemeButton" Tag="settings-theme" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                </WrapPanel>
+            </ScrollViewer>
+            </StackPanel>
+
+            <StackPanel x:Name="PcSection">
+            <TextBlock x:Name="PcHeading"
+                       Text="PC &amp; LIBRARY"
+                       Margin="10,0,0,8"
+                       FontSize="13"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource MutedBrush}" />
+            <ScrollViewer x:Name="PcCarousel" Style="{StaticResource DashboardCarouselStyle}">
+                <WrapPanel x:Name="PcCarouselPanel" Orientation="Horizontal">
+                <Button x:Name="SettingsSystemButton" Tag="settings-system" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="SettingsUpdatesButton" Tag="settings-updates" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="SettingsSystemFilesButton" Tag="settings-system-files" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
+                <Button x:Name="SettingsGameScanButton" Tag="settings-game-scan" Style="{StaticResource DashboardTileStyle}" Click="SettingsPage_Click" PreviewMouseRightButtonUp="DashboardTile_RightClick" />
                 </WrapPanel>
             </ScrollViewer>
             </StackPanel>

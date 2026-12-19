@@ -100,9 +100,23 @@ internal static class Program
         var dashboard=new DashboardView();
         window.Content=dashboard;
         window.UpdateLayout();Pump();
-        var browserButton=(Button)dashboard.FindName("WebBrowserButton");
+        // Home is split into short rows stacked top to bottom: Games, Apps, Content, System,
+        // Settings, PC & Library. Your Games and All Games are separate tiles, and Account lives
+        // only in the Account row.
+        string[] RowTags(string panel)=>((Panel)dashboard.FindName(panel)).Children.OfType<Button>().Select(tile=>(string)tile.Tag).ToArray();
+        Check(RowTags("GamesCarouselPanel").SequenceEqual(["your-games","all-games","add-game"]),"Home must have Your Games and All Games as separate tiles in a Games row");
+        Check(RowTags("AppsCarouselPanel").Contains("installed-apps") && !RowTags("AppsCarouselPanel").Contains("files") && RowTags("ContentCarouselPanel").Contains("files"),"Apps and Content must be separate rows");
+        Check(RowTags("AccountCarouselPanel").Contains("settings-account") && !new[]{"SystemCarouselPanel","SettingsCarouselPanel","PcCarouselPanel"}.Any(panel=>RowTags(panel).Contains("settings-account")),"The Account settings tile must sit only in the Account row");
+        Check(RowTags("SystemCarouselPanel").Length<=5 && RowTags("SettingsCarouselPanel").Length<=6 && RowTags("PcCarouselPanel").Contains("settings-updates"),"System must be split into short stacked rows");
+        var sectionsHost=(StackPanel)dashboard.FindName("SectionsHost");
+        Check(sectionsHost.Orientation==Orientation.Vertical,"Home rows must stack vertically so down moves to the next row");
+        var systemRowY=((FrameworkElement)dashboard.FindName("SystemSection")).TranslatePoint(new Point(0,0),sectionsHost).Y;
+        var settingsRowY=((FrameworkElement)dashboard.FindName("SettingsSection")).TranslatePoint(new Point(0,0),sectionsHost).Y;
+        Check(settingsRowY>systemRowY,"The Settings row must sit below the System row");
+        var browserButton=(Button)dashboard.FindName("StoreButton");
         var appsCarousel=FindParent<ScrollViewer>(browserButton);
-        Check(appsCarousel is not null && appsCarousel.ScrollableWidth>0,"Dashboard app tiles must remain in one horizontally scrollable row");
+        var narrowWidth=window.Width;window.Width=900;window.UpdateLayout();Pump();
+        Check(appsCarousel is not null && appsCarousel.ScrollableWidth>0,"A Home row wider than the screen must scroll horizontally");
         browserButton.Focus();Pump();
         Check(appsCarousel.HorizontalOffset>0,"Controller focus must carry the dashboard carousel indicator to an offscreen tile");
         Check(appsCarousel.OpacityMask is System.Windows.Media.LinearGradientBrush,"Scrollable dashboard rows must fade at their offscreen edges");
@@ -122,11 +136,10 @@ internal static class Program
         Check(friendsPanel.Children.Count==2 && friendsPanel.Children[0] is Button allFriends &&
               allFriends.Content is Border && allFriends.Width==285 && allFriends.Height==145,
             "Dashboard friends must begin with All Friends followed by selectable friend cards");
-        var systemCarousel=(ScrollViewer)dashboard.FindName("SystemCarousel");
+        window.Width=narrowWidth;window.UpdateLayout();Pump();
         var dashboardPowerTile=(Button)dashboard.FindName("SettingsPowerButton");
-        Check(systemCarousel.ScrollableWidth>0,"All settings shortcuts must appear in the dashboard System row");
         dashboardPowerTile.Focus();Pump();
-        Check(systemCarousel.HorizontalOffset>0,"Controller focus must carry the System row to offscreen settings shortcuts");
+        Check(dashboardPowerTile.IsKeyboardFocused,"Controller focus must reach the settings shortcuts on Home");
         SettingsPage? requestedPage=null;
         dashboard.SettingsPageRequested+=page=>requestedPage=page;
         dashboardPowerTile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -312,7 +325,8 @@ internal static class Program
         library.SetYourGames(new HashSet<string>(StringComparer.OrdinalIgnoreCase));Pump();
         Check(TileOrder().Length==0 && ((TextBlock)library.FindName("NoGamesText")).Text.Contains("All Games"),"An empty Your Games must point the player at All Games");
         library.SetYourGames(new HashSet<string>(["GAME-C"],StringComparer.OrdinalIgnoreCase));
-        ((Button)library.FindName("AllGamesTabButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(((Button)library.FindName("AllGamesTabButton")).Visibility!=Visibility.Visible,"Your Games and All Games open from Home, not from tabs on one page");
+        library.SelectFilter("AllGames");Pump();
         Check(library.GamesTab==GamesTab.AllGames && TileOrder().SequenceEqual(["game-c","game-a","game-b"]),"All Games must list every game, Your Games first, the rest keeping library order");
         var tiles=gamesPanel.Children.OfType<Button>().ToArray();
         Check(HasTick(tiles[0]) && !HasTick(tiles[1]) && !HasTick(tiles[2]),"Only games in Your Games carry the tick on All Games");
@@ -357,8 +371,10 @@ internal static class Program
 
         // My Games and Installed Apps are separate pages: Home's two tiles must not land on a mix.
         var pageTitle=(TextBlock)library.FindName("PageTitleText");
-        library.SelectFilter("Games");Pump();
-        Check(pageTitle.Text=="My Games" && library.Page==LibraryPage.Games &&
+        library.SelectFilter("AllGames");Pump();
+        Check(pageTitle.Text=="All Games" && library.GamesTab==GamesTab.AllGames,"Home's All Games tile must open the All Games page");
+        library.SelectFilter("YourGames");Pump();
+        Check(pageTitle.Text=="Your Games" && library.GamesTab==GamesTab.YourGames && library.Page==LibraryPage.Games &&
               ((FrameworkElement)library.FindName("GamesSection")).Visibility==Visibility.Visible &&
               ((FrameworkElement)library.FindName("AppsPanel")).Visibility==Visibility.Collapsed &&
               ((FrameworkElement)library.FindName("AppFiltersPanel")).Visibility==Visibility.Collapsed,"My Games must show only games and the game filters");
