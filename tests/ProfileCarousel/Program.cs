@@ -423,6 +423,15 @@ internal static class Program
                 new Grevstation.Online.GrevDadPublicCard(Animation:Grevstation.Views.ProfileTileAnimator.ToWire(animation)));
             tileRow.Children.Add(FriendsView.CreateFriendCard(friendForTile,tileRow,_=>{}));
         }
+        foreach(var scene in Enum.GetValues<Grevstation.Profiles.ProfileTileScene>())
+        {
+            var sceneFriend=new Grevstation.Online.GrevDadFriend("s-"+scene,"friend","Scene "+scene,false,DateTimeOffset.UtcNow,
+                new Grevstation.Online.GrevDadPresence("online","","none","",null,null),
+                new Grevstation.Online.GrevDadPublicCard(Scene:Grevstation.Views.ProfileTileScenes.ToWire(scene),Animation:"confetti"));
+            tileRow.Children.Add(FriendsView.CreateFriendCard(sceneFriend,tileRow,_=>{}));
+            Check((Grevstation.Views.ProfileTileScenes.Create(scene,System.Windows.Media.Colors.White) is null)==(scene==Grevstation.Profiles.ProfileTileScene.None),
+                $"Scene {scene} must draw (and None must not)");
+        }
         window.Content=tileRow;window.UpdateLayout();Pump();
         Check(tileRow.Children.OfType<Button>().All(tile=>tile.Width==DefaultThemeMetrics.AppTileWidth && tile.Height==DefaultThemeMetrics.AppTileHeight),
             "Friends' profile tiles must be the same size as app and game tiles");

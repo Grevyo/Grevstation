@@ -1763,7 +1763,8 @@ public sealed partial class GrevDadCoordinator
                 Bio: localProfile?.Bio ?? "",
                 StatusMessage: localProfile?.StatusMessage ?? "",
                 Headline: localProfile?.StatusMessage ?? "",
-                Animation: Views.ProfileTileAnimator.ToWire(presentation.TileAnimation))
+                Animation: Views.ProfileTileAnimator.ToWire(presentation.TileAnimation),
+                Scene: Views.ProfileTileScenes.ToWire(presentation.TileScene))
             {
                 LocalCoverFile = string.IsNullOrWhiteSpace(presentation.BannerImageFile)
                     ? null

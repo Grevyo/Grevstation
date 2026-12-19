@@ -106,9 +106,16 @@ public static class ProfileTileView
         var host = new Grid { IsHitTestVisible = false, ClipToBounds = true };
         var art = new Grid { RenderTransformOrigin = new Point(0.5, 0.5) };
         art.Children.Add(new Border { Background = ProfileBannerCatalog.CreateBrush(card.Theme) });
+        var accentColor = (resources.TryFindResource("AccentBrush") as SolidColorBrush)?.Color ?? Colors.White;
 
-        var gif = animate ? GifAnimation.TryLoad(card.LocalCoverFile, card.CoverMedia) : null;
-        if (gif is not null)
+        // An animated scene replaces the banner or picture.
+        var scene = animate ? ProfileTileScenes.Create(ProfileTileScenes.Parse(card.Scene), accentColor) : null;
+        var gif = scene is null && animate ? GifAnimation.TryLoad(card.LocalCoverFile, card.CoverMedia) : null;
+        if (scene is not null)
+        {
+            art.Children.Add(scene);
+        }
+        else if (gif is not null)
         {
             var image = new Image { Stretch = Stretch.UniformToFill, Source = gif.Frames[0] };
             gif.Attach(image);
@@ -126,11 +133,7 @@ public static class ProfileTileView
         }
         host.Children.Add(art);
 
-        if (animate)
-        {
-            var accent = (resources.TryFindResource("AccentBrush") as SolidColorBrush)?.Color ?? Colors.White;
-            ProfileTileAnimator.Attach(host, art, ProfileTileAnimator.Parse(card.Animation), accent);
-        }
+        if (animate) ProfileTileAnimator.Attach(host, art, ProfileTileAnimator.Parse(card.Animation), accentColor);
         return host;
     }
 
@@ -334,7 +337,17 @@ public static class ProfileTileAnimator
         (ProfileTileAnimation.Heartbeat, "Heartbeat", "Beats like the intro"),
         (ProfileTileAnimation.Aurora, "Aurora", "Colours drift through"),
         (ProfileTileAnimation.Drift, "Drift", "The art slowly pans"),
-        (ProfileTileAnimation.Sparkle, "Sparkle", "Twinkling stars")
+        (ProfileTileAnimation.Sparkle, "Sparkle", "Twinkling stars"),
+        (ProfileTileAnimation.Lightning, "Lightning", "Bolts crack and the tile flashes"),
+        (ProfileTileAnimation.Glitch, "Glitch", "The art tears and jitters"),
+        (ProfileTileAnimation.Embers, "Embers", "Fire sparks rise from below"),
+        (ProfileTileAnimation.Rainbow, "Rainbow", "A full colour wave rolls through"),
+        (ProfileTileAnimation.Rays, "God Rays", "Light beams spin behind you"),
+        (ProfileTileAnimation.Snow, "Blizzard", "Heavy snow blows across"),
+        (ProfileTileAnimation.Matrix, "Code Rain", "Green code pours down"),
+        (ProfileTileAnimation.NeonEdge, "Neon Edge", "Light races round the border"),
+        (ProfileTileAnimation.BassThump, "Bass Drop", "The art thumps to a beat"),
+        (ProfileTileAnimation.Confetti, "Confetti", "A party of falling colour")
     ];
 
     public static ProfileTileAnimation Parse(string? value) =>
@@ -488,6 +501,135 @@ public static class ProfileTileAnimator
                 host.Children.Add(Layer(new DrawingBrush(group) { Stretch = Stretch.UniformToFill }));
                 break;
             }
+            case ProfileTileAnimation.Lightning:
+            {
+                var flash = Layer(new SolidColorBrush(Color.FromArgb(200, 225, 235, 255)));
+                flash.Opacity = 0;
+                host.Children.Add(flash);
+                RunOn(flash, UIElement.OpacityProperty, Frames(3.6, (0, 0), (0.04, 1), (0.1, 0.1), (0.16, 0.85), (0.4, 0), (3.6, 0)));
+                var bolt = new System.Windows.Shapes.Path
+                {
+                    Data = Geometry.Parse("M0.62,0 L0.52,0.32 L0.6,0.34 L0.46,0.7 L0.54,0.71 L0.4,1"),
+                    Stroke = Brushes.White,
+                    StrokeThickness = 3,
+                    Stretch = Stretch.Fill,
+                    Opacity = 0,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Width = 46,
+                    Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = accent, BlurRadius = 18, ShadowDepth = 0 }
+                };
+                host.Children.Add(bolt);
+                RunOn(bolt, UIElement.OpacityProperty, Frames(3.6, (0, 0), (0.04, 1), (0.3, 0.9), (0.42, 0), (3.6, 0)));
+                break;
+            }
+            case ProfileTileAnimation.Glitch:
+            {
+                var jitter = new TranslateTransform();
+                art.RenderTransform = jitter;
+                RunOn(art, UIElement.OpacityProperty, Frames(2.2, (0, 1), (1.5, 1), (1.52, 0.55), (1.56, 1), (1.62, 0.7), (1.66, 1), (2.2, 1)));
+                Run(jitter, TranslateTransform.XProperty, Frames(2.2, (0, 0), (1.5, 0), (1.52, -9), (1.55, 7), (1.6, -4), (1.64, 10), (1.68, 0), (2.2, 0)));
+                foreach (var (colour, top, delay) in new[] { (Color.FromArgb(150, 255, 0, 90), 0.3, 1.52), (Color.FromArgb(150, 0, 230, 255), 0.62, 1.58) })
+                {
+                    var bar = new System.Windows.Shapes.Rectangle { Fill = new SolidColorBrush(colour), Height = 7, VerticalAlignment = VerticalAlignment.Top, Opacity = 0, IsHitTestVisible = false };
+                    host.Children.Add(bar);
+                    host.SizeChanged += (_, size) => bar.Margin = new Thickness(0, size.NewSize.Height * top, 0, 0);
+                    RunOn(bar, UIElement.OpacityProperty, Frames(2.2, (0, 0), (delay, 0), (delay + 0.02, 1), (delay + 0.1, 0), (2.2, 0)));
+                }
+                break;
+            }
+            case ProfileTileAnimation.Embers:
+            case ProfileTileAnimation.Snow:
+            case ProfileTileAnimation.Confetti:
+            case ProfileTileAnimation.Matrix:
+            {
+                host.Children.Add(Particles(animation, accent, Run));
+                if (animation == ProfileTileAnimation.Embers)
+                {
+                    var heat = Layer(new LinearGradientBrush(Color.FromArgb(0, 255, 90, 20), Color.FromArgb(130, 255, 90, 20), 90));
+                    host.Children.Add(heat);
+                    RunOn(heat, UIElement.OpacityProperty, new DoubleAnimation(0.5, 1, TimeSpan.FromSeconds(0.9)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+                }
+                break;
+            }
+            case ProfileTileAnimation.Rainbow:
+            {
+                var shift = new TranslateTransform(0, 0);
+                var brush = new LinearGradientBrush
+                {
+                    StartPoint = new Point(0, 0),
+                    EndPoint = new Point(1, 0.4),
+                    SpreadMethod = GradientSpreadMethod.Repeat,
+                    RelativeTransform = shift
+                };
+                var hues = new[] { Color.FromArgb(95, 255, 40, 80), Color.FromArgb(95, 255, 170, 30), Color.FromArgb(95, 250, 240, 60), Color.FromArgb(95, 60, 230, 120), Color.FromArgb(95, 40, 160, 255), Color.FromArgb(95, 170, 80, 255), Color.FromArgb(95, 255, 40, 80) };
+                for (var index = 0; index < hues.Length; index++) brush.GradientStops.Add(new GradientStop(hues[index], index / (double)(hues.Length - 1)));
+                host.Children.Add(Layer(brush));
+                Run(shift, TranslateTransform.XProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(2.4)) { RepeatBehavior = RepeatBehavior.Forever });
+                break;
+            }
+            case ProfileTileAnimation.Rays:
+            {
+                var beams = new DrawingGroup();
+                for (var beam = 0; beam < 12; beam++)
+                {
+                    var angle = beam * Math.PI / 6;
+                    var next = angle + Math.PI / 18;
+                    beams.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromArgb(70, accent.R, accent.G, accent.B)), null,
+                        new PathGeometry([new PathFigure(new Point(0, 0), [new LineSegment(new Point(Math.Cos(angle) * 100, Math.Sin(angle) * 100), false), new LineSegment(new Point(Math.Cos(next) * 100, Math.Sin(next) * 100), false)], true)])));
+                }
+                var spin = new RotateTransform();
+                var rays = new System.Windows.Shapes.Rectangle
+                {
+                    Width = 900,
+                    Height = 900,
+                    Fill = new DrawingBrush(beams) { Stretch = Stretch.Uniform },
+                    RenderTransformOrigin = new Point(0.5, 0.5),
+                    RenderTransform = spin,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    IsHitTestVisible = false
+                };
+                host.Children.Add(new Grid { ClipToBounds = true, IsHitTestVisible = false, Children = { new Viewbox { Stretch = Stretch.UniformToFill, Child = new Grid { Width = 600, Height = 300, Children = { rays } } } } });
+                Run(spin, RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(14)) { RepeatBehavior = RepeatBehavior.Forever });
+                break;
+            }
+            case ProfileTileAnimation.NeonEdge:
+            {
+                var turn = new RotateTransform(0, 0.5, 0.5);
+                var edge = new System.Windows.Shapes.Rectangle
+                {
+                    StrokeThickness = 4,
+                    IsHitTestVisible = false,
+                    Stroke = new LinearGradientBrush
+                    {
+                        StartPoint = new Point(0, 0),
+                        EndPoint = new Point(1, 1),
+                        RelativeTransform = turn,
+                        GradientStops =
+                        {
+                            new GradientStop(Color.FromArgb(0, accent.R, accent.G, accent.B), 0.2),
+                            new GradientStop(Color.FromArgb(255, 255, 255, 255), 0.5),
+                            new GradientStop(Color.FromArgb(0, accent.R, accent.G, accent.B), 0.8)
+                        }
+                    },
+                    Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = accent, BlurRadius = 12, ShadowDepth = 0 }
+                };
+                host.Children.Add(edge);
+                Run(turn, RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(2)) { RepeatBehavior = RepeatBehavior.Forever });
+                break;
+            }
+            case ProfileTileAnimation.BassThump:
+            {
+                var scale = new ScaleTransform(1, 1);
+                art.RenderTransform = scale;
+                var thump = Frames(0.75, (0, 1.0), (0.06, 1.09), (0.3, 1.0), (0.75, 1.0));
+                Run(scale, ScaleTransform.ScaleXProperty, thump);
+                Run(scale, ScaleTransform.ScaleYProperty, thump.Clone());
+                var pump = Layer(new RadialGradientBrush(Color.FromArgb(120, accent.R, accent.G, accent.B), Color.FromArgb(0, accent.R, accent.G, accent.B)));
+                host.Children.Add(pump);
+                RunOn(pump, UIElement.OpacityProperty, Frames(0.75, (0, 0.1), (0.06, 1), (0.4, 0.1), (0.75, 0.1)));
+                break;
+            }
         }
 
         if (starts.Count == 0) return;
@@ -497,6 +639,85 @@ public static class ProfileTileAnimator
 
     private static System.Windows.Shapes.Rectangle Layer(Brush fill) =>
         new() { Fill = fill, IsHitTestVisible = false };
+
+    private static DoubleAnimationUsingKeyFrames Frames(double seconds, params (double Time, double Value)[] frames)
+    {
+        var animation = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = TimeSpan.FromSeconds(seconds) };
+        foreach (var (time, value) in frames)
+            animation.KeyFrames.Add(new LinearDoubleKeyFrame(value, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(time))));
+        return animation;
+    }
+
+    /// <summary>Falling or rising particles drawn in a 200 × 100 space scaled over the tile.</summary>
+    private static FrameworkElement Particles(ProfileTileAnimation animation, Color accent, Action<Animatable, DependencyProperty, AnimationTimeline> run)
+    {
+        var canvas = new Canvas { Width = 200, Height = 100, ClipToBounds = true };
+        var random = new Random(11);
+        var confetti = new[] { Color.FromRgb(255, 77, 109), Color.FromRgb(255, 200, 61), Color.FromRgb(60, 224, 138), Color.FromRgb(61, 200, 255), Color.FromRgb(168, 107, 255), accent };
+        var count = animation switch { ProfileTileAnimation.Snow => 60, ProfileTileAnimation.Matrix => 22, _ => 34 };
+        for (var index = 0; index < count; index++)
+        {
+            UIElement piece;
+            var x = random.NextDouble() * 200;
+            switch (animation)
+            {
+                case ProfileTileAnimation.Embers:
+                    piece = new System.Windows.Shapes.Ellipse { Width = 1.6, Height = 1.6, Fill = new SolidColorBrush(Color.FromRgb(255, (byte)random.Next(120, 220), 40)) };
+                    break;
+                case ProfileTileAnimation.Snow:
+                    var size = 0.8 + random.NextDouble() * 1.8;
+                    piece = new System.Windows.Shapes.Ellipse { Width = size, Height = size, Fill = Brushes.White, Opacity = 0.85 };
+                    break;
+                case ProfileTileAnimation.Matrix:
+                    piece = new TextBlock
+                    {
+                        Text = string.Concat(Enumerable.Range(0, 8).Select(_ => (char)random.Next(0x30A0, 0x30FF))),
+                        FontSize = 5,
+                        LineHeight = 5.5,
+                        Width = 6,
+                        TextWrapping = TextWrapping.Wrap,
+                        FontFamily = new FontFamily("Consolas"),
+                        Foreground = new LinearGradientBrush(Color.FromArgb(0, 80, 255, 120), Color.FromArgb(255, 150, 255, 170), 90)
+                    };
+                    break;
+                default:
+                    piece = new System.Windows.Shapes.Rectangle { Width = 2.4, Height = 1.4, Fill = new SolidColorBrush(confetti[index % confetti.Length]) };
+                    break;
+            }
+            Canvas.SetLeft(piece, x);
+            var move = new TranslateTransform();
+            var spin = new RotateTransform(animation == ProfileTileAnimation.Confetti ? random.Next(360) : 0);
+            piece.RenderTransform = new TransformGroup { Children = { spin, move } };
+            canvas.Children.Add(piece);
+            var seconds = animation switch
+            {
+                ProfileTileAnimation.Snow => 1.6 + random.NextDouble() * 1.4,
+                ProfileTileAnimation.Matrix => 1.2 + random.NextDouble() * 1.6,
+                ProfileTileAnimation.Embers => 1.8 + random.NextDouble() * 1.6,
+                _ => 2.2 + random.NextDouble() * 1.8
+            };
+            var begin = TimeSpan.FromSeconds(random.NextDouble() * 3);
+            var (from, to) = animation == ProfileTileAnimation.Embers ? (105.0, -8.0) : (-50.0, 108.0);
+            if (animation is ProfileTileAnimation.Snow or ProfileTileAnimation.Confetti or ProfileTileAnimation.Embers) from = animation == ProfileTileAnimation.Embers ? 105 : -6;
+            var fall = new DoubleAnimation(from, to, TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever, BeginTime = begin };
+            Timeline.SetDesiredFrameRate(fall, 30);
+            run(move, TranslateTransform.YProperty, fall);
+            if (animation is ProfileTileAnimation.Snow or ProfileTileAnimation.Embers or ProfileTileAnimation.Confetti)
+            {
+                var drift = animation == ProfileTileAnimation.Snow ? -26.0 : 6.0;
+                var sideways = new DoubleAnimation(0, drift, TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever, BeginTime = begin };
+                Timeline.SetDesiredFrameRate(sideways, 30);
+                run(move, TranslateTransform.XProperty, sideways);
+            }
+            if (animation == ProfileTileAnimation.Confetti)
+            {
+                var tumble = new DoubleAnimation(0, 720, TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever, BeginTime = begin };
+                Timeline.SetDesiredFrameRate(tumble, 30);
+                run(spin, RotateTransform.AngleProperty, tumble);
+            }
+        }
+        return new Viewbox { Stretch = Stretch.UniformToFill, Child = canvas, IsHitTestVisible = false };
+    }
 }
 
 /// <summary>

@@ -11,6 +11,7 @@ public partial class ProfileEditView
 {
     private bool _presentationPreviewHooksAttached;
     private bool _tileAnimationButtonsBuilt;
+    private bool _tileSceneButtonsBuilt;
 
     /// <summary>One button per pre-made tile animation; the chosen one carries a tick.</summary>
     private void UpdateTileAnimationButtons()
@@ -42,6 +43,43 @@ public partial class ProfileEditView
             var animation = (ProfileTileAnimation)button.Tag;
             var name = ProfileTileAnimator.Choices.First(choice => choice.Animation == animation).Name;
             button.Content = animation == _selectedTileAnimation ? $"✓ {name}" : name;
+        }
+        UpdateTileSceneButtons();
+    }
+
+    /// <summary>One button per animated scene; picking one uses it as the tile art.</summary>
+    private void UpdateTileSceneButtons()
+    {
+        if (!_tileSceneButtonsBuilt)
+        {
+            _tileSceneButtonsBuilt = true;
+            foreach (var choice in ProfileTileScenes.Choices)
+            {
+                var button = new Button
+                {
+                    Tag = choice.Scene,
+                    MinWidth = 150,
+                    Height = 48,
+                    Margin = new Thickness(3),
+                    Padding = new Thickness(10, 4, 10, 4),
+                    ToolTip = choice.Description
+                };
+                button.Click += (_, _) =>
+                {
+                    _selectedTileScene = choice.Scene;
+                    UpdateCardOptionsPresentation();
+                    StatusText.Text = choice.Scene == ProfileTileScene.None
+                        ? "Scene off: your banner or picture is the tile art again."
+                        : $"{choice.Name}: {choice.Description}. Save Profile to keep it.";
+                };
+                TileSceneButtonsPanel.Children.Add(button);
+            }
+        }
+        foreach (var button in TileSceneButtonsPanel.Children.OfType<Button>())
+        {
+            var scene = (ProfileTileScene)button.Tag;
+            var name = ProfileTileScenes.Choices.First(choice => choice.Scene == scene).Name;
+            button.Content = scene == _selectedTileScene ? $"✓ {name}" : name;
         }
     }
 
@@ -75,7 +113,8 @@ public partial class ProfileEditView
             AvatarMedia: avatar,
             StatusMessage: StatusMessageTextBox.Text,
             Headline: StatusMessageTextBox.Text,
-            Animation: ProfileTileAnimator.ToWire(_selectedTileAnimation)) { LocalCoverFile = localCover };
+            Animation: ProfileTileAnimator.ToWire(_selectedTileAnimation),
+            Scene: ProfileTileScenes.ToWire(_selectedTileScene)) { LocalCoverFile = localCover };
         var friend = new GrevDadFriend(
             _profile.GrevId,
             _profile.Username,
@@ -98,6 +137,7 @@ public partial class ProfileEditView
         _selectedCardFrame = settings.CardFrame;
         _selectedAvatarShape = settings.AvatarShape;
         _selectedTileAnimation = settings.TileAnimation;
+        _selectedTileScene = settings.TileScene;
         ApplyCardVisibility(settings.ShowUsername, settings.ShowLevel, settings.ShowXp, settings.ShowPlaytime, settings.ShowSessions, settings.ShowStatus);
         _customBannerSourcePath = null;
         UpdateBannerPresentation();
@@ -115,6 +155,12 @@ public partial class ProfileEditView
         // handler then redraws the actual image border so Circle/Rounded/Square is visible before
         // the user saves rather than only after leaving and reopening the profile.
         CircleAvatarButton.Click += (_, _) => ApplyAvatarShapePreview();
+        // The tile preview follows the visible-detail tick boxes as they change.
+        foreach (var check in new CheckBox[] { ShowUsernameCheck, ShowLevelCheck, ShowXpCheck, ShowPlaytimeCheck, ShowSessionsCheck, ShowStatusCheck })
+        {
+            check.Checked += (_, _) => RefreshTilePreview();
+            check.Unchecked += (_, _) => RefreshTilePreview();
+        }
         RoundedAvatarButton.Click += (_, _) => ApplyAvatarShapePreview();
         SquareAvatarButton.Click += (_, _) => ApplyAvatarShapePreview();
     }

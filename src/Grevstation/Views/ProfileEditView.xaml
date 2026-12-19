@@ -100,6 +100,9 @@
                                 </Border>
 
                                 <WrapPanel x:Name="BannerButtonsPanel" Margin="-3,12,-3,0" />
+                                <TextBlock Text="ANIMATED SCENES" Margin="0,18,0,0" Style="{StaticResource EditEyebrow}" />
+                                <TextBlock Text="A moving scene as your tile art, like a player card. It plays on your tile and behind your profile." Margin="0,5,0,8" Style="{StaticResource EditHint}" TextWrapping="Wrap" />
+                                <WrapPanel x:Name="TileSceneButtonsPanel" Margin="-3,0,-3,4" />
                                 <Button Content="Choose Picture or GIF"
                                         Width="230"
                                         Height="48"

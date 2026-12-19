@@ -13,7 +13,18 @@ public enum ProfileCardFrame { Role, Clean, Glow, Double }
 public enum ProfileAvatarShape { Circle, Rounded, Square }
 
 /// <summary>A pre-made animation that plays on the profile tile (and on the profile page backdrop).</summary>
-public enum ProfileTileAnimation { None, Shimmer, Pulse, Heartbeat, Aurora, Drift, Sparkle }
+public enum ProfileTileAnimation
+{
+    None, Shimmer, Pulse, Heartbeat, Aurora, Drift, Sparkle,
+    // The bigger, more dramatic ones.
+    Lightning, Glitch, Embers, Rainbow, Rays, Snow, Matrix, NeonEdge, BassThump, Confetti
+}
+
+/// <summary>An animated scene used as the profile tile's art instead of a banner or picture.</summary>
+public enum ProfileTileScene
+{
+    None, ForestRun, Football, SkylineFlight, NightSky, Beach, GrevBounce, NeonHighway, RainCity, Warp, Underwater, Racing
+}
 
 public sealed record ProfilePresentationSettings(
     int SchemaVersion = 1,
@@ -27,7 +38,8 @@ public sealed record ProfilePresentationSettings(
     bool ShowPlaytime = true,
     bool ShowSessions = true,
     bool ShowStatus = true,
-    ProfileTileAnimation TileAnimation = ProfileTileAnimation.None)
+    ProfileTileAnimation TileAnimation = ProfileTileAnimation.None,
+    ProfileTileScene TileScene = ProfileTileScene.None)
 {
     public static ProfilePresentationSettings Default { get; } = new();
 }
@@ -272,7 +284,8 @@ public sealed class ProfilePresentationSettingsService
             {
                 SchemaVersion = CurrentSchemaVersion,
                 BannerKey = ProfileBannerCatalog.Normalize(settings.BannerKey),
-                TileAnimation = Enum.IsDefined(settings.TileAnimation) ? settings.TileAnimation : ProfileTileAnimation.None
+                TileAnimation = Enum.IsDefined(settings.TileAnimation) ? settings.TileAnimation : ProfileTileAnimation.None,
+                TileScene = Enum.IsDefined(settings.TileScene) ? settings.TileScene : ProfileTileScene.None
             };
         }
         catch (JsonException ex)
@@ -329,7 +342,8 @@ public sealed class ProfilePresentationSettingsService
             showPlaytime,
             showSessions,
             showStatus,
-            existing.TileAnimation);
+            existing.TileAnimation,
+            existing.TileScene);
         await WriteSettingsAsync(grevId, updated, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(previousBannerFile) &&
@@ -345,12 +359,21 @@ public sealed class ProfilePresentationSettingsService
     public async Task<ProfilePresentationSettings> SaveTileAnimationAsync(
         string grevId,
         ProfileTileAnimation animation,
+        CancellationToken cancellationToken = default) =>
+        await SaveTileStyleAsync(grevId, animation, (await GetAsync(grevId, cancellationToken)).TileScene, cancellationToken);
+
+    /// <summary>Saves the profile tile's animation and animated scene, keeping everything else.</summary>
+    public async Task<ProfilePresentationSettings> SaveTileStyleAsync(
+        string grevId,
+        ProfileTileAnimation animation,
+        ProfileTileScene scene,
         CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(animation)) animation = ProfileTileAnimation.None;
+        if (!Enum.IsDefined(scene)) scene = ProfileTileScene.None;
         var existing = await GetAsync(grevId, cancellationToken);
-        if (existing.TileAnimation == animation) return existing;
-        var updated = existing with { SchemaVersion = CurrentSchemaVersion, TileAnimation = animation };
+        if (existing.TileAnimation == animation && existing.TileScene == scene) return existing;
+        var updated = existing with { SchemaVersion = CurrentSchemaVersion, TileAnimation = animation, TileScene = scene };
         await WriteSettingsAsync(grevId, updated, cancellationToken);
         return updated;
     }
