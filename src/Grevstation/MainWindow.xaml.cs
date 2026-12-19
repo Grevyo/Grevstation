@@ -116,7 +116,8 @@ public partial class MainWindow : Window
         _createProfileView.CancelRequested += (_, _) => ReturnToLogin();
         _dashboardView.ManageUsersRequested += (_, _) => OpenSessionLobby();
         _dashboardView.InstalledAppsRequested += (_, _) => _ = OpenInstalledLibraryAsync();
-        _dashboardView.YourGamesRequested += (_, _) => _ = OpenInstalledLibraryAsync("Games");
+        _dashboardView.YourGamesRequested += (_, _) => _ = OpenInstalledLibraryAsync("YourGames");
+        _dashboardView.AllGamesRequested += (_, _) => _ = OpenInstalledLibraryAsync("AllGames");
         _dashboardView.RunningAppsRequested += (_, _) => OpenRunningApps();
         _dashboardView.AppKillerRequested += (_, _) => OpenAppKiller();
         _dashboardView.SettingsRequested += (_, _) => OpenSettings();

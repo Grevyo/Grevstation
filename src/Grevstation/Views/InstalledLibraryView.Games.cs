@@ -39,6 +39,7 @@ public partial class InstalledLibraryView
     {
         _gamesTab = tab;
         if (tab == GamesTab.YourGames && _gameShow == GameShowFilter.NotInYourGames) _gameShow = GameShowFilter.All;
+        ApplyPageChrome();
         RenderGames();
     }
 
@@ -118,7 +119,7 @@ public partial class InstalledLibraryView
         NoGamesText.Text = _games.Count == 0
             ? "No games found on this PC yet. Use Add Game to add one, or set up your games folders in Settings."
             : tabGames.Count == 0
-                ? "Your Games is empty. Open All Games, then hold A (or right-click) on a game and choose Add to Your Games."
+                ? "Your Games is empty. Go Home and open All Games, then hold A (or right-click) on a game and choose Add to Your Games."
                 : "No games match these filters. Clear filters shows them all again.";
         GamesCountText.Text = tabGames.Count == 0
             ? ""

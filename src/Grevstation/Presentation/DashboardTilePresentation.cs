@@ -13,7 +13,8 @@ public static class DashboardTileCatalog
 {
     public static IReadOnlyList<DashboardTileDefinition> All { get; } =
     [
-        new("your-games", "Your Games", "Open your complete game library", "#254537", "builtin://dashboard/games"),
+        new("your-games", "Your Games", "The games you picked", "#254537", "builtin://dashboard/games"),
+        new("all-games", "All Games", "Every game found on this PC", "#2C3F55", "builtin://dashboard/library"),
         new("installed-apps", "Installed Apps", "Apps, emulators and individual games", "#253E59", "builtin://dashboard/apps"),
         new("grev-store", "Grev Store", "Browse supported apps", "#49315A", "builtin://dashboard/store"),
         new("files", "Grev Files", "Browse local files and folders", "#51432A", "builtin://dashboard/files"),

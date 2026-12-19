@@ -110,13 +110,30 @@ public partial class MainWindow
         RefreshUpdateSurfaces();
         try
         {
+            var previous = _availableUpdate;
             _availableUpdate = await _updateService.CheckAsync();
-            await _updatePreferences.UpdateAsync(p => p with { LastCheckedAt = DateTimeOffset.Now });
+            var checkedPreferences = await _updatePreferences.UpdateAsync(p => p with { LastCheckedAt = DateTimeOffset.Now });
             if (_availableUpdate is null)
             {
                 _preparedUpdatePath = null;
                 _updateStatus = $"Grevstation {GrevstationUpdateService.CurrentVersion.ToString(3)} is up to date. Checked with {_updateService.LastSource}.";
                 if (manual) _activityCenterView.ShowStatus("Grevstation is up to date.");
+                return;
+            }
+
+            // Checking by hand asks before downloading anything. If this version is already
+            // downloaded and checked, it goes straight to the "ready" prompt instead.
+            if (manual)
+            {
+                var alreadyPrepared = _preparedUpdatePath is not null &&
+                    string.Equals(previous?.Version, _availableUpdate.Version, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(checkedPreferences.PreparedVersion, _availableUpdate.Version, StringComparison.OrdinalIgnoreCase);
+                if (!alreadyPrepared) _preparedUpdatePath = null;
+                _updateStatus = alreadyPrepared
+                    ? $"Grevstation {_availableUpdate.Version} is ready to install."
+                    : $"Grevstation {_availableUpdate.Version} is available.";
+                _activityCenterView.ShowStatus(_updateStatus);
+                ShowUpdatePrompt(_availableUpdate, checkedPreferences, countdownSeconds: null, askToDownload: !alreadyPrepared);
                 return;
             }
 
@@ -185,9 +202,11 @@ public partial class MainWindow
         ShowUpdatePrompt(_availableUpdate, preferences, countdownSeconds: null);
     }
 
-    private void ShowUpdatePrompt(GrevstationUpdate update, UpdatePreferences preferences, int? countdownSeconds)
+    private void ShowUpdatePrompt(GrevstationUpdate update, UpdatePreferences preferences, int? countdownSeconds, bool askToDownload = false)
     {
-        UpdatePromptTitle.Text = $"Grevstation {update.Version} is ready";
+        UpdatePromptTitle.Text = askToDownload ? $"Grevstation {update.Version} is available" : $"Grevstation {update.Version} is ready";
+        UpdatePromptNowButton.Content = askToDownload ? "Download and update" : "Update now";
+        UpdatePromptLaterButton.Content = askToDownload ? "Not now" : "Later";
         PlayUiSound(ShellSound.Notification);
         UpdatePromptNotes.Text = string.IsNullOrWhiteSpace(update.Notes) ? "Improvements and fixes." : update.Notes;
         UpdatePromptAutoButton.Content = preferences.InstallAutomatically
@@ -211,6 +230,10 @@ public partial class MainWindow
                 _ = InstallAvailableUpdateAsync("startup");
             };
             _updatePromptCountdown.Start();
+        }
+        else if (askToDownload)
+        {
+            UpdatePromptBody.Text = "Do you want to download it? Grevstation downloads and checks it, then installs it. That takes about a minute, and profiles, games and settings are kept.";
         }
         else
         {
@@ -313,7 +336,9 @@ public partial class MainWindow
         _updateInstalling = true;
         _updateStatus = "Preparing the update…";
         RefreshUpdateSurfaces();
-        _activityCenterView.ShowStatus("Downloading and checking the Grevstation update…");
+        _updateStatus = "Downloading and checking the Grevstation update…";
+        RefreshUpdateSurfaces();
+        _activityCenterView.ShowStatus(_updateStatus);
         try
         {
             _availableUpdate ??= await _updateService.CheckAsync();
@@ -357,7 +382,8 @@ public partial class MainWindow
             _updateStatus,
             lastChecked,
             _availableUpdate?.Notes ?? "",
-            CanInstall: _availableUpdate is not null && _preparedUpdatePath is not null && !_updateInstalling,
+            // Update now also works before the download: it downloads, checks and installs.
+            CanInstall: _availableUpdate is not null && !_updateInstalling,
             Busy: _updateChecking || _updateInstalling,
             preferences.InstallAutomatically));
     }

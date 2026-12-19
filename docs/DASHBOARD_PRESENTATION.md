@@ -12,8 +12,14 @@ The supported IDs are `my-profile`, `users-controllers`, `your-games`, `add-game
 `installed-apps`, `grev-store`, `files`, `grev-dad`, `web-browser`, `running-apps`,
 `activity-center`, `app-killer`, `settings`, the `settings-*` shortcuts and `admin-console`.
 
-Home groups these into four rows: Account (`my-profile`, `users-controllers`), Apps & Content,
-Friends (conditional and online-only) and System. Every `settings-*` ID resolves to a real settings
+Home groups these into short rows stacked top to bottom, so a controller moves down from row to
+row instead of along one long line: Account (`my-profile`, `users-controllers`, `settings-account`),
+Games (`your-games`, `all-games`, `add-game`), Apps (`installed-apps`, `running-apps`, `app-killer`,
+`grev-store`), Content (`files`, `web-browser`, `grev-dad`), Friends (conditional and online-only),
+System (`settings`, `activity-center`, `settings-power`, `admin-console`), Settings (controller,
+audio, display, connections, theme) and PC & Library (`settings-system`, `settings-updates`,
+`settings-system-files`, `settings-game-scan`). In the Tabs and Blades layouts each row is its own tab.
+Your Games and All Games are separate destinations, each opening straight to its own list. Every `settings-*` ID resolves to a real settings
 page through `SettingsView.ResolveSettingsPage`, which is the single source of truth for that
 mapping so a catalogued tile can never become a dead button. The regression test asserts it.
 

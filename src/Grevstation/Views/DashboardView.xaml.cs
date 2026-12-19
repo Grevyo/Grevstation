@@ -18,6 +18,7 @@ public partial class DashboardView : UserControl
     public event EventHandler? ManageUsersRequested;
     public event EventHandler? InstalledAppsRequested;
     public event EventHandler? YourGamesRequested;
+    public event EventHandler? AllGamesRequested;
     public event EventHandler? RunningAppsRequested;
     public event EventHandler? AppKillerRequested;
     public event EventHandler? SettingsRequested;
@@ -332,6 +333,7 @@ public partial class DashboardView : UserControl
         RenderDashboardTile(MyProfileButton, "my-profile", DashboardTileCatalog.Get("my-profile").Detail);
         RenderDashboardTile(UsersControllersButton, "users-controllers", DashboardTileCatalog.Get("users-controllers").Detail);
         RenderDashboardTile(YourGamesButton, "your-games", GamesSummaryText.Text);
+        RenderDashboardTile(AllGamesButton, "all-games", DashboardTileCatalog.Get("all-games").Detail);
         RenderDashboardTile(AddGameButton, "add-game", DashboardTileCatalog.Get("add-game").Detail);
         RenderDashboardTile(InstalledAppsButton, "installed-apps", DashboardTileCatalog.Get("installed-apps").Detail);
         RenderDashboardTile(StoreButton, "grev-store", DashboardTileCatalog.Get("grev-store").Detail);
@@ -351,6 +353,8 @@ public partial class DashboardView : UserControl
         RenderDashboardTile(SettingsGameScanButton, "settings-game-scan", DashboardTileCatalog.Get("settings-game-scan").Detail);
         RenderDashboardTile(SettingsThemeButton, "settings-theme", DashboardTileCatalog.Get("settings-theme").Detail);
         RenderDashboardTile(SettingsPowerButton, "settings-power", DashboardTileCatalog.Get("settings-power").Detail);
+        RenderDashboardTile(SettingsUpdatesButton, "settings-updates", DashboardTileCatalog.Get("settings-updates").Detail);
+        RenderDashboardTile(SettingsSystemFilesButton, "settings-system-files", DashboardTileCatalog.Get("settings-system-files").Detail);
         RenderDashboardTile(AdminConsoleButton, "admin-console", DashboardTileCatalog.Get("admin-console").Detail);
     }
 
@@ -361,9 +365,8 @@ public partial class DashboardView : UserControl
     /// </summary>
     public void PlayEntranceAnimation()
     {
-        ShellTileMotion.PlayReveal(AccountCarouselPanel.Children.OfType<FrameworkElement>()
-            .Concat(AppsCarouselPanel.Children.OfType<FrameworkElement>())
-            .Concat(SystemCarouselPanel.Children.OfType<FrameworkElement>())
+        ShellTileMotion.PlayReveal(new Panel[] { AccountCarouselPanel, GamesCarouselPanel, AppsCarouselPanel, ContentCarouselPanel, SystemCarouselPanel, SettingsCarouselPanel, PcCarouselPanel }
+            .SelectMany(panel => panel.Children.OfType<FrameworkElement>())
             .Where(tile => tile.Visibility == Visibility.Visible));
     }
 
@@ -518,6 +521,9 @@ public partial class DashboardView : UserControl
 
     private void YourGames_Click(object sender, RoutedEventArgs e) =>
         InvokeUnlessPending(sender, YourGamesRequested);
+
+    private void AllGames_Click(object sender, RoutedEventArgs e) =>
+        InvokeUnlessPending(sender, AllGamesRequested);
 
     private void RunningApps_Click(object sender, RoutedEventArgs e) =>
         InvokeUnlessPending(sender, RunningAppsRequested);
