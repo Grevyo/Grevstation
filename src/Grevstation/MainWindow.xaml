@@ -619,7 +619,7 @@
                          the glint shines only inside the letters (masked by them). -->
                     <Grid Margin="0,26,0,0" HorizontalAlignment="Center">
                         <Grid.Effect>
-                            <DropShadowEffect x:Name="IntroTitleGlow" ShadowDepth="0" BlurRadius="26" Color="#7EA6FF" Opacity="0.75" />
+                            <DropShadowEffect x:Name="IntroTitleGlow" ShadowDepth="0" BlurRadius="26" Opacity="0.75" />
                         </Grid.Effect>
                         <StackPanel x:Name="IntroTitleLetters" Orientation="Horizontal" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                             <StackPanel.RenderTransform><ScaleTransform x:Name="IntroTitleSpread" ScaleX="1.18" ScaleY="1" /></StackPanel.RenderTransform>

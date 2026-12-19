@@ -387,7 +387,7 @@ public partial class MainWindow
 
     private void PrepareIntroScene()
     {
-        var accent = (TryFindResource(ThemeApplier.AccentKey) as SolidColorBrush)?.Color ?? Color.FromRgb(126, 166, 255);
+        var accent = (TryFindResource(ThemeApplier.AccentKey) as SolidColorBrush)?.Color ?? Colors.White;
         var light = Mix(accent, Colors.White, 0.55);
         IntroGlowCore.Color = Color.FromArgb(0xAA, accent.R, accent.G, accent.B);
         IntroGlowMid.Color = Color.FromArgb(0x30, accent.R, accent.G, accent.B);
