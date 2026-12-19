@@ -228,7 +228,7 @@ public sealed class SystemFilesService
 
     private static bool NeedsFiles(string appId, string binaryRoot, string dataRoot, string biosRoot) => appId.ToLowerInvariant() switch
     {
-        "pcsx2" => ConfiguredPcsx2Bios(dataRoot, Path.Combine(dataRoot, "PCSX2.ini")) is null &&
+        "pcsx2" => ConfiguredPcsx2Bios(dataRoot, Grevstation.Store.Installers.PCSX2InstallerService.ConfigPath(dataRoot)) is null &&
                    FindInBios(biosRoot, SystemFileKind.PlayStation2Bios).Count == 0,
         "rpcs3" => !Directory.Exists(Path.Combine(binaryRoot, "dev_flash", "vsh")) && FindInBios(biosRoot, SystemFileKind.PlayStation3Firmware).Count == 0,
         "vita3k" => !Directory.Exists(Path.Combine(dataRoot, "vs0")) && FindInBios(biosRoot, SystemFileKind.VitaFirmware).Count == 0,
@@ -243,7 +243,7 @@ public sealed class SystemFilesService
 
     internal static string? PreparePcsx2(string dataRoot, string biosRoot)
     {
-        var iniPath = Path.Combine(dataRoot, "PCSX2.ini");
+        var iniPath = Grevstation.Store.Installers.PCSX2InstallerService.ConfigPath(dataRoot);
         DisableShutdownConfirmationOnce(dataRoot, iniPath);
         if (ConfiguredPcsx2Bios(dataRoot, iniPath) is not null) return null; // the player's own working setup stands
 
