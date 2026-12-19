@@ -127,7 +127,7 @@ public partial class MainWindow
                 request.ShowPlaytime,
                 request.ShowSessions,
                 request.ShowStatus);
-            saved = await service.SaveTileAnimationAsync(profile.GrevId, request.TileAnimation);
+            saved = await service.SaveTileStyleAsync(profile.GrevId, request.TileAnimation, request.TileScene);
             localAppearanceSaved = true;
 
             // Profile details/avatar and presentation are stored in separate files. The edit view
@@ -149,7 +149,8 @@ public partial class MainWindow
                 ProfileMediaDataUrl.TryRead(_paths, profile.GrevId, saved.BannerImageFile),
                 profileForCard.Bio,
                 profileForCard.StatusMessage,
-                Animation: Views.ProfileTileAnimator.ToWire(saved.TileAnimation)));
+                Animation: Views.ProfileTileAnimator.ToWire(saved.TileAnimation),
+                Scene: Views.ProfileTileScenes.ToWire(saved.TileScene)));
 
             if (_navigation.Current == Route.ProfileEdit &&
                 string.Equals(GetProfileTarget()?.GrevId, profile.GrevId, StringComparison.OrdinalIgnoreCase))

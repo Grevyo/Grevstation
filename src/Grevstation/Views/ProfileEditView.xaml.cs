@@ -26,7 +26,8 @@ public sealed record ProfileEditRequest(
     bool ShowPlaytime,
     bool ShowSessions,
     bool ShowStatus,
-    ProfileTileAnimation TileAnimation = ProfileTileAnimation.None);
+    ProfileTileAnimation TileAnimation = ProfileTileAnimation.None,
+    ProfileTileScene TileScene = ProfileTileScene.None);
 
 public partial class ProfileEditView : UserControl
 {
@@ -46,6 +47,7 @@ public partial class ProfileEditView : UserControl
     private ProfileCardFrame _selectedCardFrame = ProfileCardFrame.Role;
     private ProfileAvatarShape _selectedAvatarShape = ProfileAvatarShape.Circle;
     private ProfileTileAnimation _selectedTileAnimation = ProfileTileAnimation.None;
+    private ProfileTileScene _selectedTileScene = ProfileTileScene.None;
     private AccountRole _selectedRole = AccountRole.Standard;
     private bool _canChangeRole;
     private string? _customAvatarSourcePath;
@@ -166,7 +168,8 @@ public partial class ProfileEditView : UserControl
             ShowPlaytimeCheck.IsChecked != false,
             ShowSessionsCheck.IsChecked != false,
             ShowStatusCheck.IsChecked != false,
-            _selectedTileAnimation);
+            _selectedTileAnimation,
+            _selectedTileScene);
 
     public void RestoreDraft(ProfileEditRequest draft)
     {
@@ -182,6 +185,7 @@ public partial class ProfileEditView : UserControl
         _selectedCardFrame = draft.CardFrame;
         _selectedAvatarShape = draft.AvatarShape;
         _selectedTileAnimation = draft.TileAnimation;
+        _selectedTileScene = draft.TileScene;
         UpdateCardOptionsPresentation();
         ApplyCardVisibility(draft.ShowUsername, draft.ShowLevel, draft.ShowXp, draft.ShowPlaytime, draft.ShowSessions, draft.ShowStatus);
         UpdateAvatarPresentation();

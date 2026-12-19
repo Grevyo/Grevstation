@@ -397,6 +397,12 @@ try
     var resaved = await presentationService.SaveAsync(grevId, "ocean", cardFrame: ProfileCardFrame.Glow);
     Check(resaved.TileAnimation == ProfileTileAnimation.Aurora && (await presentationService.GetAsync(grevId)).TileAnimation == ProfileTileAnimation.Aurora,
         "saving the rest of the appearance keeps the chosen tile animation");
+    var tileStyle = await presentationService.SaveTileStyleAsync(grevId, ProfileTileAnimation.Lightning, ProfileTileScene.GrevBounce);
+    var afterAppearance = await presentationService.SaveAsync(grevId, "ember");
+    Check(tileStyle.TileScene == ProfileTileScene.GrevBounce && afterAppearance.TileScene == ProfileTileScene.GrevBounce && afterAppearance.TileAnimation == ProfileTileAnimation.Lightning,
+        "the tile scene and animation are saved together and kept by other appearance saves");
+    Check(Grevstation.Views.ProfileTileScenes.Parse("forestrun") == ProfileTileScene.ForestRun && Grevstation.Views.ProfileTileScenes.Parse("moon base") == ProfileTileScene.None,
+        "tile scenes read from grev.dad fall back to none when unknown");
     Check(Grevstation.Views.ProfileTileAnimator.Parse("HEARTBEAT") == ProfileTileAnimation.Heartbeat && Grevstation.Views.ProfileTileAnimator.Parse("lasers") == ProfileTileAnimation.None,
         "tile animations read from grev.dad fall back to none when unknown");
 

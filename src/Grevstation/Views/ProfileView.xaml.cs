@@ -132,7 +132,8 @@ public partial class ProfileView : UserControl
             AvatarMedia: avatar,
             StatusMessage: profile.StatusMessage ?? "",
             Headline: profile.StatusMessage ?? "",
-            Animation: ProfileTileAnimator.ToWire(_presentation.TileAnimation))
+            Animation: ProfileTileAnimator.ToWire(_presentation.TileAnimation),
+            Scene: ProfileTileScenes.ToWire(_presentation.TileScene))
         {
             LocalCoverFile = custom && !string.IsNullOrWhiteSpace(_presentation.BannerImageFile)
                 ? System.IO.Path.Combine(paths.GetProfileRoot(profile.GrevId), System.IO.Path.GetFileName(_presentation.BannerImageFile))

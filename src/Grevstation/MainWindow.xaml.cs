@@ -1125,6 +1125,14 @@ public partial class MainWindow : Window
 
     private void ActivateFocusedControl(int? controllerIndex)
     {
+        // A tick box (or any toggle) flips with A, the same as Space does with a keyboard.
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.ToggleButton { IsEnabled: true } toggle)
+        {
+            toggle.IsChecked = toggle.IsChecked != true;
+            PlayUiSound(ShellSound.Select);
+            return;
+        }
+
         if (Keyboard.FocusedElement is not Button button || !button.IsEnabled)
         {
             return;
