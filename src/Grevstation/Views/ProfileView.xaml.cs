@@ -102,7 +102,9 @@ public partial class ProfileView : UserControl
             }
         }
 
-        BannerLabelText.Text = string.Equals(normalizedBanner, ProfileBannerCatalog.CustomKey, StringComparison.OrdinalIgnoreCase)
+        BannerLabelText.Text = settings.TileScene != ProfileTileScene.None
+            ? $"{ProfileTileScenes.Choices.First(choice => choice.Scene == settings.TileScene).Name.ToUpperInvariant()} PROFILE BANNER"
+            : string.Equals(normalizedBanner, ProfileBannerCatalog.CustomKey, StringComparison.OrdinalIgnoreCase)
             ? "CUSTOM PROFILE BANNER"
             : $"{ProfileBannerCatalog.Presets.First(preset => preset.Key == normalizedBanner).Name.ToUpperInvariant()} PROFILE BANNER";
         RefreshProfileTile();
@@ -113,6 +115,7 @@ public partial class ProfileView : UserControl
     {
         ProfileTileHost.Child = null;
         ProfileBackdropHost.Children.Clear();
+        ProfileBannerArtHost.Children.Clear();
         var profile = _tileProfile;
         if (profile is null) return;
 
@@ -150,7 +153,11 @@ public partial class ProfileView : UserControl
         tile.Focusable = false;
         tile.IsHitTestVisible = false;
         ProfileTileHost.Child = tile;
-        ProfileBackdropHost.Children.Add(ProfileTileView.CreateArt(card, this, animate: true));
+        // The top of the profile is the tile enlarged: the same art, scene and animation.
+        ProfileBannerArtHost.Children.Add(ProfileTileView.CreateArt(card, this, animate: true));
+        // The backdrop is chosen separately: the banner art (no scene) or its own scene.
+        var backdrop = card with { Scene = ProfileTileScenes.ToWire(_presentation.BackdropScene), Animation = "none" };
+        ProfileBackdropHost.Children.Add(ProfileTileView.CreateArt(backdrop, this, animate: true));
     }
 
     private void ApplyRolePresentation(AccountRole role)

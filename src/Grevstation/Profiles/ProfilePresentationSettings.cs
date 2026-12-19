@@ -39,7 +39,9 @@ public sealed record ProfilePresentationSettings(
     bool ShowSessions = true,
     bool ShowStatus = true,
     ProfileTileAnimation TileAnimation = ProfileTileAnimation.None,
-    ProfileTileScene TileScene = ProfileTileScene.None)
+    ProfileTileScene TileScene = ProfileTileScene.None,
+    // What plays behind the profile page. None = the banner or picture art, without a scene.
+    ProfileTileScene BackdropScene = ProfileTileScene.None)
 {
     public static ProfilePresentationSettings Default { get; } = new();
 }
@@ -285,7 +287,8 @@ public sealed class ProfilePresentationSettingsService
                 SchemaVersion = CurrentSchemaVersion,
                 BannerKey = ProfileBannerCatalog.Normalize(settings.BannerKey),
                 TileAnimation = Enum.IsDefined(settings.TileAnimation) ? settings.TileAnimation : ProfileTileAnimation.None,
-                TileScene = Enum.IsDefined(settings.TileScene) ? settings.TileScene : ProfileTileScene.None
+                TileScene = Enum.IsDefined(settings.TileScene) ? settings.TileScene : ProfileTileScene.None,
+                BackdropScene = Enum.IsDefined(settings.BackdropScene) ? settings.BackdropScene : ProfileTileScene.None
             };
         }
         catch (JsonException ex)
@@ -343,7 +346,8 @@ public sealed class ProfilePresentationSettingsService
             showSessions,
             showStatus,
             existing.TileAnimation,
-            existing.TileScene);
+            existing.TileScene,
+            existing.BackdropScene);
         await WriteSettingsAsync(grevId, updated, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(previousBannerFile) &&
@@ -367,13 +371,23 @@ public sealed class ProfilePresentationSettingsService
         string grevId,
         ProfileTileAnimation animation,
         ProfileTileScene scene,
+        CancellationToken cancellationToken = default) =>
+        await SaveTileStyleAsync(grevId, animation, scene, (await GetAsync(grevId, cancellationToken)).BackdropScene, cancellationToken);
+
+    /// <summary>Saves the tile animation, the tile/banner scene and the profile backdrop scene.</summary>
+    public async Task<ProfilePresentationSettings> SaveTileStyleAsync(
+        string grevId,
+        ProfileTileAnimation animation,
+        ProfileTileScene scene,
+        ProfileTileScene backdropScene,
         CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(animation)) animation = ProfileTileAnimation.None;
         if (!Enum.IsDefined(scene)) scene = ProfileTileScene.None;
+        if (!Enum.IsDefined(backdropScene)) backdropScene = ProfileTileScene.None;
         var existing = await GetAsync(grevId, cancellationToken);
-        if (existing.TileAnimation == animation && existing.TileScene == scene) return existing;
-        var updated = existing with { SchemaVersion = CurrentSchemaVersion, TileAnimation = animation, TileScene = scene };
+        if (existing.TileAnimation == animation && existing.TileScene == scene && existing.BackdropScene == backdropScene) return existing;
+        var updated = existing with { SchemaVersion = CurrentSchemaVersion, TileAnimation = animation, TileScene = scene, BackdropScene = backdropScene };
         await WriteSettingsAsync(grevId, updated, cancellationToken);
         return updated;
     }

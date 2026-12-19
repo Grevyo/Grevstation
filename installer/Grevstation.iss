@@ -9,7 +9,7 @@
 
 #define MyAppName "Grevstation"
 #define MyAppDirName "Grevstation"
-#define MyAppVersion "0.36.0"
+#define MyAppVersion "0.37.0"
 #define MyAppPublisher "Grevstation"
 #define MyAppExeName "Grevstation.exe"
 #ifndef MyPublishDir

@@ -194,9 +194,17 @@ For a linked profile, the display name, bio, avatar and banner are the same on b
 - **Favourite games:** each game's settings page has a ☆ button. Favourites work offline
   (`FavouriteGameService`). For a linked profile, changes queue and replay to grev.dad, then
   grev.dad's list becomes the local list, so games starred on the website show up here too.
-- **RetroAchievements:** Edit Profile → Grev.dad account has a RetroAchievements section. Enter
-  only your RetroAchievements username; grev.dad looks the account up with its own API key. No
-  RetroAchievements password or key is ever entered in Grevstation.
+- **RetroAchievements:** Edit Profile → Grev.dad account has a RetroAchievements section for the
+  Primary User's own profile, linked to grev.dad or not. Enter only your RetroAchievements username.
+  - *In games* (`RetroAchievementsSetup`): the username is saved on this PC
+    (`Connections\retroachievements.json`) and written into that profile's own `retroarch.cfg`
+    before each RetroArch game (`cheevos_enable`, `cheevos_username`). The player signs in once
+    inside RetroArch (L3 + R3 → Settings → Achievements → Password); RetroArch keeps a sign-in token
+    in that profile's config. Changing the username clears the old token; removing it switches
+    achievements off. The section shows whether RetroArch is signed in.
+  - *Profile widget*: when linked, the username also goes to grev.dad, which looks the account up
+    with its own API key.
+  No RetroAchievements password or key is ever entered in Grevstation.
 
 ## Tests
 

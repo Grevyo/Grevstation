@@ -127,7 +127,7 @@ public partial class MainWindow
                 request.ShowPlaytime,
                 request.ShowSessions,
                 request.ShowStatus);
-            saved = await service.SaveTileStyleAsync(profile.GrevId, request.TileAnimation, request.TileScene);
+            saved = await service.SaveTileStyleAsync(profile.GrevId, request.TileAnimation, request.TileScene, request.BackdropScene);
             localAppearanceSaved = true;
 
             // Profile details/avatar and presentation are stored in separate files. The edit view

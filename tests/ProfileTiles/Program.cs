@@ -401,6 +401,10 @@ try
     var afterAppearance = await presentationService.SaveAsync(grevId, "ember");
     Check(tileStyle.TileScene == ProfileTileScene.GrevBounce && afterAppearance.TileScene == ProfileTileScene.GrevBounce && afterAppearance.TileAnimation == ProfileTileAnimation.Lightning,
         "the tile scene and animation are saved together and kept by other appearance saves");
+    var backdropStyle = await presentationService.SaveTileStyleAsync(grevId, ProfileTileAnimation.Lightning, ProfileTileScene.GrevBounce, ProfileTileScene.NightSky);
+    var afterTileOnly = await presentationService.SaveTileStyleAsync(grevId, ProfileTileAnimation.Pulse, ProfileTileScene.Beach);
+    Check(backdropStyle.BackdropScene == ProfileTileScene.NightSky && afterTileOnly.BackdropScene == ProfileTileScene.NightSky && afterTileOnly.TileScene == ProfileTileScene.Beach,
+        "the profile backdrop scene is chosen apart from the tile scene and kept when only the tile changes");
     Check(Grevstation.Views.ProfileTileScenes.Parse("forestrun") == ProfileTileScene.ForestRun && Grevstation.Views.ProfileTileScenes.Parse("moon base") == ProfileTileScene.None,
         "tile scenes read from grev.dad fall back to none when unknown");
     Check(Grevstation.Views.ProfileTileAnimator.Parse("HEARTBEAT") == ProfileTileAnimation.Heartbeat && Grevstation.Views.ProfileTileAnimator.Parse("lasers") == ProfileTileAnimation.None,
