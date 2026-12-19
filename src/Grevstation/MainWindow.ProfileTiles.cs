@@ -165,7 +165,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {
-            _profileEditView.ShowStatus($"Could not open profile tiles: {ex.Message}");
+            _profileEditView.ShowStatus($"Could not open your profile board: {ex.Message}");
         }
     }
 
@@ -184,8 +184,8 @@ public partial class MainWindow
             var synced = string.Equals(actor.GrevId, profile.GrevId, StringComparison.OrdinalIgnoreCase) &&
                          await _grevDad.SyncProfileTilesNowAsync(profile.GrevId);
             _profileTileEditorView.ShowStatus(synced
-                ? "Profile tiles saved and synced with Grev.dad."
-                : "Profile tiles saved locally. Grev.dad will sync when the linked account is available.");
+                ? "Profile board saved and synced with Grev.dad."
+                : "Profile board saved locally. Grev.dad will sync when the linked account is available.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {

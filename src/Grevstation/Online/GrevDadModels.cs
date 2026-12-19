@@ -42,7 +42,16 @@ public sealed record GrevDadPublicCard(
     long TotalTrackedSeconds = 0,
     int CompletedSessions = 0,
     // From the shared grev.dad profile; read-only here (edited through the profile identity).
-    string Headline = "");
+    string Headline = "",
+    // The profile tile's animation (ProfileTileAnimation, lowercase). Shown when grev.dad
+    // sends it for a friend; this PC always has its own.
+    string Animation = "none")
+{
+    /// <summary>This PC's own copy of the tile picture, for the player's own tile: lets an animated
+    /// GIF play locally even though the shared copy is a still image. Never sent or received.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LocalCoverFile { get; init; }
+}
 
 public sealed record GrevDadAccountSnapshot(
     GrevDadConnectionState State,

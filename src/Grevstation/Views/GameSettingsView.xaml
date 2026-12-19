@@ -18,7 +18,7 @@
                     <TextBlock Text="Game name" Margin="0,18,0,6" Foreground="{DynamicResource MutedBrush}" />
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBox x:Name="DisplayNameBox" MinHeight="48" Padding="12" FontSize="18" IsReadOnly="True" IsTabStop="False" />
+                        <TextBox x:Name="DisplayNameBox" MinHeight="48" FontSize="18" IsReadOnly="True" IsTabStop="False" />
                         <Button Grid.Column="1" Content="Open Keyboard" MinWidth="180" Margin="10,0,0,0" Click="OpenNameKeyboard_Click" />
                     </Grid>
                     <Button Content="Save Game Name" Margin="0,10,0,0" MinWidth="190" HorizontalAlignment="Left" Click="SaveName_Click" />

@@ -23,6 +23,18 @@
         </Style>
     </UserControl.Resources>
 
+    <Grid>
+    <!-- The profile tile's art (and animation) spreads behind the top of the page and fades out,
+         so the tile and the rest of the profile read as one piece. -->
+    <Grid x:Name="ProfileBackdropHost" Height="760" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="0.55">
+        <Grid.OpacityMask>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#FF000000" Offset="0" />
+                <GradientStop Color="#99000000" Offset="0.45" />
+                <GradientStop Color="#00000000" Offset="1" />
+            </LinearGradientBrush>
+        </Grid.OpacityMask>
+    </Grid>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="ProfileRootPanel" Margin="54,26,54,48" MaxWidth="1240">
             <Grid Margin="4,0,4,14">
@@ -45,7 +57,7 @@
             </Grid>
 
             <Border x:Name="ProfileHeaderCard"
-                    Background="#10151F"
+                    Background="#B310151F"
                     BorderBrush="{DynamicResource GuestRoleBrush}"
                     BorderThickness="2"
                     CornerRadius="0"
@@ -84,6 +96,11 @@
                                    FontWeight="Bold"
                                    Foreground="#B8C3D3"
                                    Opacity="0.78" />
+                        <!-- Your profile tile, exactly as friends see it. -->
+                        <Border x:Name="ProfileTileHost"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Margin="0,0,22,0" />
                         <Rectangle x:Name="BannerTierStrip"
                                    Height="5"
                                    VerticalAlignment="Bottom"
@@ -242,11 +259,11 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Text="PROFILE SPACE" Style="{StaticResource ProfileEyebrow}" Foreground="{DynamicResource AccentBrush}" />
-                            <TextBlock Text="Your tiles" Margin="0,4,0,0" FontSize="22" FontWeight="SemiBold" />
+                            <TextBlock Text="Your board" Margin="0,4,0,0" FontSize="22" FontWeight="SemiBold" />
                             <TextBlock x:Name="ProfileSpaceStatusText" Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
-                                       Text="The same tiles as your grev.dad profile. Add live widgets from Edit Profile → Profile Tiles." />
+                                       Text="The same board as your grev.dad profile. Add live widgets from Edit Profile → Profile Board." />
                         </StackPanel>
-                        <Button x:Name="EditTilesButton" Grid.Column="1" Content="Edit Tiles" MinWidth="140" VerticalAlignment="Top" Click="EditTiles_Click" />
+                        <Button x:Name="EditTilesButton" Grid.Column="1" Content="Edit Board" MinWidth="140" VerticalAlignment="Top" Click="EditTiles_Click" />
                     </Grid>
                     <local:ProfileTileBoard x:Name="TileBoard" Margin="0,16,0,0" />
                 </StackPanel>
@@ -291,4 +308,5 @@
             </Grid>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </UserControl>

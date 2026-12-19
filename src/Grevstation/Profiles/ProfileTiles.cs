@@ -263,7 +263,7 @@ public static class ProfileTileGrid
 
             for (var other = 0; other < index; other++)
             {
-                if (Overlaps(tile, tiles[other])) return "Profile tiles cannot overlap each other.";
+                if (Overlaps(tile, tiles[other])) return "Board tiles cannot overlap each other.";
             }
         }
         return null;

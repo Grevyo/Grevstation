@@ -47,7 +47,7 @@ internal static class Program
         var host = new FriendsView();
         var friendCard = FriendsView.CreateFriendCard(friend, host, _ => { });
         Check(friendCard.Effect is not null, "Glow frame must remain visible on friend cards.");
-        Check(friendCard.Content is StackPanel, "Friend card must keep a controller-friendly single content surface.");
+        Check(friendCard.Content is Grid && friendCard.Width == Grevstation.Presentation.DefaultThemeMetrics.AppTileWidth && friendCard.Height == Grevstation.Presentation.DefaultThemeMetrics.AppTileHeight, "A friend's profile tile must be one content surface, the same size as app tiles.");
         var cardText = string.Join(" | ", TextBlocks((DependencyObject)friendCard.Content).Select(text => text.Text));
         Check(cardText.Contains("VERIFIED", StringComparison.Ordinal), "Verified friends must be identifiable on the compact card.");
         Check(cardText.Contains("Level 3", StringComparison.Ordinal) && cardText.Contains("1,250 XP", StringComparison.Ordinal), "Level and XP visibility options must render real shared progression.");

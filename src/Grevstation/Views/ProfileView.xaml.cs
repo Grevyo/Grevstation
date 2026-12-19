@@ -12,6 +12,8 @@ public partial class ProfileView : UserControl
     private Effect? _roleHeaderEffect;
     private SolidColorBrush _levelBandBrush = new(Color.FromRgb(125, 137, 156));
     private string? _currentGrevId;
+    private LocalProfile? _tileProfile;
+    private ProfileLevelProgress? _tileProgression;
 
     public event EventHandler? EditProfileRequested;
 
@@ -24,6 +26,8 @@ public partial class ProfileView : UserControl
     public void SetProfile(LocalProfile? profile, string? sessionStatus = null, bool canEdit = true)
     {
         _currentGrevId = profile?.GrevId;
+        _tileProfile = profile;
+        _tileProgression = null;
         _cloudLinked = false;
         SetCloudAccountData(null,false);
         SetProfileSpace(null, "Loading tiles…");
@@ -101,6 +105,51 @@ public partial class ProfileView : UserControl
         BannerLabelText.Text = string.Equals(normalizedBanner, ProfileBannerCatalog.CustomKey, StringComparison.OrdinalIgnoreCase)
             ? "CUSTOM PROFILE BANNER"
             : $"{ProfileBannerCatalog.Presets.First(preset => preset.Key == normalizedBanner).Name.ToUpperInvariant()} PROFILE BANNER";
+        RefreshProfileTile();
+    }
+
+    /// <summary>Draws the player's profile tile in the header and its art as the page backdrop.</summary>
+    private void RefreshProfileTile()
+    {
+        ProfileTileHost.Child = null;
+        ProfileBackdropHost.Children.Clear();
+        var profile = _tileProfile;
+        if (profile is null) return;
+
+        var paths = new Grevstation.Storage.AppPaths();
+        string? avatar = null;
+        try { avatar = ProfileMediaDataUrl.TryRead(paths, profile.GrevId, profile.AvatarImageFile); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+        var custom = string.Equals(ProfileBannerCatalog.Normalize(_presentation.BannerKey), ProfileBannerCatalog.CustomKey, StringComparison.OrdinalIgnoreCase);
+        var card = new Grevstation.Online.GrevDadPublicCard(
+            Theme: ProfileBannerCatalog.Normalize(_presentation.BannerKey),
+            Frame: _presentation.CardFrame.ToString().ToLowerInvariant(),
+            AvatarShape: _presentation.AvatarShape.ToString().ToLowerInvariant(),
+            ShowUsername: _presentation.ShowUsername,
+            ShowLevel: _presentation.ShowLevel,
+            ShowXp: _presentation.ShowXp,
+            ShowStatus: _presentation.ShowStatus,
+            AvatarMedia: avatar,
+            StatusMessage: profile.StatusMessage ?? "",
+            Headline: profile.StatusMessage ?? "",
+            Animation: ProfileTileAnimator.ToWire(_presentation.TileAnimation))
+        {
+            LocalCoverFile = custom && !string.IsNullOrWhiteSpace(_presentation.BannerImageFile)
+                ? System.IO.Path.Combine(paths.GetProfileRoot(profile.GrevId), System.IO.Path.GetFileName(_presentation.BannerImageFile))
+                : null
+        };
+        var friend = new Grevstation.Online.GrevDadFriend(
+            profile.GrevId, profile.Username, profile.DisplayName, false, DateTimeOffset.UtcNow,
+            new Grevstation.Online.GrevDadPresence("online", "", "none", "", null, null),
+            card,
+            TotalXp: _tileProgression?.TotalXp ?? 0,
+            Level: _tileProgression?.Level ?? 1);
+        var tile = ProfileTileView.Create(friend, this, null, isSelf: true);
+        tile.Margin = new Thickness(0);
+        tile.Focusable = false;
+        tile.IsHitTestVisible = false;
+        ProfileTileHost.Child = tile;
+        ProfileBackdropHost.Children.Add(ProfileTileView.CreateArt(card, this, animate: true));
     }
 
     private void ApplyRolePresentation(AccountRole role)
@@ -151,6 +200,9 @@ public partial class ProfileView : UserControl
 
     public void SetStats(ProfileStatsSnapshot stats)
     {
+        var levelChanged = _tileProgression?.Level != stats.Progression.Level || _tileProgression?.TotalXp != stats.Progression.TotalXp;
+        _tileProgression = stats.Progression;
+        if (levelChanged) RefreshProfileTile();
         _levelBandBrush = GetLevelBandBrush(stats.Progression.Level);
         LevelText.Text = $"LEVEL {stats.Progression.Level}";
         LevelNumberText.Text = stats.Progression.Level.ToString();

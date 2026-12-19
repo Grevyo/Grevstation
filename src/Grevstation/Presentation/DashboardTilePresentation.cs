@@ -23,7 +23,7 @@ public static class DashboardTileCatalog
         new("activity-center", "Activity Center", "Notifications and downloads", "#4A3C59", "builtin://dashboard/activity"),
         new("app-killer", "App Killer", "Manage or force-close a stuck app", "#542F35", "builtin://dashboard/killer"),
         new("settings", "Settings", "Grevstation and controller settings", "#35445A", "builtin://dashboard/settings"),
-        new("my-profile", "My Profile", "Playtime, level and profile tiles", "#2B3A63", "builtin://dashboard/profile"),
+        new("my-profile", "My Profile", "Playtime, level, profile tile and board", "#2B3A63", "builtin://dashboard/profile"),
         new("users-controllers", "Users & Controllers", "Sign in players and assign controllers", "#1F4750", "builtin://dashboard/players"),
         new("add-game", "Add a Game", "Add one game file to your library", "#3A4A28", "builtin://dashboard/add-game"),
         new("settings-account", "Account", "Profile name and identity", "#20334A", "builtin://dashboard/account"),

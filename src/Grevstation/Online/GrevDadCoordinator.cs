@@ -1761,7 +1761,14 @@ public sealed partial class GrevDadCoordinator
                 AvatarMedia: ProfileMediaDataUrl.TryRead(_paths, grevId, localProfile?.AvatarImageFile),
                 CoverMedia: ProfileMediaDataUrl.TryRead(_paths, grevId, presentation.BannerImageFile),
                 Bio: localProfile?.Bio ?? "",
-                StatusMessage: localProfile?.StatusMessage ?? "");
+                StatusMessage: localProfile?.StatusMessage ?? "",
+                Headline: localProfile?.StatusMessage ?? "",
+                Animation: Views.ProfileTileAnimator.ToWire(presentation.TileAnimation))
+            {
+                LocalCoverFile = string.IsNullOrWhiteSpace(presentation.BannerImageFile)
+                    ? null
+                    : Path.Combine(_paths.GetProfileRoot(grevId), Path.GetFileName(presentation.BannerImageFile))
+            };
 
             return new GrevDadFriend(
                 UserId: grevId,
@@ -1769,7 +1776,7 @@ public sealed partial class GrevDadCoordinator
                 DisplayName: primary.DisplayName,
                 IsVerified: false,
                 FriendsSinceUtc: DateTimeOffset.UtcNow,
-                Presence: new GrevDadPresence("online", "", "none", "Preview of your card", null, null),
+                Presence: new GrevDadPresence("online", "", "none", "Preview of your profile tile", null, null),
                 PublicCard: card,
                 TotalXp: xp,
                 Level: level);

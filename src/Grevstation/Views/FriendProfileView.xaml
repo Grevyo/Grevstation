@@ -64,7 +64,7 @@
                                        Visibility="Collapsed" />
                         </StackPanel>
                         <TextBlock x:Name="PreviewText"
-                                   Text="YOUR PUBLIC CARD PREVIEW"
+                                   Text="YOUR PROFILE TILE PREVIEW"
                                    Margin="0,4,0,0"
                                    FontSize="10"
                                    FontWeight="Bold"

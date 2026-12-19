@@ -41,7 +41,7 @@ public partial class ProfileEditView
             TextWrapping = TextWrapping.Wrap
         });
 
-        _profileTilesEditorButton.Content = "Edit Profile Tiles";
+        _profileTilesEditorButton.Content = "Edit Profile Board";
         _profileTilesEditorButton.Width = 210;
         _profileTilesEditorButton.Height = 48;
         _profileTilesEditorButton.HorizontalAlignment = HorizontalAlignment.Left;

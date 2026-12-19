@@ -25,7 +25,8 @@ public sealed record ProfileEditRequest(
     bool ShowXp,
     bool ShowPlaytime,
     bool ShowSessions,
-    bool ShowStatus);
+    bool ShowStatus,
+    ProfileTileAnimation TileAnimation = ProfileTileAnimation.None);
 
 public partial class ProfileEditView : UserControl
 {
@@ -44,6 +45,7 @@ public partial class ProfileEditView : UserControl
     private string _selectedBannerKey = ProfileBannerCatalog.DefaultKey;
     private ProfileCardFrame _selectedCardFrame = ProfileCardFrame.Role;
     private ProfileAvatarShape _selectedAvatarShape = ProfileAvatarShape.Circle;
+    private ProfileTileAnimation _selectedTileAnimation = ProfileTileAnimation.None;
     private AccountRole _selectedRole = AccountRole.Standard;
     private bool _canChangeRole;
     private string? _customAvatarSourcePath;
@@ -163,7 +165,8 @@ public partial class ProfileEditView : UserControl
             ShowXpCheck.IsChecked != false,
             ShowPlaytimeCheck.IsChecked != false,
             ShowSessionsCheck.IsChecked != false,
-            ShowStatusCheck.IsChecked != false);
+            ShowStatusCheck.IsChecked != false,
+            _selectedTileAnimation);
 
     public void RestoreDraft(ProfileEditRequest draft)
     {
@@ -178,6 +181,8 @@ public partial class ProfileEditView : UserControl
         _customBannerSourcePath = draft.CustomBannerSourcePath;
         _selectedCardFrame = draft.CardFrame;
         _selectedAvatarShape = draft.AvatarShape;
+        _selectedTileAnimation = draft.TileAnimation;
+        UpdateCardOptionsPresentation();
         ApplyCardVisibility(draft.ShowUsername, draft.ShowLevel, draft.ShowXp, draft.ShowPlaytime, draft.ShowSessions, draft.ShowStatus);
         UpdateAvatarPresentation();
         UpdateBannerPresentation();
@@ -197,7 +202,8 @@ public partial class ProfileEditView : UserControl
         _customBannerSourcePath = path;
         _selectedBannerKey = ProfileBannerCatalog.CustomKey;
         UpdateBannerPresentation();
-        StatusText.Text = $"Selected custom banner: {Path.GetFileName(path)}. Save Profile to keep it.";
+        RefreshTilePreview();
+        StatusText.Text = $"Selected custom tile picture: {Path.GetFileName(path)}. Save Profile to keep it.";
     }
 
     public void ShowStatus(string message) => StatusText.Text = message;
@@ -280,6 +286,7 @@ public partial class ProfileEditView : UserControl
             _selectedBannerKey = ProfileBannerCatalog.Normalize(bannerKey);
             _customBannerSourcePath = null;
             UpdateBannerPresentation();
+            RefreshTilePreview();
         }
     }
 
@@ -310,6 +317,8 @@ public partial class ProfileEditView : UserControl
         CircleAvatarButton.Content = _selectedAvatarShape == ProfileAvatarShape.Circle ? "✓ Circle" : "Circle";
         RoundedAvatarButton.Content = _selectedAvatarShape == ProfileAvatarShape.Rounded ? "✓ Rounded" : "Rounded";
         SquareAvatarButton.Content = _selectedAvatarShape == ProfileAvatarShape.Square ? "✓ Square" : "Square";
+        UpdateTileAnimationButtons();
+        RefreshTilePreview();
     }
 
     private void Role_Click(object sender, RoutedEventArgs e)

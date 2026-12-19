@@ -10,7 +10,7 @@
       <TextBlock Text="BUTTON PRESENTATION" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
       <TextBlock Text="Button name" Margin="0,18,0,6" Foreground="{DynamicResource MutedBrush}" />
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <TextBox x:Name="DisplayNameBox" MinHeight="48" Padding="12" FontSize="18" IsReadOnly="True" IsTabStop="False"/>
+       <TextBox x:Name="DisplayNameBox" MinHeight="48" FontSize="18" IsReadOnly="True" IsTabStop="False"/>
        <Button Grid.Column="1" Content="Open Keyboard" MinWidth="180" Margin="10,0,0,0" Click="Keyboard_Click"/>
       </Grid>
       <TextBlock Text="Background colour" Margin="0,18,0,7" Foreground="{DynamicResource MutedBrush}" />

@@ -58,8 +58,8 @@ public partial class FriendProfileView : UserControl
         SetBestFriend(false, canChange: false);
         MessageButton.Visibility = isSelf ? Visibility.Collapsed : Visibility.Visible;
         PreviewText.Text = isSelf
-            ? "YOUR PUBLIC CARD PREVIEW • LIVE ACCOUNT TOTALS ARE SUPPLIED BY GREV.DAD"
-            : "YOUR PUBLIC CARD PREVIEW";
+            ? "YOUR PROFILE TILE PREVIEW • LIVE ACCOUNT TOTALS ARE SUPPLIED BY GREV.DAD"
+            : "YOUR PROFILE TILE PREVIEW";
         PreviewText.Visibility = isSelf ? Visibility.Visible : Visibility.Collapsed;
         var card = friend.PublicCard ?? new GrevDadPublicCard();
 

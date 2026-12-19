@@ -109,3 +109,12 @@ after the console, or a file type only one console uses. Ambiguous files (.iso, 
 still go through the reviewed Scan a Folder flow. Box art is fetched as usual, a notification
 lists what was added, and every added path is remembered in the profile's
 `auto-added-games.json`, so a game the player removes is never added back.
+
+## Your Games and All Games
+
+My Games has two tabs:
+
+- **Your Games** (the default, and what Home shows): only the games the player added. A game picked by hand with Add Game goes straight in.
+- **All Games**: every game Grevstation found on this PC's drives (scanned and auto-added games included). Games already in Your Games come first and carry a tick. Hold A (or right-click) a game and choose **Add to Your Games** / **Remove from Your Games**. Show → *Not in Your Games* narrows the list to games not yet added.
+
+Your Games is stored per GrevID in `Presentation/Library/your-games.json` (`YourGamesService`). The first time it is read it is seeded from the player's starred library games, so the games they had already picked out carry over. Starring (Game Settings → Favourite) still drives the profile's Favourite games widget and grev.dad, but no longer changes the library.

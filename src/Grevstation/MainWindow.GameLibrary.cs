@@ -50,10 +50,10 @@ public partial class MainWindow
             CloseInstalledLibraryActionMenuForAction();
             OpenGameSettings(game);
         };
-        _installedLibraryView.GameFavouriteToggleRequested += game =>
+        _installedLibraryView.YourGamesToggleRequested += game =>
         {
             CloseInstalledLibraryActionMenuForAction();
-            _ = ToggleLibraryGameFavouriteAsync(game);
+            _ = ToggleYourGamesAsync(game);
         };
         _dashboardView.GameRequested += game => _ = LaunchGameAsync(game);
 
@@ -178,13 +178,27 @@ public partial class MainWindow
         if (message is not null) _gameSettingsView.ShowStatus(message);
     }
 
-    /// <summary>Stars or unstars a game from its My Games action menu; the tile moves to (or out
-    /// of) the favourites at the front of the library.</summary>
-    private async Task ToggleLibraryGameFavouriteAsync(GameLibraryEntry game)
+    private YourGamesService? _yourGames;
+    private YourGamesService YourGames => _yourGames ??= new YourGamesService(_paths, _grevDad.FavouriteGames);
+
+    /// <summary>Adds a game to (or takes it out of) Your Games from its action menu.</summary>
+    private async Task ToggleYourGamesAsync(GameLibraryEntry game)
     {
-        var (isFavourite, message) = await ToggleFavouriteAsync(game);
-        if (isFavourite is not null) await RefreshLibraryFavouritesAsync();
-        if (message is not null) _installedLibraryView.ShowGameStatus(message);
+        var grevId = _session.PrimaryUser?.GrevId;
+        if (grevId is null) return;
+        try
+        {
+            var added = await YourGames.ToggleAsync(grevId, game.GameId);
+            PlayUiSound(added ? ShellSound.Favourite : ShellSound.Back);
+            await RefreshProfileGamesAsync();
+            _installedLibraryView.ShowGameStatus(added
+                ? $"{game.DisplayName} added to Your Games."
+                : $"{game.DisplayName} removed from Your Games. It is still in All Games.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _installedLibraryView.ShowGameStatus(ex.Message);
+        }
     }
 
     private async Task<(bool? IsFavourite, string? Message)> ToggleFavouriteAsync(GameLibraryEntry game)
@@ -205,28 +219,6 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             return (null, ex.Message);
-        }
-    }
-
-    /// <summary>Re-reads the Primary User's starred games into My Games. A failed read leaves the
-    /// library usable, just without stars.</summary>
-    private async Task RefreshLibraryFavouritesAsync()
-    {
-        var grevId = _session.PrimaryUser?.GrevId;
-        if (grevId is null)
-        {
-            _installedLibraryView.SetFavouriteGames(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-            return;
-        }
-
-        try
-        {
-            var state = await _grevDad.FavouriteGames.GetAsync(grevId);
-            if (!string.Equals(_session.PrimaryUser?.GrevId, grevId, StringComparison.OrdinalIgnoreCase)) return;
-            _installedLibraryView.SetFavouriteGames(FavouriteGameService.LibraryGameIds(state.Games));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
         }
     }
 
@@ -497,6 +489,9 @@ public partial class MainWindow
         try
         {
             var game = await service.AddAsync(primary.GrevId, _pendingGamePlatform, path);
+            // A game the player picked by hand is one they want: it goes straight into Your Games.
+            try { await YourGames.SetAsync(primary.GrevId, game.GameId, true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
 
             // GameFilePicker -> GameAdd -> InstalledLibrary. Return through both existing history
             // entries so Installed keeps the same Back destination it had before Add Game.
@@ -511,7 +506,7 @@ public partial class MainWindow
 
             await RefreshProfileGamesAsync();
             _installedLibraryView.ShowGameStatus(
-                $"Added {game.DisplayName} • {GameLibraryService.GetPlatformDisplayName(game.Platform)}. It is now available here and on Home.");
+                $"Added {game.DisplayName} • {GameLibraryService.GetPlatformDisplayName(game.Platform)} to Your Games. It is now available here and on Home.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
@@ -545,7 +540,7 @@ public partial class MainWindow
         var generation = Interlocked.Increment(ref _gameLibraryRefreshGeneration);
         if (!string.Equals(_renderedGameLibraryOwnerGrevId, ownerGrevId, StringComparison.OrdinalIgnoreCase))
         {
-            _installedLibraryView.SetFavouriteGames(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            _installedLibraryView.SetYourGames(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
             _installedLibraryView.SetGames(Array.Empty<GameLibraryEntry>(), primary);
             _dashboardView.SetGames(Array.Empty<GameLibraryEntry>());
         }
@@ -553,15 +548,15 @@ public partial class MainWindow
         try
         {
             var games = await service.GetForProfileAsync(ownerGrevId);
-            IReadOnlySet<string> favouriteIds;
+            IReadOnlySet<string> yourGameIds;
             try
             {
-                favouriteIds = FavouriteGameService.LibraryGameIds((await _grevDad.FavouriteGames.GetAsync(ownerGrevId)).Games);
+                yourGameIds = await YourGames.GetAsync(ownerGrevId);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Stars are a nicety: an unreadable favourites file must never hide the library.
-                favouriteIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                // An unreadable Your Games file must never hide the library: All Games still works.
+                yourGameIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             }
 
             if (generation != Volatile.Read(ref _gameLibraryRefreshGeneration) ||
@@ -571,9 +566,10 @@ public partial class MainWindow
             }
 
             _renderedGameLibraryOwnerGrevId = ownerGrevId;
-            _installedLibraryView.SetFavouriteGames(favouriteIds);
+            _installedLibraryView.SetYourGames(yourGameIds);
             _installedLibraryView.SetGames(games, primary);
-            _dashboardView.SetGames(games);
+            // Home shows the player's own picks, not every game on the drives.
+            _dashboardView.SetGames(games.Where(game => yourGameIds.Contains(game.GameId)).ToArray());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {

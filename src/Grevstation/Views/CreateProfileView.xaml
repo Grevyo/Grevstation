@@ -25,7 +25,6 @@
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="ProfileNameTextBox"
                              Height="56"
-                             Padding="14,8"
                              FontSize="22"
                              MaxLength="50"
                              IsReadOnly="True"
