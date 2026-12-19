@@ -61,6 +61,14 @@ internal static class Program
         var manageProfiles=(Button)login.FindName("ManageProfilesButton");
         Check(createAccount.IsVisible,"Who's Playing must always offer Create Account before a session starts");
         Check(!manageProfiles.IsVisible,"Manage Profiles must stay hidden when no Admin profile exists");
+        // Start Fresh removes every account straight from Who's Playing, without choosing one first.
+        var startFresh=(Button)login.FindName("StartFreshButton");
+        Check(startFresh.IsVisible,"Who's Playing must offer Start Fresh while local accounts exist");
+        Check(login.MoveProfileFocus(InputAction.Right,createAccount)&&startFresh.IsKeyboardFocused,"The controller must reach Start Fresh from Create New User");Pump();
+        Check(login.MoveProfileFocus(InputAction.Left,startFresh)&&createAccount.IsKeyboardFocused,"The controller must return from Start Fresh to Create New User");Pump();
+        login.Refresh([],new SessionContext(),[true,false,false,false]);window.UpdateLayout();Pump();
+        Check(!startFresh.IsVisible,"Start Fresh must hide when there are no accounts to remove");
+        login.Refresh(profiles.Take(4).ToArray(),new SessionContext(),[true,false,false,false]);window.UpdateLayout();Pump();
         Check(scroll.ScrollableWidth<1,"Four profiles must fit without horizontal scrolling at 720p");
         login.Refresh(profiles,new SessionContext(),[true,false,false,false]);
         window.UpdateLayout();Pump();
@@ -201,7 +209,7 @@ internal static class Program
 
         // Every interface sound must be a valid, short, audible WAV that never clips, and the volume
         // setting must scale it (a silent sound was what made the old ones easy to miss).
-        foreach(var sound in Enum.GetValues<ShellSound>())
+        foreach(var sound in Enum.GetValues<ShellSound>().Where(sound=>sound!=ShellSound.Startup))
         {
             var full=ShellFeedbackPlayer.RenderWave(sound,1);
             var quiet=ShellFeedbackPlayer.RenderWave(sound,.25);
@@ -211,6 +219,32 @@ internal static class Program
             Check(seconds is >0.03 and <2.5,$"{sound} sound must be short ({seconds:0.00}s)");
             Check(Peak(full) is >12000 and <=16400,$"{sound} sound must be clearly audible without clipping (peak {Peak(full)})");
             Check(Math.Abs(Peak(quiet)-Peak(full)/4)<=2,$"{sound} sound must follow the volume setting");
+        }
+
+        // The startup sound is the intro's stereo soundtrack: valid, about five seconds, loud but
+        // never clipping, following the volume, and with its impact landing where the animation's does.
+        {
+            var intro=ShellFeedbackPlayer.RenderWave(ShellSound.Startup,1);
+            var quietIntro=ShellFeedbackPlayer.RenderWave(ShellSound.Startup,.5);
+            static int StereoPeak(byte[] wave,int from,int to){var peak=0;for(var i=44+from*4;i+1<Math.Min(wave.Length,44+to*4);i+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(wave,i)));return peak;}
+            var frames=(intro.Length-44)/4;
+            Check(BitConverter.ToInt16(intro,22)==2 && BitConverter.ToInt32(intro,40)==intro.Length-44,"The intro soundtrack must be a valid stereo WAV");
+            Check(Math.Abs(frames/44100d-IntroSoundtrack.LengthSeconds)<0.01,$"The intro soundtrack must last {IntroSoundtrack.LengthSeconds}s");
+            var introPeak=StereoPeak(intro,0,frames);
+            Check(introPeak is >18000 and <=19700,$"The intro must be loud without clipping (peak {introPeak})");
+            Check(Math.Abs(StereoPeak(quietIntro,0,frames)-introPeak/2)<=2,"The intro must follow the volume setting");
+            var impact=(int)(IntroSoundtrack.ImpactSeconds*44100);
+            Check(StereoPeak(intro,impact,impact+4410)>StereoPeak(intro,impact-22050,impact-4410)*1.5,"The intro's impact must hit at the moment the logo bursts in");
+            var suckOut=(int)(IntroSoundtrack.SuckOutSeconds*44100);
+            Check(StereoPeak(intro,suckOut+1600,impact)<StereoPeak(intro,impact,impact+4410)*0.3,"The beat before the impact must drop to near silence");
+            // The announcer is mixed into the soundtrack itself, exactly on its mark, so it can never drift.
+            var tone=new double[13230];for(var i=0;i<tone.Length;i++)tone[i]=Math.Sin(2*Math.PI*1000*i/44100d)*.5;
+            var voiced=IntroSoundtrack.RenderWave(1,WaveWriter.Stereo(tone,tone,.6,44100));
+            // Mixing can lower the whole track's level; match levels on the first five seconds first.
+            var levelMatch=(double)StereoPeak(voiced,0,220500)/StereoPeak(intro,0,220500);
+            var firstDifference=-1;
+            for(var i=44;i+1<voiced.Length;i+=2)if(Math.Abs(BitConverter.ToInt16(voiced,i)-BitConverter.ToInt16(intro,i)*levelMatch)>2000){firstDifference=(i-44)/4;break;}
+            Check(Math.Abs(firstDifference/44100d-IntroSoundtrack.VoiceSeconds)<0.01,$"The announcer must start at {IntroSoundtrack.VoiceSeconds}s (started at {firstDifference/44100d:0.000}s)");
         }
 
         // Controller-first: scroll bars are thin themed rails with no arrow buttons, and never take focus.

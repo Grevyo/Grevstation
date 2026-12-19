@@ -41,8 +41,73 @@ public sealed class ShellFeedbackPlayer : IDisposable
     private SoundPlayer? _fallback;
 
     public ShellFeedbackPlayer(string? cacheDirectory = null) =>
-        // v3: bump when the sound design changes so stale cached files are never played.
-        _cacheDirectory = cacheDirectory ?? Path.Combine(Path.GetTempPath(), "Grevstation", "Sounds", "v3");
+        // v10: bump when the sound design changes so stale cached files are never played.
+        _cacheDirectory = cacheDirectory ?? Path.Combine(Path.GetTempPath(), "Grevstation", "Sounds", "v10");
+
+    /// <summary>Where rendered sounds are cached (the intro voice is cached here too).</summary>
+    public string CacheDirectory => _cacheDirectory;
+
+    private MediaPlayer? _introPlayer;
+
+    /// <summary>
+    /// Gets the startup intro ready to start on cue: renders the soundtrack with the announcer mixed
+    /// in (off the UI thread, cached after the first time), opens it, and returns once Windows has
+    /// actually loaded it, so <see cref="StartIntro"/> starts sound at once. Null when there is no
+    /// media playback (the caller then plays the plain startup sound) or it took too long.
+    /// </summary>
+    public async Task<MediaPlayer?> PrepareIntroAsync(bool withVoice, int volumePercent, TimeSpan timeout)
+    {
+        var volume = Math.Clamp(volumePercent, 0, 100) / 100d;
+        if (volume <= 0 || _mediaPlayerFailed) return null;
+        try
+        {
+            var cache = _cacheDirectory;
+            var file = await Task.Run(async () =>
+            {
+                string? voicePath = null;
+                if (withVoice)
+                {
+                    var voice = IntroVoice.PrepareAsync(cache);
+                    if (await Task.WhenAny(voice, Task.Delay(timeout)) == voice) voicePath = voice.Result;
+                }
+                var name = voicePath is null ? "intro.wav" : $"intro-{Path.GetFileNameWithoutExtension(voicePath)}.wav";
+                var path = Path.Combine(cache, name);
+                if (!File.Exists(path))
+                {
+                    Directory.CreateDirectory(cache);
+                    var wave = IntroSoundtrack.RenderWave(1, voicePath is null ? null : await File.ReadAllBytesAsync(voicePath));
+                    var temporary = path + $".{Guid.NewGuid():N}.tmp";
+                    await File.WriteAllBytesAsync(temporary, wave);
+                    File.Move(temporary, path, overwrite: true);
+                }
+                return path;
+            });
+
+            _introPlayer?.Close();
+            var player = new MediaPlayer();
+            _introPlayer = player;
+            var opened = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            player.MediaOpened += (_, _) => opened.TrySetResult(true);
+            player.MediaFailed += (_, _) => { _mediaPlayerFailed = true; opened.TrySetResult(false); };
+            player.Volume = volume;
+            player.Open(new Uri(file, UriKind.Absolute));
+            if (await Task.WhenAny(opened.Task, Task.Delay(timeout)) != opened.Task || !opened.Task.Result) return null;
+            return player;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or UriFormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Stops the startup intro's music (the intro was skipped or finished).</summary>
+    public void StopIntro()
+    {
+        if (_voices.TryGetValue(ShellSound.Startup, out var voices))
+            foreach (var voice in voices) voice.Stop();
+        _introPlayer?.Stop();
+        _fallback?.Stop();
+    }
 
     public void Play(ShellSound sound, int volumePercent)
     {
@@ -139,6 +204,8 @@ public sealed class ShellFeedbackPlayer : IDisposable
     /// and that every sound is audible but never clips.</summary>
     public static byte[] RenderWave(ShellSound sound, double volume)
     {
+        // The startup sound is the intro's full stereo soundtrack.
+        if (sound == ShellSound.Startup) return IntroSoundtrack.RenderWave(volume);
         var tones = Design(sound);
         var totalMs = tones.Max(tone => tone.StartMs + tone.Milliseconds) + 20;
         var samples = new double[SampleRate * totalMs / 1000];
@@ -185,6 +252,8 @@ public sealed class ShellFeedbackPlayer : IDisposable
             player.Close();
         }
         _voices.Clear();
+        _introPlayer?.Stop();
+        _introPlayer?.Close();
         _fallback?.Stop();
         _fallback?.Dispose();
     }

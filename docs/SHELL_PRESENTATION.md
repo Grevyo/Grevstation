@@ -10,6 +10,27 @@ mark and name while normal local data/profile startup continues behind it, block
 then restores controller focus to the active route. Theme & Motion includes a controller-accessible
 preview action.
 
+The intro (`MainWindow.StartupIntro.cs`) runs ten seconds and any button or key skips it:
+
+- **Build-up (0-6 s).** A core of light beats like a heart, lub-dub, from resting to racing
+  (`IntroSoundtrack.BeatSeconds`/`DubSeconds`). On every beat the whole scene swells, thuds and
+  glows and a ring lands on the core. Energy wisps sweep in one by one and orbit on tilted paths,
+  spinning faster and tightening; warp streaks and a tremble take over near the end.
+- **Suck-out (6 s).** Everything collapses into a point for a beat of near silence.
+- **Burst (6.15 s).** An accent-coloured bloom (never a white screen), two soft shockwaves,
+  soft-edged rays, the wisps flung outward and the logo bursting out of the core.
+- **Name (6.5 s).** GREVSTATION spells out with a soft accent glow, the announcer shouts it, a
+  glint crosses inside the letters, then the accent bar and tagline land and it fades into the shell.
+
+Sound and picture are locked together: `ShellFeedbackPlayer.PrepareIntroAsync` renders the
+soundtrack (`IntroSoundtrack`, synthesised, no audio assets) with the announcer mixed in at
+`IntroSoundtrack.VoiceSeconds`, caches it, and waits until Windows has opened it. The intro then
+starts the sound and begins every animation from the sound's actual position (negative
+`BeginTime`s), so a slow start never pulls them apart. The announcer (`IntroVoice`) is the PC's
+own Windows speech voice, shouted, doubled into a small gang and given a little saturation and a
+stadium echo; with no voice installed the intro simply has no announcer. Settings → Audio switches
+the Startup sound and the Intro voice independently.
+
 ## Screen transitions
 
 Normal forward, back and reset route changes fade and move the incoming route over roughly 300 ms.

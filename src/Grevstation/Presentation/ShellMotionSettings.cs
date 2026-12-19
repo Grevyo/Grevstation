@@ -18,6 +18,7 @@ public sealed record ShellMotionSettings(
     bool ButtonPressFeedbackEnabled = true,
     bool UiSoundsEnabled = true,
     bool StartupSoundEnabled = true,
+    bool IntroVoiceEnabled = true,
     bool ControllerVibrationEnabled = true,
     int UiSoundVolumePercent = 50,
     ShellAnimationSpeed AnimationSpeed = ShellAnimationSpeed.Normal,

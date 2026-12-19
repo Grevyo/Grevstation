@@ -43,6 +43,8 @@ When a custom photo is saved, Grevstation copies the image into that GrevID's pr
 
 An Admin Primary User can open **Manage Profiles & Players** from Who's Playing. Local profiles which are not signed in may be deleted with a second-press confirmation. The built-in Guest and final Admin are protected. Deleted profile folders move to `Data\DeletedProfiles` so an accidental deletion remains recoverable.
 
+**Start fresh from Who's Playing.** The login screen has a **Start Fresh** button whenever local accounts exist, so every account can be removed without choosing one first. If any Admin has a controller password, any one Admin's password is asked for (otherwise Start Fresh would be a way around everyone's passwords); if none has, selecting it twice within 10 seconds confirms. It does exactly what Remove All Accounts does, below.
+
 **Start fresh.** Manage Profiles also has **Remove All Accounts** (Admin only, select it twice within 10 seconds). It works from the login screen too: choose **Manage Profiles**, and sign in as an Admin (with its password, if it has one); it opens straight to Manage Profiles without going to Home. It signs everyone out and moves every local account, including the signed-in Admin, the final Admin and any damaged profile folder, into one `Data\DeletedProfiles\<time>-all-accounts-...` folder, then returns to an empty login screen. The next account created becomes the Admin. The built-in Guest, `_GuestShared`, games on disk, installed apps and machine settings are untouched. It is refused while any app is running. Accounts linked to grev.dad stay on grev.dad; only this PC's copies move.
 
 Custom photos are rendered on Login, Profile & Players, View Profile and Edit Profile.
