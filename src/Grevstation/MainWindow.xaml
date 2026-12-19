@@ -501,63 +501,152 @@
             </Grid>
         </Border>
 
+        <!-- The startup intro (MainWindow.ShellPresentation.cs, BeginStartupIntro): a point of
+             light charges with three pulsing rings, bursts (flash, shockwave, rays) into the logo,
+             spells the name with a glint and fades into the shell. Only transforms and opacity
+             animate, glows are BitmapCached, and it runs once, so it stays cheap at 4K. -->
         <Border x:Name="StartupIntroOverlay"
-                Background="#05070C"
+                Background="#030409"
                 Panel.ZIndex="500"
                 Focusable="False">
-            <Grid ClipToBounds="True">
-                <Ellipse x:Name="IntroOuterGlow"
-                         Width="560"
-                         Height="560"
-                         HorizontalAlignment="Center"
-                         VerticalAlignment="Center"
-                         Opacity="0">
+            <Grid x:Name="IntroStage" ClipToBounds="True" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="IntroStageScale" ScaleX="1" ScaleY="1" />
+                        <TranslateTransform x:Name="IntroStageShake" />
+                    </TransformGroup>
+                </Grid.RenderTransform>
+
+                <!-- Warp streaks rushing in towards the core during the build-up (two layers, offset). -->
+                <Grid x:Name="IntroStreaksA" Width="1800" Height="1800" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Opacity="0" CacheMode="BitmapCache" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                    <Grid.RenderTransform><ScaleTransform x:Name="IntroStreaksAScale" ScaleX="2" ScaleY="2" /></Grid.RenderTransform>
+                    <Path x:Name="IntroStreaksAPath" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+                <Grid x:Name="IntroStreaksB" Width="1800" Height="1800" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Opacity="0" CacheMode="BitmapCache" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                    <Grid.RenderTransform><ScaleTransform x:Name="IntroStreaksBScale" ScaleX="2" ScaleY="2" /></Grid.RenderTransform>
+                    <Path x:Name="IntroStreaksBPath" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+
+                <Grid x:Name="IntroRays" Width="1800" Height="1800" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Opacity="0" CacheMode="BitmapCache" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                    <Grid.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="IntroRaysScale" ScaleX="0.4" ScaleY="0.4" />
+                            <RotateTransform x:Name="IntroRaysRotate" Angle="0" />
+                        </TransformGroup>
+                    </Grid.RenderTransform>
+                    <Path x:Name="IntroRaysPath" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <!-- Soft-edged rays; the layer is cached, so the blur is drawn once. -->
+                        <Path.Effect><BlurEffect Radius="10" /></Path.Effect>
+                    </Path>
+                </Grid>
+
+                <Ellipse x:Name="IntroOuterGlow" Width="900" Height="900" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" CacheMode="BitmapCache" RenderTransformOrigin="0.5,0.5">
                     <Ellipse.Fill>
                         <RadialGradientBrush>
-                            <GradientStop Color="#997EA6FF" Offset="0" />
-                            <GradientStop Color="#337EA6FF" Offset="0.42" />
-                            <GradientStop Color="#0005070C" Offset="1" />
+                            <GradientStop x:Name="IntroGlowCore" Color="#AA7EA6FF" Offset="0" />
+                            <GradientStop x:Name="IntroGlowMid" Color="#307EA6FF" Offset="0.38" />
+                            <GradientStop Color="#00030409" Offset="1" />
                         </RadialGradientBrush>
                     </Ellipse.Fill>
                     <Ellipse.RenderTransform>
-                        <ScaleTransform x:Name="IntroGlowScale" ScaleX="0.25" ScaleY="0.25" />
+                        <ScaleTransform x:Name="IntroGlowScale" ScaleX="0.1" ScaleY="0.1" />
                     </Ellipse.RenderTransform>
-                    <Ellipse.RenderTransformOrigin>0.5,0.5</Ellipse.RenderTransformOrigin>
+                </Ellipse>
+
+                <!-- Orbiting energy wisps, built in code (MainWindow.StartupIntro.cs). -->
+                <Grid x:Name="IntroWispHost" IsHitTestVisible="False" />
+
+                <Ellipse x:Name="IntroCoreHalo" Width="150" Height="150" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" CacheMode="BitmapCache" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop x:Name="IntroHaloInner" Color="#C07EA6FF" Offset="0" />
+                            <GradientStop x:Name="IntroHaloOuter" Color="#507EA6FF" Offset="0.55" />
+                            <GradientStop Color="#007EA6FF" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="IntroCoreHaloScale" ScaleX="0.3" ScaleY="0.3" /></Ellipse.RenderTransform>
+                </Ellipse>
+
+                <Ellipse x:Name="IntroRingOne" Width="240" Height="240" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource AccentBrush}">
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="IntroRingOneScale" /></Ellipse.RenderTransform>
+                </Ellipse>
+                <Ellipse x:Name="IntroRingTwo" Width="240" Height="240" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource AccentBrush}">
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="IntroRingTwoScale" /></Ellipse.RenderTransform>
+                </Ellipse>
+                <Ellipse x:Name="IntroRingThree" Width="240" Height="240" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource AccentBrush}">
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="IntroRingThreeScale" /></Ellipse.RenderTransform>
+                </Ellipse>
+
+                <Ellipse x:Name="IntroCore" Width="60" Height="60" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#FFFFFFFF" Offset="0" />
+                            <GradientStop Color="#CC9FBCFF" Offset="0.25" />
+                            <GradientStop Color="#007EA6FF" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="IntroCoreScale" ScaleX="0.2" ScaleY="0.2" /></Ellipse.RenderTransform>
+                </Ellipse>
+
+                <!-- Shockwaves are soft bands of light (radial fills set in code), not hard rings. -->
+                <Ellipse x:Name="IntroShockwave" Width="320" Height="320" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" RenderTransformOrigin="0.5,0.5" CacheMode="BitmapCache">
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="IntroShockwaveScale" ScaleX="0.3" ScaleY="0.3" /></Ellipse.RenderTransform>
+                </Ellipse>
+                <Ellipse x:Name="IntroShockwaveTwo" Width="320" Height="320" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" RenderTransformOrigin="0.5,0.5" CacheMode="BitmapCache">
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="IntroShockwaveTwoScale" ScaleX="0.3" ScaleY="0.3" /></Ellipse.RenderTransform>
                 </Ellipse>
 
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Grid x:Name="IntroMark" Width="250" Height="250" HorizontalAlignment="Center" Opacity="0">
+                    <Grid x:Name="IntroMark" Width="250" Height="250" HorizontalAlignment="Center" Opacity="0" RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform>
-                            <ScaleTransform x:Name="IntroMarkScale" ScaleX="0.55" ScaleY="0.55" />
+                            <ScaleTransform x:Name="IntroMarkScale" ScaleX="1.8" ScaleY="1.8" />
                         </Grid.RenderTransform>
-                        <Grid.RenderTransformOrigin>0.5,0.5</Grid.RenderTransformOrigin>
-                        <Image Source="pack://application:,,,/Assets/Brand/GrevstationLogo.png"
-                               Stretch="Uniform" />
+                        <Image Source="pack://application:,,,/Assets/Brand/GrevstationLogo.png" Stretch="Uniform" />
                     </Grid>
 
-                    <TextBlock x:Name="IntroTitleText"
-                               Text="GREVSTATION"
-                               Margin="0,24,0,0"
-                               HorizontalAlignment="Center"
-                               FontSize="48"
-                               FontWeight="Bold"
-                               Foreground="White"
-                               Opacity="0" />
-                    <Border x:Name="IntroLightBar"
-                            Width="0"
-                            Height="2"
-                            Margin="0,14,0,0"
-                            HorizontalAlignment="Center"
+                    <!-- No clipping (letters rise into place freely); a soft accent glow around the name;
+                         the glint shines only inside the letters (masked by them). -->
+                    <Grid Margin="0,26,0,0" HorizontalAlignment="Center">
+                        <Grid.Effect>
+                            <DropShadowEffect x:Name="IntroTitleGlow" ShadowDepth="0" BlurRadius="26" Color="#7EA6FF" Opacity="0.75" />
+                        </Grid.Effect>
+                        <StackPanel x:Name="IntroTitleLetters" Orientation="Horizontal" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <StackPanel.RenderTransform><ScaleTransform x:Name="IntroTitleSpread" ScaleX="1.18" ScaleY="1" /></StackPanel.RenderTransform>
+                        </StackPanel>
+                        <Rectangle x:Name="IntroGlint" Opacity="0" IsHitTestVisible="False">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush MappingMode="Absolute" StartPoint="0,60" EndPoint="110,20">
+                                    <LinearGradientBrush.Transform>
+                                        <TranslateTransform x:Name="IntroGlintMove" X="-140" />
+                                    </LinearGradientBrush.Transform>
+                                    <GradientStop Color="#00FFFFFF" Offset="0" />
+                                    <GradientStop Color="#E0FFFFFF" Offset="0.5" />
+                                    <GradientStop Color="#00FFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                            <Rectangle.OpacityMask>
+                                <VisualBrush Visual="{Binding ElementName=IntroTitleLetters}" Stretch="None" AlignmentX="Center" AlignmentY="Center" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                    </Grid>
+                    <Border x:Name="IntroLightBar" Width="0" Height="2" Margin="0,16,0,0" HorizontalAlignment="Center"
                             Background="{DynamicResource AccentBrush}" />
-                    <TextBlock x:Name="IntroTaglineText"
-                               Text="YOUR PC. YOUR WAY."
-                               Margin="0,13,0,0"
-                               HorizontalAlignment="Center"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Foreground="#AEBBD3"
-                               Opacity="0" />
+                    <TextBlock x:Name="IntroTaglineText" Text="YOUR PC. YOUR WAY." Margin="0,14,0,0" HorizontalAlignment="Center"
+                               FontSize="14" FontWeight="SemiBold" Foreground="#AEBBD3" Opacity="0" />
                 </StackPanel>
+
+                <Rectangle x:Name="IntroFlash" Fill="White" Opacity="0" IsHitTestVisible="False" />
             </Grid>
         </Border>
     </Grid>

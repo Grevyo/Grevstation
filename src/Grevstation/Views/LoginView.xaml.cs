@@ -16,6 +16,7 @@ public partial class LoginView : UserControl
     private Button? _lastProfileFocus;
     private ProfileSignInRequest? _pendingPasswordProfile;
     private bool _adminManagementMode;
+    private bool _startFreshPasswordPending;
     private IReadOnlyDictionary<string, ProfileStatsSnapshot> _stats = new Dictionary<string, ProfileStatsSnapshot>();
     private IReadOnlyDictionary<string, ProfilePresentationSettings> _presentations = new Dictionary<string, ProfilePresentationSettings>();
 
@@ -24,10 +25,15 @@ public partial class LoginView : UserControl
     public event EventHandler? CreateProfileRequested;
     public event EventHandler? ManageProfilesRequested;
     public event Action<ProfileSignInRequest, string>? PasswordSignInRequested;
+    /// <summary>Start Fresh was pressed on Who's Playing (remove every local account).</summary>
+    public event EventHandler? StartFreshRequested;
+    /// <summary>An Admin password was entered to confirm Start Fresh.</summary>
+    public event Action<string>? StartFreshPasswordEntered;
 
     public int? ActivationControllerIndex { get; set; }
     public Button CreateAccountFocusTarget => CreateAccountButton;
     public Button ManageProfilesFocusTarget => ManageProfilesButton;
+    public Button StartFreshFocusTarget => StartFreshButton;
     public IReadOnlyList<Button> ProfileFocusTargets => ProfilesPanel.Children.OfType<Button>().Where(button => button.IsVisible && button.IsEnabled && button.Focusable).ToArray();
 
     public LoginView()
@@ -35,14 +41,26 @@ public partial class LoginView : UserControl
         InitializeComponent();
         PasswordKeyboard.Completed += password =>
         {
+            if (_startFreshPasswordPending)
+            {
+                _startFreshPasswordPending = false;
+                StartFreshPasswordEntered?.Invoke(password);
+                return;
+            }
             if (_pendingPasswordProfile is { } request) PasswordSignInRequested?.Invoke(request, password);
             _pendingPasswordProfile = null;
         };
-        PasswordKeyboard.Cancelled += (_, _) => _pendingPasswordProfile = null;
+        PasswordKeyboard.Cancelled += (_, _) =>
+        {
+            _pendingPasswordProfile = null;
+            _startFreshPasswordPending = false;
+        };
         PasswordKeyboard.Closed += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
         {
             if (_lastProfileFocus is { IsVisible: true, IsEnabled: true }) _lastProfileFocus.Focus();
+            else if (_startFreshFocusAfterKeyboard && StartFreshButton.IsVisible) StartFreshButton.Focus();
             else (ProfileFocusTargets.FirstOrDefault() ?? ManageProfilesButton).Focus();
+            _startFreshFocusAfterKeyboard = false;
         }));
     }
 
@@ -80,6 +98,10 @@ public partial class LoginView : UserControl
                                AccountAuthorizationService.Allows(primary.Role, AccountPermission.ManageProfiles);
         CreateAccountButton.Visibility = canCreateAccount && !slotsFull ? Visibility.Visible : Visibility.Collapsed;
         ManageProfilesButton.Visibility = !addingPlayer && profiles.Any(profile => profile.Role == AccountRole.Admin)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        StartFreshButton.Visibility = !addingPlayer && profiles.Any(profile => !profile.IsBuiltInGuest)
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -147,6 +169,21 @@ public partial class LoginView : UserControl
     }
 
     public void EndAdminManagementSignIn() => _adminManagementMode = false;
+
+    private bool _startFreshFocusAfterKeyboard;
+
+    /// <summary>Asks for any Admin's password to confirm Start Fresh (no account needs choosing).</summary>
+    public void RequestStartFreshPassword()
+    {
+        _pendingPasswordProfile = null;
+        _startFreshPasswordPending = true;
+        _startFreshFocusAfterKeyboard = true;
+        PasswordKeyboard.Open("Any Admin password to remove ALL accounts", string.Empty, 64, password: true);
+    }
+
+    /// <summary>Shows whether the next Start Fresh press will go ahead.</summary>
+    public void SetStartFreshArmed(bool armed) =>
+        StartFreshButton.Content = armed ? "CONFIRM: Remove All" : "Start Fresh";
 
     private Button CreateTemporaryGuestButton()
     {
@@ -341,6 +378,7 @@ public partial class LoginView : UserControl
 
     private void CreateProfile_Click(object sender, RoutedEventArgs e) => CreateProfileRequested?.Invoke(this, EventArgs.Empty);
     private void ManageProfiles_Click(object sender, RoutedEventArgs e) => ManageProfilesRequested?.Invoke(this, EventArgs.Empty);
+    private void StartFresh_Click(object sender, RoutedEventArgs e) => StartFreshRequested?.Invoke(this, EventArgs.Empty);
 
     public bool MoveProfileFocus(Grevstation.Input.InputAction action, Button original)
     {
@@ -357,17 +395,15 @@ public partial class LoginView : UserControl
             else original.Focus();
             return true;
         }
-        if (original == CreateAccountButton && action == Grevstation.Input.InputAction.Right && ManageProfilesButton.IsVisible)
+        // The bottom row: Create New User, Manage Profiles (when an Admin exists), Start Fresh.
+        var row = new[] { CreateAccountButton, ManageProfilesButton, StartFreshButton }.Where(button => button.IsVisible && button.IsEnabled).ToList();
+        var position = row.IndexOf(original);
+        if (position >= 0 && action is Grevstation.Input.InputAction.Left or Grevstation.Input.InputAction.Right)
         {
-            ManageProfilesButton.Focus();
+            row[Math.Clamp(position + (action == Grevstation.Input.InputAction.Right ? 1 : -1), 0, row.Count - 1)].Focus();
             return true;
         }
-        if (original == ManageProfilesButton && action == Grevstation.Input.InputAction.Left && CreateAccountButton.IsVisible)
-        {
-            CreateAccountButton.Focus();
-            return true;
-        }
-        if (original == ManageProfilesButton && action == Grevstation.Input.InputAction.Up && cards.Count > 0)
+        if ((original == ManageProfilesButton || original == StartFreshButton) && action == Grevstation.Input.InputAction.Up && cards.Count > 0)
         {
             (cards.Contains(_lastProfileFocus!) ? _lastProfileFocus! : cards[0]).Focus();
             return true;

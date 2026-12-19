@@ -70,6 +70,13 @@
                         Height="60"
                         Margin="6"
                         Click="ManageProfiles_Click" />
+                <Button x:Name="StartFreshButton"
+                        Content="Start Fresh"
+                        Width="240"
+                        Height="60"
+                        Margin="6"
+                        Visibility="Collapsed"
+                        Click="StartFresh_Click" />
             </StackPanel>
             <TextBlock x:Name="BackHintText"
                        Visibility="Collapsed"

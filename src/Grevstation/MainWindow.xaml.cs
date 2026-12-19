@@ -107,6 +107,8 @@ public partial class MainWindow : Window
         _loginView.GuestSignInRequested += SignInTemporaryGuest;
         _loginView.CreateProfileRequested += (_, _) => OpenCreateProfile();
         _loginView.ManageProfilesRequested += (_, _) => BeginProfileManagementSignIn();
+        _loginView.StartFreshRequested += (_, _) => _ = StartFreshFromLoginAsync(password: null);
+        _loginView.StartFreshPasswordEntered += password => _ = StartFreshFromLoginAsync(password);
 
         _createProfileView.CreateRequested += request => _ = CreateProfileAsync(request, _loginView.ActivationControllerIndex);
         _createProfileView.OnboardingFinished += profile => FinishOnboarding(profile, _loginView.ActivationControllerIndex);
@@ -970,7 +972,13 @@ public partial class MainWindow : Window
     {
         // In the background the shell is not on screen, so presses belong to whatever is. Only
         // the Return Home shortcut (handled separately) brings Grevstation back.
-        if (_startupIntroPlaying || _backgroundMode)
+        if (_startupIntroPlaying)
+        {
+            TrySkipStartupIntro();
+            return;
+        }
+
+        if (_backgroundMode)
         {
             return;
         }

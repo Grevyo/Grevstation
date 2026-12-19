@@ -112,7 +112,9 @@ public partial class MainWindow
         if (!_shellMotionSettings.ScreenTransitionsEnabled ||
             _startupIntroPlaying ||
             transition is null ||
-            transition.Kind is NavigationTransitionKind.SameRoutePush or NavigationTransitionKind.SameRouteBack)
+            transition.Kind is NavigationTransitionKind.SameRoutePush or NavigationTransitionKind.SameRouteBack ||
+            // Arriving at Home has its own tile reveal; sliding the page as well doubled the motion.
+            (_navigation.Current == Route.Dashboard && transition.Kind != NavigationTransitionKind.Back))
         {
             ResetRouteAnimation();
             return;
@@ -141,68 +143,6 @@ public partial class MainWindow
             transform.BeginAnimation(TranslateTransform.XProperty, null);
             transform.X = 0;
         }
-    }
-
-    private void BeginStartupIntro(bool force = false)
-    {
-        if (!force && !_shellMotionSettings.StartupIntroEnabled)
-        {
-            StartupIntroOverlay.Visibility = Visibility.Collapsed;
-            ShellInteractionHost.IsEnabled = true;
-            _startupIntroPlaying = false;
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(FocusFirstButton));
-            return;
-        }
-
-        var version = ++_introAnimationVersion;
-        if (_shellMotionSettings.StartupSoundEnabled)
-        {
-            _shellFeedback.Play(ShellSound.Startup, _shellMotionSettings.UiSoundVolumePercent);
-        }
-        _startupIntroPlaying = true;
-        ShellInteractionHost.IsEnabled = false;
-        StartupIntroOverlay.Visibility = Visibility.Visible;
-        StartupIntroOverlay.Opacity = 1;
-        IntroOuterGlow.Opacity = 0;
-        IntroGlowScale.ScaleX = IntroGlowScale.ScaleY = 0.25;
-        IntroMark.Opacity = 0;
-        IntroMarkScale.ScaleX = IntroMarkScale.ScaleY = 0.55;
-        IntroTitleText.Opacity = 0;
-        IntroTaglineText.Opacity = 0;
-        IntroLightBar.Width = 0;
-
-        var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
-        IntroOuterGlow.BeginAnimation(OpacityProperty,
-            TimedAnimation(0, 0.9, 720, 80, easeOut));
-        IntroGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            TimedAnimation(0.25, 1, 820, 40, easeOut));
-        IntroGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            TimedAnimation(0.25, 1, 820, 40, easeOut));
-        IntroMark.BeginAnimation(OpacityProperty,
-            TimedAnimation(0, 1, 560, 360, easeOut));
-        IntroMarkScale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            TimedAnimation(0.55, 1, 650, 310, easeOut));
-        IntroMarkScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            TimedAnimation(0.55, 1, 650, 310, easeOut));
-        IntroTitleText.BeginAnimation(OpacityProperty,
-            TimedAnimation(0, 1, 500, 880, easeOut));
-        IntroLightBar.BeginAnimation(FrameworkElement.WidthProperty,
-            TimedAnimation(0, 330, 620, 1040, easeOut));
-        IntroTaglineText.BeginAnimation(OpacityProperty,
-            TimedAnimation(0, 1, 460, 1370, easeOut));
-
-        var finish = TimedAnimation(1, 0, 620, 2600, new QuadraticEase { EasingMode = EasingMode.EaseInOut });
-        finish.Completed += (_, _) =>
-        {
-            if (version != _introAnimationVersion) return;
-            StartupIntroOverlay.Visibility = Visibility.Collapsed;
-            StartupIntroOverlay.BeginAnimation(OpacityProperty, null);
-            StartupIntroOverlay.Opacity = 1;
-            ShellInteractionHost.IsEnabled = true;
-            _startupIntroPlaying = false;
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(FocusFirstButton));
-        };
-        StartupIntroOverlay.BeginAnimation(OpacityProperty, finish);
     }
 
     private void AnimateReturnHome()

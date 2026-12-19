@@ -21,7 +21,7 @@ public partial class SettingsView : UserControl
         {
             ["settings-account"] = ["Display name", "Username and GrevID", "Profile identity"],
             ["settings-controller"] = ["Controllers and living-room remotes", "Return Home shortcuts", "Grev Overlay shortcuts", "Hold duration", "Reset shortcuts"],
-            ["settings-audio"] = ["Master volume", "Mute", "Output device", "Interface sounds", "Startup sound", "Sound volume"],
+            ["settings-audio"] = ["Master volume", "Mute", "Output device", "Interface sounds", "Startup sound", "Intro voice", "Sound volume"],
             ["settings-display"] = ["Resolution", "Refresh rate", "Display mode confirmation"],
             ["settings-connections"] = ["Wi-Fi status", "Wi-Fi networks", "Join new networks", "Bluetooth devices", "Refresh connections"],
             ["settings-system"] = ["Machine and Windows", ".NET runtime", "Storage", "Connected controllers"],
@@ -134,6 +134,7 @@ public partial class SettingsView : UserControl
         ButtonPressFeedbackButton.Content = $"Button press feedback: {(settings.ButtonPressFeedbackEnabled ? "On" : "Off")}";
         UiSoundsButton.Content = $"UI sounds: {(settings.UiSoundsEnabled ? "On" : "Off")}";
         StartupSoundButton.Content = $"Startup sound: {(settings.StartupSoundEnabled ? "On" : "Off")}";
+        IntroVoiceButton.Content = $"Intro voice: {(settings.IntroVoiceEnabled ? "On" : "Off")}";
         UiSoundVolumeButton.Content = $"Sound volume: {settings.UiSoundVolumePercent}%";
         ControllerVibrationButton.Content = $"Controller vibration: {(settings.ControllerVibrationEnabled ? "On" : "Off")}";
         AnimationSpeedButton.Content = $"Animation speed: {settings.AnimationSpeed}";
@@ -168,6 +169,7 @@ public partial class SettingsView : UserControl
     private void ButtonPressFeedback_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { ButtonPressFeedbackEnabled = !_motionSettings.ButtonPressFeedbackEnabled });
     private void UiSounds_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { UiSoundsEnabled = !_motionSettings.UiSoundsEnabled });
     private void StartupSound_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { StartupSoundEnabled = !_motionSettings.StartupSoundEnabled });
+    private void IntroVoice_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { IntroVoiceEnabled = !_motionSettings.IntroVoiceEnabled });
     private void UiSoundVolume_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { UiSoundVolumePercent = _motionSettings.UiSoundVolumePercent >= 100 ? 10 : Math.Min(100, _motionSettings.UiSoundVolumePercent / 10 * 10 + 10) });
     private void ControllerVibration_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { ControllerVibrationEnabled = !_motionSettings.ControllerVibrationEnabled });
     private void AnimationSpeed_Click(object sender, RoutedEventArgs e) => ChangeMotion(_motionSettings with { AnimationSpeed = _motionSettings.AnimationSpeed switch { ShellAnimationSpeed.Relaxed => ShellAnimationSpeed.Normal, ShellAnimationSpeed.Normal => ShellAnimationSpeed.Fast, _ => ShellAnimationSpeed.Relaxed } });

@@ -55,12 +55,13 @@ public partial class MainWindow
         {
             if (route == Route.Dashboard)
             {
+                // Arriving at Home (sign-in, Return Home) plays the tile reveal; going back to it uses
+                // the screen slide alone. The reveal starts here, before Home's first frame: started
+                // later, Home was drawn complete and then every tile snapped away and re-appeared.
+                var kind = _pendingShellNavigationTransition?.Kind;
+                if (kind is not (NavigationTransitionKind.Back or NavigationTransitionKind.SameRouteBack))
+                    _dashboardView.PlayEntranceAnimation();
                 _ = RefreshDashboardTilesAsync();
-                // Queued behind tile rendering so the reveal animates finished tiles rather than
-                // whatever the previous route left on screen.
-                Dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.ApplicationIdle,
-                    new Action(_dashboardView.PlayEntranceAnimation));
             }
             else if (route == Route.DashboardTileSettings) { RouteHost.Content = _dashboardTileSettingsView; _ = RenderDashboardTileSettingsAsync(); }
             else if (route == Route.DashboardTileArtworkPicker) RouteHost.Content = _dashboardTileArtworkPicker;

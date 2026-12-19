@@ -239,9 +239,21 @@ public partial class DashboardView : UserControl
 
     public void SetTilePresentations(IReadOnlyDictionary<string, ResolvedDashboardTile> presentations)
     {
+        // Home refreshes these on every visit. Rebuilding identical tiles re-decoded their art and
+        // replaced every tile's content mid-transition, so only a real change re-renders.
+        if (_tilesRendered && SamePresentations(_tilePresentations, presentations)) return;
         _tilePresentations = presentations;
         RenderDashboardTiles();
+        _tilesRendered = true;
     }
+
+    private bool _tilesRendered;
+
+    private static bool SamePresentations(
+        IReadOnlyDictionary<string, ResolvedDashboardTile> current,
+        IReadOnlyDictionary<string, ResolvedDashboardTile> next) =>
+        current.Count == next.Count &&
+        next.All(pair => current.TryGetValue(pair.Key, out var existing) && existing == pair.Value);
 
     public event Action<GrevDadFriend>? FriendProfileRequested;
     public void SetFriends(bool available, IReadOnlyList<GrevDadFriend> friends, bool offline)

@@ -24,6 +24,7 @@ public partial class MainWindow
     private string? _profileDeleteArmedGrevId;
     private DateTimeOffset _profileDeleteArmedUntilUtc;
     private DateTimeOffset _removeAllAccountsArmedUntilUtc = DateTimeOffset.MinValue;
+    private DateTimeOffset _startFreshArmedUntilUtc = DateTimeOffset.MinValue;
 
     private void InitializeProfilePlayersIntegration()
     {
@@ -181,6 +182,73 @@ public partial class MainWindow
         }
 
         DisarmRemoveAllAccounts();
+        await RemoveEveryAccountAsync();
+    }
+
+    /// <summary>
+    /// Start Fresh from Who's Playing, with nobody signed in and no account to pick. When any Admin
+    /// has a controller password, any one Admin's password is required (Remove All is otherwise a
+    /// way around everyone's passwords); when none has, the account could be signed into freely
+    /// anyway, so pressing twice within 10 seconds is enough. Removed accounts are kept in
+    /// Data\DeletedProfiles, as with Remove All Accounts.
+    /// </summary>
+    private async Task StartFreshFromLoginAsync(string? password)
+    {
+        if (_session.HasSignedInUsers) return;
+        if (_runtimeSessions.GetActiveSessions().Count > 0)
+        {
+            DisarmStartFresh();
+            _loginView.ShowStatus("Close every running app first: running apps are still using players' account folders.");
+            return;
+        }
+
+        var accounts = _profiles.Where(profile => !profile.IsBuiltInGuest).ToList();
+        if (accounts.Count == 0)
+        {
+            _loginView.ShowStatus("There are no local accounts to remove.");
+            return;
+        }
+
+        var protectedAdmins = accounts.Where(profile => profile.Role == AccountRole.Admin && profile.HasControllerPassword).ToList();
+        if (protectedAdmins.Count > 0)
+        {
+            if (password is null)
+            {
+                _loginView.ShowStatus($"Start Fresh removes all {accounts.Count} local account{(accounts.Count == 1 ? string.Empty : "s")}. Enter any Admin's password to confirm.");
+                _loginView.RequestStartFreshPassword();
+                return;
+            }
+            if (!protectedAdmins.Any(admin => _profileService.VerifyControllerPassword(admin, password)))
+            {
+                _loginView.ShowStatus("That isn't an Admin password. No accounts were removed.");
+                return;
+            }
+        }
+        else
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (now > _startFreshArmedUntilUtc)
+            {
+                _startFreshArmedUntilUtc = now.AddSeconds(10);
+                _loginView.SetStartFreshArmed(true);
+                _loginView.ShowStatus($"Remove all {accounts.Count} local account{(accounts.Count == 1 ? string.Empty : "s")}? Select Remove All again within 10 seconds to confirm.");
+                return;
+            }
+        }
+
+        DisarmStartFresh();
+        await RemoveEveryAccountAsync();
+    }
+
+    private void DisarmStartFresh()
+    {
+        _startFreshArmedUntilUtc = DateTimeOffset.MinValue;
+        _loginView.SetStartFreshArmed(false);
+    }
+
+    /// <summary>Signs everyone out and moves every local account to Data\DeletedProfiles.</summary>
+    private async Task RemoveEveryAccountAsync()
+    {
         // Signed-in players must be gone before their folders move, so nothing keeps writing to them.
         Logout();
         _profileTargetGrevId = null;
