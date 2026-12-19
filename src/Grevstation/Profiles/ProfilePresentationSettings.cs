@@ -191,6 +191,8 @@ public static class ProfileAvatarShapeStyle
 public static class ProfileMediaDataUrl
 {
     private static readonly object CacheGate = new();
+    /// <summary>grev.dad takes pictures up to 1,400,000 bytes; a little headroom is kept.</summary>
+    internal const long MaxSharedGifBytes = 1_350_000;
     private static readonly Dictionary<string, (long Stamp, long Length, string Data)> Cache = new();
     public static string? TryRead(AppPaths paths, string grevId, string? fileName)
     {
@@ -217,6 +219,14 @@ public static class ProfileMediaDataUrl
                 if (Cache.TryGetValue(path, out var cached) && cached.Stamp == info.LastWriteTimeUtc.Ticks && cached.Length == info.Length)
                     return cached.Data;
             if (info.Length > 15 * 1024 * 1024) throw new IOException("Profile images must be under 15 MB.");
+            // An animated GIF small enough for grev.dad (1.4 MB) is shared as it is, so friends see
+            // it move. A bigger one falls back to a still picture below.
+            if (mime == "image/gif" && info.Length <= MaxSharedGifBytes)
+            {
+                var gifData = "data:image/gif;base64," + Convert.ToBase64String(File.ReadAllBytes(path));
+                lock (CacheGate) Cache[path] = (info.LastWriteTimeUtc.Ticks, info.Length, gifData);
+                return gifData;
+            }
             for (var width = 960; width >= 120; width /= 2)
             {
                 var image = new BitmapImage();

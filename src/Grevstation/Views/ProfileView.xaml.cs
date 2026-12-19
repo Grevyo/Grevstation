@@ -113,7 +113,6 @@ public partial class ProfileView : UserControl
     /// <summary>Draws the player's profile tile in the header and its art as the page backdrop.</summary>
     private void RefreshProfileTile()
     {
-        ProfileTileHost.Child = null;
         ProfileBackdropHost.Children.Clear();
         ProfileBannerArtHost.Children.Clear();
         var profile = _tileProfile;
@@ -142,17 +141,6 @@ public partial class ProfileView : UserControl
                 ? System.IO.Path.Combine(paths.GetProfileRoot(profile.GrevId), System.IO.Path.GetFileName(_presentation.BannerImageFile))
                 : null
         };
-        var friend = new Grevstation.Online.GrevDadFriend(
-            profile.GrevId, profile.Username, profile.DisplayName, false, DateTimeOffset.UtcNow,
-            new Grevstation.Online.GrevDadPresence("online", "", "none", "", null, null),
-            card,
-            TotalXp: _tileProgression?.TotalXp ?? 0,
-            Level: _tileProgression?.Level ?? 1);
-        var tile = ProfileTileView.Create(friend, this, null, isSelf: true);
-        tile.Margin = new Thickness(0);
-        tile.Focusable = false;
-        tile.IsHitTestVisible = false;
-        ProfileTileHost.Child = tile;
         // The top of the profile is the tile enlarged: the same art, scene and animation.
         ProfileBannerArtHost.Children.Add(ProfileTileView.CreateArt(card, this, animate: true));
         // The backdrop is chosen separately: the banner art (no scene) or its own scene.

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Grevstation.Presentation;
 
@@ -284,6 +285,78 @@ public partial class DashboardView
         var title = _tileTitles.TryGetValue(button, out var known) ? known : TitleFromToolTip(button);
         if (_layout.FocusedTitleVisible) FocusedTitleText.Text = title;
         DockLabelText.Text = SystemSection.Parent == DockHost && FindAncestor<Panel>(button) == SystemCarouselPanel ? title : string.Empty;
+    }
+
+    /// <summary>
+    /// Console-dashboard movement over Home's rows (Stacked or Tabs, tiles in a row): Left/Right
+    /// step through a row and carry on into the row above or below at its ends, so the whole of
+    /// Home can be run through sideways; Up/Down jump to the same position in the row above or
+    /// below. Each row slides sideways to its focused tile and Home glides to the row. Returns false
+    /// for anything it doesn't handle (Up from the top row goes to the header as before).
+    /// </summary>
+    public bool TryMoveHomeFocus(FocusNavigationDirection direction)
+    {
+        if (_layout.ItemFlow != HomeItemFlow.Row || _layout.SectionMode == HomeSectionMode.Merged) return false;
+        if (Keyboard.FocusedElement is not Button focused) return false;
+        var rows = Sections.Where(section => IsAvailable(section) && !(_layout.SystemDock && section.Id == "system"))
+            .Select(section => (Section: section, Tiles: RowTiles(section)))
+            .Where(row => row.Tiles.Count > 0)
+            .ToList();
+        var rowIndex = rows.FindIndex(row => row.Tiles.Contains(focused));
+        if (rowIndex < 0) return false;
+        var tiles = rows[rowIndex].Tiles;
+        var column = tiles.IndexOf(focused);
+        (HomeSection Section, Button Tile)? target = direction switch
+        {
+            FocusNavigationDirection.Left when column > 0 => (rows[rowIndex].Section, tiles[column - 1]),
+            FocusNavigationDirection.Left when rowIndex > 0 => (rows[rowIndex - 1].Section, rows[rowIndex - 1].Tiles[^1]),
+            FocusNavigationDirection.Right when column < tiles.Count - 1 => (rows[rowIndex].Section, tiles[column + 1]),
+            FocusNavigationDirection.Right when rowIndex < rows.Count - 1 => (rows[rowIndex + 1].Section, rows[rowIndex + 1].Tiles[0]),
+            FocusNavigationDirection.Up when rowIndex > 0 => (rows[rowIndex - 1].Section, rows[rowIndex - 1].Tiles[Math.Min(column, rows[rowIndex - 1].Tiles.Count - 1)]),
+            FocusNavigationDirection.Down when rowIndex < rows.Count - 1 => (rows[rowIndex + 1].Section, rows[rowIndex + 1].Tiles[Math.Min(column, rows[rowIndex + 1].Tiles.Count - 1)]),
+            _ => null
+        };
+        if (target is null)
+        {
+            // Up from the first row leaves Home's rows for the header; the other edges stay put.
+            return direction != FocusNavigationDirection.Up;
+        }
+
+        var (section, tile) = target.Value;
+        if (section.Block.Visibility != Visibility.Visible)
+        {
+            // Tabs and Blades: moving past a row's end opens the next tab.
+            SelectSection(section.Id);
+            Dispatcher.BeginInvoke(new Action(() => tile.Focus()), DispatcherPriority.Input);
+        }
+        else
+        {
+            tile.Focus();
+        }
+        return true;
+    }
+
+    /// <summary>The focusable tiles of one row, in order, whether or not the row is showing.</summary>
+    private static List<Button> RowTiles(HomeSection section)
+    {
+        var tiles = new List<Button>();
+        void Collect(object? item)
+        {
+            switch (item)
+            {
+                case Button { Visibility: Visibility.Visible, IsEnabled: true, Focusable: true } button:
+                    tiles.Add(button);
+                    break;
+                case Panel { Visibility: Visibility.Visible } panel:
+                    foreach (var child in panel.Children) Collect(child);
+                    break;
+                case Decorator decorator:
+                    Collect(decorator.Child);
+                    break;
+            }
+        }
+        Collect(section.Carousel.Content);
+        return tiles;
     }
 
     private static string TitleFromToolTip(Button button) =>

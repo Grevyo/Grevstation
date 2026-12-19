@@ -110,6 +110,11 @@ public partial class FriendProfileView : UserControl
             : friend.FriendsSinceUtc.ToLocalTime().ToString("d MMM yyyy");
 
         HeaderCard.Background = PublicProfileCardStyle.Background(card);
+        HeaderArtHost.Children.Clear();
+        FriendBackdropHost.Children.Clear();
+        HeaderArtHost.Children.Add(ProfileTileView.CreateArt(card, this, animate: true));
+        var backdrop = card with { Scene = card.BackdropScene, Animation = "none" };
+        FriendBackdropHost.Children.Add(ProfileTileView.CreateArt(backdrop, this, animate: true));
         HeaderCard.Effect = PublicProfileCardStyle.FrameEffect(card.Frame);
         HeaderCard.BorderThickness = card.Frame switch
         {

@@ -158,11 +158,15 @@ public sealed class GrevDadIdentitySyncService
                     ParseEnum(remoteCard.Frame, presentation.CardFrame), ParseEnum(remoteCard.AvatarShape, presentation.AvatarShape),
                     remoteCard.ShowUsername, remoteCard.ShowLevel, remoteCard.ShowXp, remoteCard.ShowPlaytime,
                     remoteCard.ShowSessions, remoteCard.ShowStatus, cancellationToken);
+                // The tile animation, scene and backdrop picked on another PC or the website.
+                presentation = await _presentation.SaveTileStyleAsync(grevId,
+                    Views.ProfileTileAnimator.Parse(remoteCard.Animation), Views.ProfileTileScenes.Parse(remoteCard.Scene),
+                    Views.ProfileTileScenes.Parse(remoteCard.BackdropScene), cancellationToken);
             }
 
             if (fields.Contains("banner"))
             {
-                var bannerPath = card.CoverMedia is null ? null : WriteDataUrlAsPng(card.CoverMedia, temporaryFiles);
+                var bannerPath = card.CoverMedia is null ? null : WriteDataUrlAsPng(card.CoverMedia, temporaryFiles, keepAnimatedGif: true);
                 var bannerKey = bannerPath is not null
                     ? ProfileBannerCatalog.CustomKey
                     : card.CoverMedia is null && IsCustomBanner(presentation) ? ProfileBannerCatalog.DefaultKey : presentation.BannerKey;
@@ -196,22 +200,35 @@ public sealed class GrevDadIdentitySyncService
         ShowPlaytime: presentation.ShowPlaytime,
         ShowSessions: presentation.ShowSessions,
         ShowStatus: presentation.ShowStatus,
-        StatusMessage: profile.StatusMessage);
+        StatusMessage: profile.StatusMessage,
+        Animation: Views.ProfileTileAnimator.ToWire(presentation.TileAnimation),
+        Scene: Views.ProfileTileScenes.ToWire(presentation.TileScene),
+        BackdropScene: Views.ProfileTileScenes.ToWire(presentation.BackdropScene));
 
-    private static string CardFingerprint(string frame, string shape, bool username, bool level, bool xp, bool playtime, bool sessions, bool status) =>
-        Hash($"{frame.ToLowerInvariant()}|{shape.ToLowerInvariant()}|{username}|{level}|{xp}|{playtime}|{sessions}|{status}");
+    private static string CardFingerprint(string frame, string shape, bool username, bool level, bool xp, bool playtime, bool sessions, bool status,
+        string? animation, string? scene, string? backdropScene) =>
+        Hash($"{frame.ToLowerInvariant()}|{shape.ToLowerInvariant()}|{username}|{level}|{xp}|{playtime}|{sessions}|{status}|" +
+             $"{(animation ?? "none").ToLowerInvariant()}|{(scene ?? "none").ToLowerInvariant()}|{(backdropScene ?? "none").ToLowerInvariant()}");
 
     private static string Truncate(string value, int maximum) => value.Length <= maximum ? value : value[..maximum];
 
     /// <summary>Decodes any picture grev.dad accepts (PNG, JPEG, GIF, WebP) and re-encodes it as a
     /// PNG, which is what Grevstation's avatar and banner importers take.</summary>
-    private string? WriteDataUrlAsPng(string dataUrl, List<string> temporaryFiles)
+    private string? WriteDataUrlAsPng(string dataUrl, List<string> temporaryFiles, bool keepAnimatedGif = false)
     {
         var comma = dataUrl.IndexOf(',');
         if (comma < 0) return null;
         byte[] bytes;
         try { bytes = Convert.FromBase64String(dataUrl[(comma + 1)..]); }
         catch (FormatException) { return null; }
+        // An animated banner stays a GIF, so it keeps moving on this PC too.
+        if (keepAnimatedGif && bytes.Length > 6 && System.Text.Encoding.ASCII.GetString(bytes, 0, 6) is "GIF87a" or "GIF89a")
+        {
+            var gifPath = Path.Combine(Path.GetTempPath(), $"grev-home-identity-{Guid.NewGuid():N}.gif");
+            File.WriteAllBytes(gifPath, bytes);
+            temporaryFiles.Add(gifPath);
+            return gifPath;
+        }
         try
         {
             using var input = new MemoryStream(bytes);
@@ -268,7 +285,9 @@ public sealed class GrevDadIdentitySyncService
         ["headline"] = Hash((profile.StatusMessage ?? "").Trim()),
         ["bio"] = Hash(profile.Bio ?? ""),
         ["card"] = CardFingerprint(presentation.CardFrame.ToString(), presentation.AvatarShape.ToString(), presentation.ShowUsername,
-            presentation.ShowLevel, presentation.ShowXp, presentation.ShowPlaytime, presentation.ShowSessions, presentation.ShowStatus),
+            presentation.ShowLevel, presentation.ShowXp, presentation.ShowPlaytime, presentation.ShowSessions, presentation.ShowStatus,
+            Views.ProfileTileAnimator.ToWire(presentation.TileAnimation), Views.ProfileTileScenes.ToWire(presentation.TileScene),
+            Views.ProfileTileScenes.ToWire(presentation.BackdropScene)),
         ["avatar"] = IsCustomAvatar(profile) ? FileHash(Path.Combine(_paths.GetProfileRoot(profile.GrevId), Path.GetFileName(profile.AvatarImageFile!))) : "",
         ["banner"] = IsCustomBanner(presentation) ? FileHash(Path.Combine(_paths.GetProfileRoot(profile.GrevId), Path.GetFileName(presentation.BannerImageFile!))) : ""
     };
@@ -279,7 +298,8 @@ public sealed class GrevDadIdentitySyncService
         ["headline"] = Hash((document.Card.Headline ?? "").Trim()),
         ["bio"] = Hash(document.Card.Bio ?? ""),
         ["card"] = document.PublicCard is { } card
-            ? CardFingerprint(card.Frame, card.AvatarShape, card.ShowUsername, card.ShowLevel, card.ShowXp, card.ShowPlaytime, card.ShowSessions, card.ShowStatus)
+            ? CardFingerprint(card.Frame, card.AvatarShape, card.ShowUsername, card.ShowLevel, card.ShowXp, card.ShowPlaytime, card.ShowSessions, card.ShowStatus,
+                card.Animation, card.Scene, card.BackdropScene)
             : "",
         ["avatar"] = string.IsNullOrEmpty(document.Card.AvatarMedia) ? "" : Hash(document.Card.AvatarMedia),
         ["banner"] = string.IsNullOrEmpty(document.Card.CoverMedia) ? "" : Hash(document.Card.CoverMedia)

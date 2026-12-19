@@ -1066,6 +1066,18 @@ public partial class MainWindow : Window
 
         if(_navigation.Current==Route.GrevDadWeb && _grevDad.HandleWebInput(action)) return;
 
+        // Home moves like a console dashboard: left and right run through every tile row by row,
+        // up and down jump between rows keeping your place.
+        if (_navigation.Current == Route.Dashboard && action is InputAction.Up or InputAction.Down or InputAction.Left or InputAction.Right &&
+            _dashboardView.TryMoveHomeFocus(action switch
+            {
+                InputAction.Up => FocusNavigationDirection.Up,
+                InputAction.Down => FocusNavigationDirection.Down,
+                InputAction.Left => FocusNavigationDirection.Left,
+                _ => FocusNavigationDirection.Right
+            }))
+            return;
+
         switch (action)
         {
             case InputAction.Up:

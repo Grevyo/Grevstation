@@ -83,9 +83,13 @@ public partial class DashboardView : UserControl
         return null;
     }
 
+    // The wheel scrolls Home up and down wherever the pointer is; Shift + wheel slides the row under
+    // the pointer sideways (as does a tilting wheel, which Windows reports as Shift + wheel).
+    private static bool SidewaysWheel => (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+
     private void Carousel_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (sender is not ScrollViewer carousel || carousel.ScrollableWidth <= 0) return;
+        if (sender is not ScrollViewer carousel || carousel.ScrollableWidth <= 0 || !SidewaysWheel) return;
         carousel.ScrollToHorizontalOffset(carousel.HorizontalOffset-e.Delta);
         e.Handled=true;
     }
@@ -99,8 +103,8 @@ public partial class DashboardView : UserControl
     private void Dashboard_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (e.Handled || sender is not ScrollViewer outer) return;
-        if (e.OriginalSource is DependencyObject source &&
-            FindAncestor<ScrollViewer>(source) is { } nearest && nearest != outer)
+        if (SidewaysWheel && e.OriginalSource is DependencyObject source &&
+            FindAncestor<ScrollViewer>(source) is { ScrollableWidth: > 0 } nearest && nearest != outer)
         {
             return;
         }
