@@ -64,15 +64,20 @@ try
     Check(onlyPs2.Copied.Count == 1, "A scan for one kind copies only that kind");
 
     // ---- PCSX2: BIOS selected in PCSX2.ini without touching anything else ----
+    // PCSX2 2.x keeps its settings in <data root>\inis\PCSX2.ini, never in the data root itself.
     var pcsx2Data = Path.Combine(root, "pcsx2");
-    Directory.CreateDirectory(pcsx2Data);
-    var ini = Path.Combine(pcsx2Data, "PCSX2.ini");
+    var ini = Grevstation.Store.Installers.PCSX2InstallerService.ConfigPath(pcsx2Data);
+    Check(ini == Path.Combine(pcsx2Data, "inis", "PCSX2.ini"), "PCSX2 settings live in the inis folder: " + ini);
+    Directory.CreateDirectory(Path.GetDirectoryName(ini)!);
+    // A stray file where older Grevstation versions looked must not be mistaken for PCSX2's.
+    File.WriteAllLines(Path.Combine(pcsx2Data, "PCSX2.ini"), ["[Filenames]", "BIOS = stale.bin"]);
     File.WriteAllLines(ini, ["[UI]", "StartFullscreen = true", "", "[Filenames]", "BIOS = ", "", "[Pad1]", "Type = DualShock2"]);
     Check(SystemFilesService.PreparePcsx2(pcsx2Data, bios) is null, "PCSX2 ready once a BIOS is present");
     var text = File.ReadAllText(ini);
     Check(text.Contains("BIOS = scph39001.bin"), "PCSX2 BIOS file selected: " + text);
     Check(text.Contains($"Bios = {bios}"), "PCSX2 BIOS folder set");
     Check(text.Contains("StartFullscreen = true") && text.Contains("Type = DualShock2"), "Other PCSX2 settings kept");
+    Check(File.ReadAllText(Path.Combine(pcsx2Data, "PCSX2.ini")).Contains("stale.bin"), "The stray root PCSX2.ini is left alone and unused");
     File.WriteAllLines(ini, ["[Filenames]", "BIOS = scph39001.bin"]);
     Write(bios, "scph70012.bin", Ps2Bios());
     SystemFilesService.PreparePcsx2(pcsx2Data, bios);

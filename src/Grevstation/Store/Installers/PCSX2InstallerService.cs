@@ -291,7 +291,7 @@ public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPa
             }
 
             Directory.Move(extractedRoot, targetRoot);
-            var configExisted = File.Exists(Path.Combine(_paths.GetProfileAppDataRoot(grevId, "pcsx2"), "PCSX2.ini"));
+            var configExisted = File.Exists(ConfigPath(_paths.GetProfileAppDataRoot(grevId, "pcsx2")));
             await ConfigurePortableProfileAsync(targetRoot, grevId, cancellationToken);
 
             progress?.Report(new PackageInstallProgress("Validate", "Starting PCSX2's configuration self-test…", 96));
@@ -412,6 +412,12 @@ public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPa
     }
 
     /// <summary>
+    /// Where PCSX2 (2.x) keeps its settings: the inis folder inside its data root, which for
+    /// Grevstation is the GrevID's AppData\pcsx2 (via portable.txt). Not the data root itself.
+    /// </summary>
+    internal static string ConfigPath(string dataRoot) => Path.Combine(dataRoot, "inis", "PCSX2.ini");
+
+    /// <summary>
     /// Applies settings only after PCSX2's own -testconfig pass has generated a complete,
     /// version-correct configuration. The key names and repeated-value list format are PCSX2's
     /// native settings contract: Folders/Bios, GameList/RecursivePaths and the UI startup flags.
@@ -420,10 +426,10 @@ public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPa
     private async Task ConfigureControllerFirstDefaultsAsync(string grevId, CancellationToken cancellationToken)
     {
         var dataRoot = _paths.GetProfileAppDataRoot(grevId, "pcsx2");
-        var iniPath = Path.Combine(dataRoot, "PCSX2.ini");
+        var iniPath = ConfigPath(dataRoot);
         if (!File.Exists(iniPath))
         {
-            throw new InvalidDataException("PCSX2 completed its self-test without creating PCSX2.ini.");
+            throw new InvalidDataException($"PCSX2 completed its self-test without creating {Path.GetRelativePath(dataRoot, iniPath)}.");
         }
 
         var biosRoot = await _machineDefaults.GetBiosRootAsync(cancellationToken);
@@ -462,7 +468,7 @@ public sealed class PCSX2InstallerService : ITrustedPackageInstaller, ITrustedPa
     /// </summary>
     private async Task EnsureControllerBindingsAsync(string grevId, CancellationToken cancellationToken)
     {
-        var iniPath = Path.Combine(_paths.GetProfileAppDataRoot(grevId, "pcsx2"), "PCSX2.ini");
+        var iniPath = ConfigPath(_paths.GetProfileAppDataRoot(grevId, "pcsx2"));
         if (!File.Exists(iniPath)) return;
         var lines = (await File.ReadAllLinesAsync(iniPath, cancellationToken)).ToList();
         if (!AddSdlPadBindings(lines)) return;
