@@ -167,3 +167,13 @@ Profile content and progression are data. Themes are presentation. Future theme 
 Permanent Username migration, profile export/import, profile retirement/deletion workflows, Grev.dad linking and richer online/community profile data remain separate future work.
 
 The next stats-provider work can add a real Playnite adapter and/or emulator/RetroAchievements providers without redesigning View Profile.
+
+## Profile tile
+
+The **profile tile** (formerly the public card) is how a player appears in friends lists, on Home's friends row, on Who's Playing and at the top of their own profile. It is the same 285 × 145 shape as app and game tiles (`ProfileTileView`): the tile art, a presence dot (and ✓ VERIFIED), avatar, name, level/XP, play time and sessions, and what they are playing or their headline. Unread messages show as a badge.
+
+- **Tile art**: a banner preset, or the player's own picture or **animated GIF** (Edit Profile → Banner & Tile Art). GIFs are decoded once into a capped set of frames (`GifAnimation`) and play locally; the copy shared through grev.dad is still a still image.
+- **Tile animation**: None, Shimmer, Pulse, Heartbeat, Aurora, Drift or Sparkle (Edit Profile → Tile Animation, with a live preview). Animations are brush/opacity layers at 30 fps that stop when the tile leaves the screen. The choice is saved in `presentation.json` (`TileAnimation`) and read from a friend's card as `animation` when grev.dad sends it; grev.dad does not store it yet, so for now friends see the tile without the animation.
+- **On the profile page** the player's own tile sits in the header, and its art (with the animation) spreads behind the top of the page and fades out, so the tile and the profile read as one piece.
+
+The grid of widgets on the profile is the **Profile Board** (it used to be called Profile Tiles).

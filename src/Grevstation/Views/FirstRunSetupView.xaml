@@ -29,7 +29,6 @@
                     <TextBlock Text="Default location for installed games and emulator-managed content." Margin="0,2,0,8" Foreground="{DynamicResource MutedBrush}" />
                     <TextBox x:Name="GamesPathText"
                              Height="52"
-                             Padding="14,8"
                              FontSize="17"
                              IsReadOnly="True"
                              IsTabStop="False"
@@ -55,7 +54,6 @@
                         <TextBlock Text="Shared emulator BIOS / firmware location." Margin="0,2,0,8" Foreground="{DynamicResource MutedBrush}" />
                         <TextBox x:Name="BiosPathText"
                                  Height="52"
-                                 Padding="14,8"
                                  FontSize="17"
                                  IsReadOnly="True"
                                  IsTabStop="False"

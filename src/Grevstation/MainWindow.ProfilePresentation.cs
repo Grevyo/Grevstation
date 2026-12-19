@@ -127,6 +127,7 @@ public partial class MainWindow
                 request.ShowPlaytime,
                 request.ShowSessions,
                 request.ShowStatus);
+            saved = await service.SaveTileAnimationAsync(profile.GrevId, request.TileAnimation);
             localAppearanceSaved = true;
 
             // Profile details/avatar and presentation are stored in separate files. The edit view
@@ -147,7 +148,8 @@ public partial class MainWindow
                 ProfileMediaDataUrl.TryRead(_paths, profile.GrevId, profileForCard.AvatarImageFile),
                 ProfileMediaDataUrl.TryRead(_paths, profile.GrevId, saved.BannerImageFile),
                 profileForCard.Bio,
-                profileForCard.StatusMessage));
+                profileForCard.StatusMessage,
+                Animation: Views.ProfileTileAnimator.ToWire(saved.TileAnimation)));
 
             if (_navigation.Current == Route.ProfileEdit &&
                 string.Equals(GetProfileTarget()?.GrevId, profile.GrevId, StringComparison.OrdinalIgnoreCase))
@@ -166,7 +168,7 @@ public partial class MainWindow
                 string.Equals(GetProfileTarget()?.GrevId, profile.GrevId, StringComparison.OrdinalIgnoreCase))
             {
                 _profileEditView.ShowStatus(localAppearanceSaved
-                    ? $"Profile appearance was saved locally, but the combined public card could not be synced yet: {ex.Message}"
+                    ? $"Profile appearance was saved locally, but your profile tile could not be synced to grev.dad yet: {ex.Message}"
                     : $"Profile appearance could not be saved: {ex.Message}");
             }
         }

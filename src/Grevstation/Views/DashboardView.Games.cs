@@ -20,7 +20,7 @@ public partial class DashboardView
     private void RenderGames()
     {
         GamesSummaryText.Text = _homeGames.Count == 0
-            ? "No games added yet"
+            ? "Your Games is empty • add some from All Games"
             : $"Open all {_homeGames.Count} game{(_homeGames.Count == 1 ? string.Empty : "s")}";
         RenderDashboardTiles();
     }

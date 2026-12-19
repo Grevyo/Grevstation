@@ -8,7 +8,8 @@ namespace Grevstation.Views;
 /// <summary>How My Games is ordered.</summary>
 public enum GameSortOrder
 {
-    FavouritesFirst,
+    /// <summary>Library order; on All Games, the games in Your Games come first.</summary>
+    Default,
     NameAToZ,
     RecentlyAdded,
     Platform
@@ -18,8 +19,18 @@ public enum GameSortOrder
 public enum GameShowFilter
 {
     All,
-    Favourites,
-    ReadyToPlay
+    ReadyToPlay,
+    /// <summary>All Games only: the games not yet added to Your Games.</summary>
+    NotInYourGames
+}
+
+/// <summary>The two halves of My Games.</summary>
+public enum GamesTab
+{
+    /// <summary>The games the player added.</summary>
+    YourGames,
+    /// <summary>Every game Grevstation found on this PC.</summary>
+    AllGames
 }
 
 /// <summary>
@@ -31,7 +42,7 @@ public partial class InstalledLibraryView
     private string _gameSearch = string.Empty;
     private GamePlatform? _gamePlatform;
     private GameShowFilter _gameShow = GameShowFilter.All;
-    private GameSortOrder _gameSort = GameSortOrder.FavouritesFirst;
+    private GameSortOrder _gameSort = GameSortOrder.Default;
 
     public string GameSearch => _gameSearch;
     public GamePlatform? GamePlatformFilter => _gamePlatform;
@@ -58,7 +69,7 @@ public partial class InstalledLibraryView
 
     /// <summary>The platforms the player actually has games for, in display-name order.</summary>
     public IReadOnlyList<GamePlatform> AvailableGamePlatforms() =>
-        _games.Select(game => game.Platform)
+        TabGames().Select(game => game.Platform)
             .Distinct()
             .OrderBy(GameLibraryService.GetPlatformDisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
@@ -74,7 +85,7 @@ public partial class InstalledLibraryView
             (_gamePlatform is null || game.Platform == _gamePlatform) &&
             _gameShow switch
             {
-                GameShowFilter.Favourites => IsFavouriteGame(game),
+                GameShowFilter.NotInYourGames => !IsInYourGames(game),
                 GameShowFilter.ReadyToPlay => GameLibraryService.IsSourceAvailable(game),
                 _ => true
             });
@@ -87,14 +98,14 @@ public partial class InstalledLibraryView
             GameSortOrder.Platform => filtered
                 .OrderBy(game => GameLibraryService.GetPlatformDisplayName(game.Platform), StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(game => game.DisplayName, StringComparer.CurrentCultureIgnoreCase),
-            _ => filtered.OrderBy(game => !IsFavouriteGame(game))
+            _ => _gamesTab == GamesTab.AllGames ? filtered.OrderBy(game => !IsInYourGames(game)) : filtered
         }).ToArray();
     }
 
     private void UpdateGameFilterButtons()
     {
         // A platform the player no longer has games for would hide everything with no way to see why.
-        if (_gamePlatform is { } platform && !_games.Any(game => game.Platform == platform)) _gamePlatform = null;
+        if (_gamePlatform is { } platform && !TabGames().Any(game => game.Platform == platform)) _gamePlatform = null;
 
         GameSearchButton.Content = _gameSearch.Length == 0 ? "🔍 Search: Any name" : $"🔍 Search: “{_gameSearch}”";
         GamePlatformButton.Content = _gamePlatform is { } chosen
@@ -102,7 +113,7 @@ public partial class InstalledLibraryView
             : "Platform: All";
         GameShowButton.Content = _gameShow switch
         {
-            GameShowFilter.Favourites => "Show: ★ Favourites",
+            GameShowFilter.NotInYourGames => "Show: Not in Your Games",
             GameShowFilter.ReadyToPlay => "Show: Ready to play",
             _ => "Show: All games"
         };
@@ -111,14 +122,16 @@ public partial class InstalledLibraryView
             GameSortOrder.NameAToZ => "Sort: A to Z",
             GameSortOrder.RecentlyAdded => "Sort: Recently added",
             GameSortOrder.Platform => "Sort: Platform",
-            _ => "Sort: Favourites first"
+            _ => _gamesTab == GamesTab.AllGames ? "Sort: Your Games first" : "Sort: Default"
         };
+        MarkActive(YourGamesTabButton, _gamesTab == GamesTab.YourGames);
+        MarkActive(AllGamesTabButton, _gamesTab == GamesTab.AllGames);
         MarkActive(GameSearchButton, _gameSearch.Length > 0);
         MarkActive(GamePlatformButton, _gamePlatform is not null);
         MarkActive(GameShowButton, _gameShow != GameShowFilter.All);
-        MarkActive(GameSortButton, _gameSort != GameSortOrder.FavouritesFirst);
+        MarkActive(GameSortButton, _gameSort != GameSortOrder.Default);
         GameClearFiltersButton.IsEnabled = _gameSearch.Length > 0 || _gamePlatform is not null ||
-                                           _gameShow != GameShowFilter.All || _gameSort != GameSortOrder.FavouritesFirst;
+                                           _gameShow != GameShowFilter.All || _gameSort != GameSortOrder.Default;
     }
 
     private void GameSearch_Click(object sender, RoutedEventArgs e) =>
@@ -137,6 +150,8 @@ public partial class InstalledLibraryView
     private void GameShow_Click(object sender, RoutedEventArgs e)
     {
         _gameShow = (GameShowFilter)(((int)_gameShow + 1) % Enum.GetValues<GameShowFilter>().Length);
+        // Your Games holds only added games, so "not in Your Games" would always be empty there.
+        if (_gamesTab == GamesTab.YourGames && _gameShow == GameShowFilter.NotInYourGames) _gameShow = GameShowFilter.All;
         RenderGames();
     }
 
@@ -151,7 +166,7 @@ public partial class InstalledLibraryView
         _gameSearch = string.Empty;
         _gamePlatform = null;
         _gameShow = GameShowFilter.All;
-        _gameSort = GameSortOrder.FavouritesFirst;
+        _gameSort = GameSortOrder.Default;
         RenderGames();
         // The button disables itself once nothing is filtered, so keep the controller in the row.
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => GameSearchButton.Focus()));

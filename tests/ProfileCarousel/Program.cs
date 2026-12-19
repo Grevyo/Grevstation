@@ -293,8 +293,9 @@ internal static class Program
         ShellTileMotion.Press(framedTile);
         Check(ReferenceEquals(framedTile.Effect,ownEffect),"Tile hover motion must never replace a tile's own effect");
 
-        // My Games favourites: starred games lead the library with a star, the action menu stars
-        // and unstars, and controller focus follows a game when starring moves its tile.
+        // My Games: Your Games shows only the games the player added; All Games shows every game
+        // found on the PC with Your Games first and ticked. The action menu adds and removes, and
+        // controller focus follows a game when that moves its tile.
         var library=new InstalledLibraryView();
         window.Content=library;
         library.InitializeGameLibraryUi();
@@ -302,52 +303,57 @@ internal static class Program
         Grevstation.Games.GameLibraryEntry LibraryGame(string id)=>new(id,id,Grevstation.Games.GamePlatform.PlayStation2,Path.Combine(Path.GetTempPath(),id+".iso"),DateTimeOffset.UtcNow);
         var gameA=LibraryGame("game-a");var gameB=LibraryGame("game-b");var gameC=LibraryGame("game-c");
         library.SetGames([gameA,gameB,gameC],player);
-        library.SetFavouriteGames(new HashSet<string>(["GAME-C"],StringComparer.OrdinalIgnoreCase));
+        library.SetYourGames(new HashSet<string>(["GAME-C"],StringComparer.OrdinalIgnoreCase));
         window.UpdateLayout();Pump();
         var gamesPanel=(WrapPanel)library.FindName("GamesPanel");
         string[] TileOrder()=>gamesPanel.Children.OfType<Button>().Select(tile=>((Grevstation.Games.GameLibraryEntry)tile.Tag).GameId).ToArray();
-        bool HasStar(Button tile)=>((Grid)tile.Content).Children.OfType<TextBlock>().Any(text=>text.Text=="★");
-        Check(TileOrder().SequenceEqual(["game-c","game-a","game-b"]),"A favourite game must lead My Games, the rest keeping library order");
+        bool HasTick(Button tile)=>((Grid)tile.Content).Children.OfType<TextBlock>().Any(text=>text.Text=="✓");
+        Check(library.GamesTab==GamesTab.YourGames && TileOrder().SequenceEqual(["game-c"]),"My Games must open on Your Games, showing only the games the player added");
+        library.SetYourGames(new HashSet<string>(StringComparer.OrdinalIgnoreCase));Pump();
+        Check(TileOrder().Length==0 && ((TextBlock)library.FindName("NoGamesText")).Text.Contains("All Games"),"An empty Your Games must point the player at All Games");
+        library.SetYourGames(new HashSet<string>(["GAME-C"],StringComparer.OrdinalIgnoreCase));
+        ((Button)library.FindName("AllGamesTabButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(library.GamesTab==GamesTab.AllGames && TileOrder().SequenceEqual(["game-c","game-a","game-b"]),"All Games must list every game, Your Games first, the rest keeping library order");
         var tiles=gamesPanel.Children.OfType<Button>().ToArray();
-        Check(HasStar(tiles[0]) && !HasStar(tiles[1]) && !HasStar(tiles[2]),"Only favourite games carry the star badge");
+        Check(HasTick(tiles[0]) && !HasTick(tiles[1]) && !HasTick(tiles[2]),"Only games in Your Games carry the tick on All Games");
 
         OpenGameMenu(tiles[1]);
-        var favouriteAction=(Button)library.FindName("AppActionFavouriteButton");
-        Check(favouriteAction.Visibility==Visibility.Visible && favouriteAction.IsEnabled && (string)favouriteAction.Content=="☆ Favourite","The game action menu must offer Favourite for an unstarred game");
+        var yourGamesAction=(Button)library.FindName("AppActionYourGamesButton");
+        Check(yourGamesAction.Visibility==Visibility.Visible && yourGamesAction.IsEnabled && (string)yourGamesAction.Content=="＋ Add to Your Games","The game action menu must offer Add to Your Games for a game not in it");
         Grevstation.Games.GameLibraryEntry? toggled=null;
-        library.GameFavouriteToggleRequested+=game=>toggled=game;
-        favouriteAction.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Check(toggled==gameA,"Favourite in the action menu must ask to star that game");
+        library.YourGamesToggleRequested+=game=>toggled=game;
+        yourGamesAction.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(toggled==gameA,"Add to Your Games in the action menu must ask to add that game");
 
-        // The app stars it and re-renders while the menu is still open; closing the menu must
+        // The app adds it and re-renders while the menu is still open; closing the menu must
         // return focus to the game's new tile rather than to the discarded one.
-        library.SetFavouriteGames(new HashSet<string>(["game-c","game-a"],StringComparer.OrdinalIgnoreCase));
+        library.SetYourGames(new HashSet<string>(["game-c","game-a"],StringComparer.OrdinalIgnoreCase));
         Pump();
-        Check(TileOrder().SequenceEqual(["game-a","game-c","game-b"]),"Two favourites keep library order between themselves");
+        Check(TileOrder().SequenceEqual(["game-a","game-c","game-b"]),"Two Your Games keep library order between themselves");
         library.CloseActionMenu();Pump(); // what MainWindow does on Cancel
         Check(Keyboard.FocusedElement is Button{Tag:Grevstation.Games.GameLibraryEntry focusedAfterMenu} && focusedAfterMenu==gameA && gamesPanel.Children.Contains((Button)Keyboard.FocusedElement),
-            "Closing the menu must put focus on the starred game's new tile");
+            "Closing the menu must put focus on the added game's new tile");
         OpenGameMenu(gamesPanel.Children.OfType<Button>().First());
-        Check((string)favouriteAction.Content=="★ Unfavourite","The game action menu must offer Unfavourite for a starred game");
+        Check((string)yourGamesAction.Content=="－ Remove from Your Games","The game action menu must offer Remove from Your Games for a game in it");
         library.CloseActionMenu();Pump(); // what MainWindow does on Cancel
 
         // Without the menu: a focused tile that moves keeps controller focus.
         var tileB=gamesPanel.Children.OfType<Button>().Single(tile=>tile.Tag==gameB);
         tileB.Focus();Pump();
-        library.SetFavouriteGames(new HashSet<string>(["game-b"],StringComparer.OrdinalIgnoreCase));Pump();
+        library.SetYourGames(new HashSet<string>(["game-b"],StringComparer.OrdinalIgnoreCase));Pump();
         Check(TileOrder()[0]=="game-b" && Keyboard.FocusedElement is Button{Tag:Grevstation.Games.GameLibraryEntry focusedMoved} && focusedMoved==gameB,
             "Controller focus must follow a game whose tile moves to the front");
 
-        // A library refresh renders twice back to back, as MainWindow does it: favourites, then
+        // A library refresh renders twice back to back, as MainWindow does it: Your Games, then
         // games, with no input processed in between. Focus must still land on the same game.
-        library.SetFavouriteGames(new HashSet<string>(["game-a"],StringComparer.OrdinalIgnoreCase));
+        library.SetYourGames(new HashSet<string>(["game-a"],StringComparer.OrdinalIgnoreCase));
         library.SetGames([gameA,gameB,gameC],player);
         Pump();
         Check(Keyboard.FocusedElement is Button{Tag:Grevstation.Games.GameLibraryEntry focusedRefreshed} && focusedRefreshed==gameB &&
               gamesPanel.Children.Contains((Button)Keyboard.FocusedElement),
-            "Controller focus must survive a combined favourites and library refresh");
+            "Controller focus must survive a combined Your Games and library refresh");
         Check(Grevstation.Profiles.FavouriteGameService.LibraryGameIds([new("grevhome:game-a","A"),new("web:halo","Halo"),new("grevhome:","Empty")]).SetEquals(["game-a"]),
-            "Only library favourites (grevhome: keys) become My Games stars");
+            "Only library favourites (grevhome: keys) seed Your Games");
 
         // My Games and Installed Apps are separate pages: Home's two tiles must not land on a mix.
         var pageTitle=(TextBlock)library.FindName("PageTitleText");
@@ -374,7 +380,8 @@ internal static class Program
         var mario=Game("m","Mario Kart",Grevstation.Games.GamePlatform.Nintendo64,3);
         var gt=Game("g","Gran Turismo",Grevstation.Games.GamePlatform.PlayStation2,2);
         library.SetGames([zelda,mario,gt],player);
-        library.SetFavouriteGames(new HashSet<string>(["g"],StringComparer.OrdinalIgnoreCase));Pump();
+        library.SetYourGames(new HashSet<string>(["g"],StringComparer.OrdinalIgnoreCase));
+        library.ShowGamesTab(GamesTab.AllGames);Pump();
         string[] Shown()=>gamesPanel.Children.OfType<Button>().Select(tile=>((Grevstation.Games.GameLibraryEntry)tile.Tag).GameId).ToArray();
         var countText=(TextBlock)library.FindName("GamesCountText");
         library.SetGameSearch("KART");Pump();
@@ -389,10 +396,11 @@ internal static class Program
         platformButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
         Check(library.GamePlatformFilter is null && Shown().Length==3,"Platform must cycle back to All after the player's last platform");
         ((Button)library.FindName("GameShowButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
-        Check(library.GameShow==GameShowFilter.Favourites && Shown().SequenceEqual(["g"]),"Show must narrow to favourites");
-        ((Button)library.FindName("GameShowButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
         Check(library.GameShow==GameShowFilter.ReadyToPlay && Shown().Length==0,"Ready to play must hide games whose files are missing");
+        ((Button)library.FindName("GameShowButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+        Check(library.GameShow==GameShowFilter.NotInYourGames && Shown().SequenceEqual(["z","m"]),"Show must narrow All Games to the games not yet in Your Games");
         ((Button)library.FindName("GameShowButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(library.GameShow==GameShowFilter.All,"Show must cycle back to all games");
         var sortButton=(Button)library.FindName("GameSortButton");
         sortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
         Check(library.GameSort==GameSortOrder.NameAToZ && Shown().SequenceEqual(["g","m","z"]),"Sort A to Z");
@@ -403,7 +411,37 @@ internal static class Program
         library.SetGameSearch("zz");
         ((Button)library.FindName("GameClearFiltersButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
         Check(Shown().SequenceEqual(["g","z","m"]) && library.GameSearch=="" && !((Button)library.FindName("GameClearFiltersButton")).IsEnabled,
-            "Clear filters must restore every game in favourites-first order");
+            "Clear filters must restore every game, Your Games first");
+
+        // Profile tiles: friends appear on tiles the same size as app and game tiles, every
+        // pre-made animation renders, and an animated GIF is decoded into its frames.
+        var tileRow=new WrapPanel();
+        foreach(var animation in Enum.GetValues<Grevstation.Profiles.ProfileTileAnimation>())
+        {
+            var friendForTile=new Grevstation.Online.GrevDadFriend("u-"+animation,"friend","Friend "+animation,false,DateTimeOffset.UtcNow,
+                new Grevstation.Online.GrevDadPresence("online","","playing","Gran Turismo",null,null),
+                new Grevstation.Online.GrevDadPublicCard(Animation:Grevstation.Views.ProfileTileAnimator.ToWire(animation)));
+            tileRow.Children.Add(FriendsView.CreateFriendCard(friendForTile,tileRow,_=>{}));
+        }
+        window.Content=tileRow;window.UpdateLayout();Pump();
+        Check(tileRow.Children.OfType<Button>().All(tile=>tile.Width==DefaultThemeMetrics.AppTileWidth && tile.Height==DefaultThemeMetrics.AppTileHeight),
+            "Friends' profile tiles must be the same size as app and game tiles");
+        var unreadTile=tileRow.Children.OfType<Button>().First();
+        Grevstation.Views.ProfileTileView.SetUnread(unreadTile,3);
+        Check(((Grid)unreadTile.Content).Children.OfType<Border>().Any(badge=>badge.Name==Grevstation.Views.ProfileTileView.UnreadBadgeName && badge.Visibility==Visibility.Visible),
+            "Unread messages must show as a badge on the friend's tile");
+        var gifEncoder=new System.Windows.Media.Imaging.GifBitmapEncoder();
+        foreach(var shade in new byte[]{40,140,240})
+        {
+            var pixels=Enumerable.Repeat(shade,32*16*4).ToArray();
+            gifEncoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(System.Windows.Media.Imaging.BitmapSource.Create(32,16,96,96,System.Windows.Media.PixelFormats.Bgra32,null,pixels,32*4)));
+        }
+        using(var gifBytes=new MemoryStream())
+        {
+            gifEncoder.Save(gifBytes);
+            var gif=Grevstation.Views.GifAnimation.Decode(gifBytes.ToArray());
+            Check(gif is not null && gif.Frames.Count==3 && gif.Delays.All(delay=>delay>TimeSpan.Zero),"An animated GIF must decode into every frame with a delay");
+        }
 
         // Smooth focus scrolling: the row glides to a focused tile instead of jumping, and ends
         // exactly where WPF would have put it.
@@ -535,6 +573,7 @@ internal static class Program
             bigLibrary.InitializeGameLibraryUi();
             var manyGames=Enumerable.Range(0,300).Select(i=>new Grevstation.Games.GameLibraryEntry($"big-{i:000}",$"Big {i}",Grevstation.Games.GamePlatform.PlayStation2,Path.Combine(Path.GetTempPath(),$"big-{i}.iso"),DateTimeOffset.UtcNow,TileMediaPath:artFile)).ToList();
             bigLibrary.SelectFilter("Games");
+            bigLibrary.ShowGamesTab(GamesTab.AllGames); // a big scanned library is all on All Games
             bigLibrary.SetGames(manyGames,player);
             var bigPanel=(WrapPanel)bigLibrary.FindName("GamesPanel");
             Check(bigPanel.Children.Count==48,$"Opening a big library must build only the first screens at once (built {bigPanel.Children.Count})");
@@ -560,7 +599,7 @@ internal static class Program
             if(File.Exists(artFile))try{File.Delete(artFile);}catch(IOException){}
         }
         window.Close();
-        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, My Games favourites, separate My Games and Installed Apps pages, game filters, smooth focus scrolling, quiet row refreshes, account reset, interface sounds, scroll bars, password masking, staged big libraries, lazy cover art and image caching.");
+        Console.WriteLine("Carousel tests passed: profiles, dashboard and settings hubs, tile motion, settings tile reachability, focus scrolling, edge fades, Your Games and All Games, separate My Games and Installed Apps pages, game filters, smooth focus scrolling, quiet row refreshes, account reset, interface sounds, scroll bars, password masking, staged big libraries, lazy cover art and image caching.");
         app.Shutdown();
     }
     private static void Pump()=>Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);

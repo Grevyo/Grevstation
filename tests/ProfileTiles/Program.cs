@@ -381,6 +381,25 @@ try
     Check(!await favourites.ToggleAsync(grevId, mario, queueForSync: false), "starring again removes it");
     Check((await favourites.GetAsync(grevId)).Pending.Count == 0, "an unlinked profile queues nothing");
 
+    // Your Games: seeded once from the starred library games, then the player's own list.
+    await favourites.ToggleAsync(grevId, new FavouriteGame("grevhome:zelda", "Zelda"), queueForSync: false);
+    var yourGames = new YourGamesService(paths, favourites);
+    var seededGames = await yourGames.GetAsync(grevId);
+    Check(seededGames.SetEquals(["zelda"]), "Your Games starts with the starred library games (not website-only stars)");
+    Check(await yourGames.SetAsync(grevId, "game.ps2.abc", true) && (await yourGames.GetAsync(grevId)).Contains("GAME.PS2.ABC"), "adding a game puts it in Your Games");
+    await favourites.ToggleAsync(grevId, new FavouriteGame("grevhome:metroid", "Metroid"), queueForSync: false);
+    Check(!(await new YourGamesService(paths, favourites).GetAsync(grevId)).Contains("metroid"), "after the first read, starring a game no longer changes Your Games");
+    Check(!await yourGames.ToggleAsync(grevId, "zelda") && !(await yourGames.GetAsync(grevId)).Contains("zelda"), "removing a game takes it out of Your Games");
+
+    // Tile animation is saved on its own and kept by other appearance saves.
+    var presentationService = new ProfilePresentationSettingsService(paths);
+    await presentationService.SaveTileAnimationAsync(grevId, ProfileTileAnimation.Aurora);
+    var resaved = await presentationService.SaveAsync(grevId, "ocean", cardFrame: ProfileCardFrame.Glow);
+    Check(resaved.TileAnimation == ProfileTileAnimation.Aurora && (await presentationService.GetAsync(grevId)).TileAnimation == ProfileTileAnimation.Aurora,
+        "saving the rest of the appearance keeps the chosen tile animation");
+    Check(Grevstation.Views.ProfileTileAnimator.Parse("HEARTBEAT") == ProfileTileAnimation.Heartbeat && Grevstation.Views.ProfileTileAnimator.Parse("lasers") == ProfileTileAnimation.None,
+        "tile animations read from grev.dad fall back to none when unknown");
+
     // The controller editor keeps grev.dad's profile card slot free.
     var slot = new ProfileTile(Guid.Empty.ToString(), ProfileTileKind.Text, 0, 0, 4, 6);
     var slotEditor = new ProfileTileGridEditor([], slot);

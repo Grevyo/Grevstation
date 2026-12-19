@@ -72,8 +72,8 @@
 
                         <Border x:Name="BannerSettingsSection" Style="{StaticResource EditSectionCard}" Margin="0,14,0,0">
                             <StackPanel>
-                                <TextBlock Text="PROFILE BANNER" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Text="Choose a Grevstation banner preset or use your own wide image." Margin="0,4,0,14" Style="{StaticResource EditHint}" />
+                                <TextBlock Text="BANNER &amp; TILE ART" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Text="The art behind your profile tile and profile page. Choose a Grevstation preset, or your own picture or animated GIF." Margin="0,4,0,14" Style="{StaticResource EditHint}" TextWrapping="Wrap" />
 
                                 <Border x:Name="BannerPreviewBorder"
                                         Height="174"
@@ -100,8 +100,8 @@
                                 </Border>
 
                                 <WrapPanel x:Name="BannerButtonsPanel" Margin="-3,12,-3,0" />
-                                <Button Content="Choose Custom Banner"
-                                        Width="210"
+                                <Button Content="Choose Picture or GIF"
+                                        Width="230"
                                         Height="48"
                                         Margin="3,8,3,0"
                                         HorizontalAlignment="Left"
@@ -135,7 +135,6 @@
                                              MaxLength="50"
                                              Height="52"
                                              FontSize="20"
-                                             Padding="12"
                                              IsReadOnly="True"
                                              IsTabStop="True"
                                              Focusable="True" />
@@ -152,7 +151,6 @@
                                              MaxLength="60"
                                              Height="52"
                                              FontSize="16"
-                                             Padding="12"
                                              IsReadOnly="True"
                                              IsTabStop="True"
                                              Focusable="True" />
@@ -169,7 +167,6 @@
                                              MaxLength="800"
                                              MinHeight="78"
                                              FontSize="16"
-                                             Padding="12"
                                              TextWrapping="Wrap"
                                              VerticalContentAlignment="Center"
                                              IsReadOnly="True"
@@ -183,10 +180,17 @@
                         <Border x:Name="ProfileAppearanceRoleSection" Style="{StaticResource EditSectionCard}" Margin="0,14,0,0">
                             <StackPanel>
                                 <TextBlock Text="PROFILE APPEARANCE &amp; ROLE" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Text="Your banner and public card. Role styling remains separate from level and banner styling." Margin="0,4,0,16" Style="{StaticResource EditHint}" />
+                                <TextBlock Text="Your profile tile: how you appear in your friends' lists, on Who's Playing and at the top of your profile. Role styling remains separate from level and banner styling." Margin="0,4,0,16" Style="{StaticResource EditHint}" TextWrapping="Wrap" />
 
-                                <TextBlock Text="PUBLIC CARD FRAME" Style="{StaticResource EditEyebrow}" />
-                                <TextBlock Text="This same card style is used on Who's Playing and is shared with Grevstation friends when linked." Margin="0,5,0,8" Style="{StaticResource EditHint}" />
+                                <TextBlock Text="PROFILE TILE PREVIEW" Style="{StaticResource EditEyebrow}" />
+                                <Border x:Name="ProfileTilePreviewHost" Margin="0,8,0,16" HorizontalAlignment="Left" />
+
+                                <TextBlock Text="TILE ANIMATION" Style="{StaticResource EditEyebrow}" />
+                                <TextBlock Text="Plays on your tile and across the top of your profile. Pick a banner above, or choose your own picture or animated GIF." Margin="0,5,0,8" Style="{StaticResource EditHint}" TextWrapping="Wrap" />
+                                <WrapPanel x:Name="TileAnimationButtonsPanel" Margin="-3,0,-3,12" />
+
+                                <TextBlock Text="PROFILE TILE FRAME" Style="{StaticResource EditEyebrow}" />
+                                <TextBlock Text="The same tile is used on Who's Playing and is shared with Grevstation friends when linked." Margin="0,5,0,8" Style="{StaticResource EditHint}" />
                                 <WrapPanel Margin="-3,0,-3,12">
                                     <Button x:Name="RoleFrameButton" Content="Role Frame" Tag="Role" Width="155" Height="48" Margin="3" Click="CardFrame_Click" />
                                     <Button x:Name="CleanFrameButton" Content="Clean" Tag="Clean" Width="135" Height="48" Margin="3" Click="CardFrame_Click" />

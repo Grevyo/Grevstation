@@ -8,7 +8,7 @@
   </Grid.RowDefinitions>
 
   <StackPanel Grid.Row="0" Margin="40,28,40,10">
-   <TextBlock Text="Profile Tiles" FontSize="34" FontWeight="SemiBold" />
+   <TextBlock Text="Profile Board" FontSize="34" FontWeight="SemiBold" />
    <TextBlock x:Name="HintText" Margin="0,6,0,10" FontSize="16" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
    <StackPanel Orientation="Horizontal">
     <TextBlock Text="Add a tile at the cursor: " VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedBrush}"/>

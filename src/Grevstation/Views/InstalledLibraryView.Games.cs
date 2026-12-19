@@ -11,7 +11,8 @@ namespace Grevstation.Views;
 public partial class InstalledLibraryView
 {
     private IReadOnlyList<GameLibraryEntry> _games = Array.Empty<GameLibraryEntry>();
-    private IReadOnlySet<string> _favouriteGameIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlySet<string> _yourGameIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private GamesTab _gamesTab = GamesTab.YourGames;
     private string? _gamesOwnerGrevId;
     private string? _pendingFocusGameId;
     private bool _gameUiInitialized;
@@ -19,17 +20,35 @@ public partial class InstalledLibraryView
     public event EventHandler? AddGameRequested;
     public event Action<GameLibraryEntry>? GameLaunchRequested;
     public event Action<GameLibraryEntry>? GameSettingsRequested;
-    public event Action<GameLibraryEntry>? GameFavouriteToggleRequested;
+    public event Action<GameLibraryEntry>? YourGamesToggleRequested;
 
-    public bool IsFavouriteGame(GameLibraryEntry game) => _favouriteGameIds.Contains(game.GameId);
+    public GamesTab GamesTab => _gamesTab;
 
-    /// <summary>The Primary User's starred library games: they sort to the front of My Games and
-    /// carry a star. Controller focus stays on the same game when its tile moves.</summary>
-    public void SetFavouriteGames(IReadOnlySet<string> gameIds)
+    public bool IsInYourGames(GameLibraryEntry game) => _yourGameIds.Contains(game.GameId);
+
+    /// <summary>The games the Primary User picked for Your Games. All Games lists every game found
+    /// on this PC and marks these with a tick. Controller focus stays on the same game.</summary>
+    public void SetYourGames(IReadOnlySet<string> gameIds)
     {
-        _favouriteGameIds = gameIds ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        _yourGameIds = gameIds ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         RenderGames();
     }
+
+    /// <summary>Your Games (the player's picks) or All Games (everything found on this PC).</summary>
+    public void ShowGamesTab(GamesTab tab)
+    {
+        _gamesTab = tab;
+        if (tab == GamesTab.YourGames && _gameShow == GameShowFilter.NotInYourGames) _gameShow = GameShowFilter.All;
+        RenderGames();
+    }
+
+    private void YourGamesTab_Click(object sender, RoutedEventArgs e) => ShowGamesTab(GamesTab.YourGames);
+
+    private void AllGamesTab_Click(object sender, RoutedEventArgs e) => ShowGamesTab(GamesTab.AllGames);
+
+    /// <summary>The games the current tab draws from, before the filters.</summary>
+    private IReadOnlyList<GameLibraryEntry> TabGames() =>
+        _gamesTab == GamesTab.YourGames ? _games.Where(IsInYourGames).ToArray() : _games;
 
     public void InitializeGameLibraryUi()
     {
@@ -89,16 +108,23 @@ public partial class InstalledLibraryView
         }
 
         UpdateGameFilterButtons();
-        var shown = FilterAndSortGames(_games);
+        GamesEyebrowText.Text = _gamesTab == GamesTab.YourGames ? "YOUR GAMES" : "ALL GAMES";
+        GamesSubtitleText.Text = _gamesTab == GamesTab.YourGames
+            ? "The games you added to your library"
+            : "Every game Grevstation found on this PC • add the ones you want to Your Games";
+        var tabGames = TabGames();
+        var shown = FilterAndSortGames(tabGames);
         NoGamesText.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         NoGamesText.Text = _games.Count == 0
-            ? "No individual games added yet. Use Add Game to add one."
-            : "No games match these filters. Clear filters shows them all again.";
-        GamesCountText.Text = _games.Count == 0
+            ? "No games found on this PC yet. Use Add Game to add one, or set up your games folders in Settings."
+            : tabGames.Count == 0
+                ? "Your Games is empty. Open All Games, then hold A (or right-click) on a game and choose Add to Your Games."
+                : "No games match these filters. Clear filters shows them all again.";
+        GamesCountText.Text = tabGames.Count == 0
             ? ""
-            : shown.Count == _games.Count
-                ? $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")}"
-                : $"{shown.Count} of {_games.Count} games";
+            : shown.Count == tabGames.Count
+                ? $"{tabGames.Count} game{(tabGames.Count == 1 ? string.Empty : "s")}"
+                : $"{shown.Count} of {tabGames.Count} games";
 
         // Big libraries (1,400+ games) are built in stages: the first screens now, the rest in small
         // batches behind input, so opening My Games never blocks. Cover art loads off the UI thread
@@ -145,7 +171,9 @@ public partial class InstalledLibraryView
 
         StatusText.Text = _games.Count == 0
             ? "No games have been added for this GrevID yet."
-            : $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")} in this GrevID's library. A/Enter plays • hold A or right-click a game for more.";
+            : _gamesTab == GamesTab.YourGames
+                ? $"{tabGames.Count} of {_games.Count} games on this PC are in Your Games. A/Enter plays • hold A or right-click a game for more."
+                : $"{_games.Count} game{(_games.Count == 1 ? string.Empty : "s")} found on this PC. Hold A or right-click a game to add it to Your Games.";
     }
 
     private const int InitialGameTiles = 48;
@@ -182,9 +210,9 @@ public partial class InstalledLibraryView
         var content = new Grid();
         content.Children.Add(tile);
         content.Children.Add(GameArtworkFactory.CreateConsoleMark(game, available));
-        if (IsFavouriteGame(game))
+        if (_gamesTab == GamesTab.AllGames && IsInYourGames(game))
         {
-            content.Children.Add(CreateFavouriteBadge(game));
+            content.Children.Add(CreateYourGamesBadge(game));
         }
 
         var button = new Button
@@ -229,9 +257,9 @@ public partial class InstalledLibraryView
         AppActionTitleText.Text = game.DisplayName;
         AppActionStateText.Text = $"{GameLibraryService.GetPlatformDisplayName(game.Platform)} game • Open launches it through its emulator.";
         AppActionOpenButton.Visibility = Visibility.Visible;
-        AppActionFavouriteButton.Visibility = Visibility.Visible;
-        AppActionFavouriteButton.IsEnabled = _gamesOwnerGrevId is not null;
-        AppActionFavouriteButton.Content = IsFavouriteGame(game) ? "★ Unfavourite" : "☆ Favourite";
+        AppActionYourGamesButton.Visibility = Visibility.Visible;
+        AppActionYourGamesButton.IsEnabled = _gamesOwnerGrevId is not null;
+        AppActionYourGamesButton.Content = IsInYourGames(game) ? "－ Remove from Your Games" : "＋ Add to Your Games";
         AppActionSettingsButton.Visibility = Visibility.Visible;
         AppActionSwitchButton.Visibility = Visibility.Collapsed;
         AppActionRestartButton.Visibility = Visibility.Collapsed;
@@ -245,23 +273,24 @@ public partial class InstalledLibraryView
         ActionMenuOpened?.Invoke(this, EventArgs.Empty);
     }
 
-    private void AppActionFavourite_Click(object sender, RoutedEventArgs e)
+    private void AppActionYourGames_Click(object sender, RoutedEventArgs e)
     {
         if (_actionMenuGame is not null)
         {
-            GameFavouriteToggleRequested?.Invoke(_actionMenuGame);
+            YourGamesToggleRequested?.Invoke(_actionMenuGame);
         }
     }
 
-    /// <summary>A star in the tile corner the console mark is not using.</summary>
-    private static FrameworkElement CreateFavouriteBadge(GameLibraryEntry game)
+    /// <summary>A tick in the tile corner the console mark is not using: this game is in Your Games.</summary>
+    private FrameworkElement CreateYourGamesBadge(GameLibraryEntry game)
     {
         var markOnRight = game.ConsoleLogoPosition is GameConsoleLogoPosition.TopRight;
         return new TextBlock
         {
-            Text = "★",
+            Text = "✓",
             FontSize = 22,
-            Foreground = Brushes.Gold,
+            FontWeight = FontWeights.Bold,
+            Foreground = (Brush)FindResource("AccentBrush"),
             Margin = new Thickness(8, 4, 8, 4),
             HorizontalAlignment = markOnRight ? HorizontalAlignment.Left : HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,

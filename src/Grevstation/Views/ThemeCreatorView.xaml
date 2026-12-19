@@ -34,7 +34,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="ThemeNameBox" MinHeight="48" Padding="12" FontSize="18" IsReadOnly="True" IsTabStop="False" />
+                            <TextBox x:Name="ThemeNameBox" MinHeight="48" FontSize="18" IsReadOnly="True" IsTabStop="False" />
                             <Button Grid.Column="1" Content="Rename" MinWidth="150" Margin="10,0,0,0" Click="RenameTheme_Click" />
                         </Grid>
 

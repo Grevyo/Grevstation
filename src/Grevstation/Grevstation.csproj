@@ -9,7 +9,7 @@
     <RootNamespace>Grevstation</RootNamespace>
     <ApplicationIcon>Assets\Brand\Grevstation.ico</ApplicationIcon>
     <UseWindowsForms>true</UseWindowsForms>
-    <Version>0.34.1</Version>
+    <Version>0.35.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

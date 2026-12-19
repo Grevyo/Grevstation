@@ -47,10 +47,13 @@
             </StackPanel>
             <!-- My Games: each button steps through its choices with A, so every filter works on a controller. -->
             <WrapPanel x:Name="GameFiltersPanel" Visibility="Collapsed" Margin="0,0,170,0">
+                <!-- Your Games is what the player added; All Games is everything found on this PC. -->
+                <Button x:Name="YourGamesTabButton" Content="🎮 Your Games" MinWidth="170" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" FontWeight="SemiBold" Click="YourGamesTab_Click" />
+                <Button x:Name="AllGamesTabButton" Content="📚 All Games" MinWidth="170" MinHeight="44" Height="Auto" Margin="0,0,24,8" Padding="14,6" FontWeight="SemiBold" Click="AllGamesTab_Click" />
                 <Button x:Name="GameSearchButton" Content="🔍 Search: Any name" MinWidth="200" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GameSearch_Click" />
                 <Button x:Name="GamePlatformButton" Content="Platform: All" MinWidth="190" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GamePlatform_Click" />
                 <Button x:Name="GameShowButton" Content="Show: All games" MinWidth="190" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GameShow_Click" />
-                <Button x:Name="GameSortButton" Content="Sort: Favourites first" MinWidth="220" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GameSort_Click" />
+                <Button x:Name="GameSortButton" Content="Sort: Default" MinWidth="220" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GameSort_Click" />
                 <Button x:Name="GameClearFiltersButton" Content="Clear filters" MinWidth="140" MinHeight="44" Height="Auto" Margin="0,0,8,8" Padding="14,6" Click="GameClearFilters_Click" />
             </WrapPanel>
             <Button x:Name="AddGameButton"
@@ -68,8 +71,8 @@
                 <StackPanel x:Name="GamesSection" Margin="0,0,0,18">
                     <Grid Margin="8,0,8,8">
                         <StackPanel>
-                            <TextBlock Text="GAMES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
-                            <TextBlock Text="Games added to this player's Grevstation library" Margin="0,3,0,0" FontSize="14" Foreground="{DynamicResource MutedBrush}" />
+                            <TextBlock x:Name="GamesEyebrowText" Text="YOUR GAMES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock x:Name="GamesSubtitleText" Text="The games you added to your library" Margin="0,3,0,0" FontSize="14" Foreground="{DynamicResource MutedBrush}" />
                         </StackPanel>
                         <TextBlock x:Name="GamesCountText"
                                    HorizontalAlignment="Right"
@@ -139,7 +142,7 @@
                         <WrapPanel HorizontalAlignment="Center">
                             <Button x:Name="AppActionOpenButton" Content="Open" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionOpen_Click" />
                             <Button x:Name="AppActionSwitchButton" Content="Switch to App" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionSwitch_Click" />
-                            <Button x:Name="AppActionFavouriteButton" Content="☆ Favourite" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionFavourite_Click" />
+                            <Button x:Name="AppActionYourGamesButton" Content="＋ Add to Your Games" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionYourGames_Click" />
                             <Button x:Name="AppActionSettingsButton" Content="App Settings" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionSettings_Click" />
                             <Button x:Name="AppActionRestartButton" Content="Restart App" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionRestart_Click" />
                             <Button x:Name="AppActionCloseButton" Content="Close App" Visibility="Collapsed" Style="{StaticResource InstalledActionButtonStyle}" Click="AppActionClose_Click" />

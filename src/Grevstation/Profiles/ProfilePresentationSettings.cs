@@ -12,6 +12,9 @@ namespace Grevstation.Profiles;
 public enum ProfileCardFrame { Role, Clean, Glow, Double }
 public enum ProfileAvatarShape { Circle, Rounded, Square }
 
+/// <summary>A pre-made animation that plays on the profile tile (and on the profile page backdrop).</summary>
+public enum ProfileTileAnimation { None, Shimmer, Pulse, Heartbeat, Aurora, Drift, Sparkle }
+
 public sealed record ProfilePresentationSettings(
     int SchemaVersion = 1,
     string BannerKey = ProfileBannerCatalog.DefaultKey,
@@ -23,7 +26,8 @@ public sealed record ProfilePresentationSettings(
     bool ShowXp = true,
     bool ShowPlaytime = true,
     bool ShowSessions = true,
-    bool ShowStatus = true)
+    bool ShowStatus = true,
+    ProfileTileAnimation TileAnimation = ProfileTileAnimation.None)
 {
     public static ProfilePresentationSettings Default { get; } = new();
 }
@@ -231,7 +235,7 @@ public sealed class ProfilePresentationSettingsService
     private const int CurrentSchemaVersion = 2;
     private const long MaxBannerFileBytes = 15 * 1024 * 1024;
     private static readonly HashSet<string> SupportedImageExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".bmp" };
+        new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".bmp", ".gif" };
 
     private readonly AppPaths _paths;
     private readonly JsonSerializerOptions _json = JsonDefaults.IndentedWithStringEnums;
@@ -264,7 +268,12 @@ public sealed class ProfilePresentationSettingsService
                 return RecoverDefaults(path, "Profile presentation settings used an unsupported schema or card option.");
             }
 
-            return settings with { SchemaVersion = CurrentSchemaVersion, BannerKey = ProfileBannerCatalog.Normalize(settings.BannerKey) };
+            return settings with
+            {
+                SchemaVersion = CurrentSchemaVersion,
+                BannerKey = ProfileBannerCatalog.Normalize(settings.BannerKey),
+                TileAnimation = Enum.IsDefined(settings.TileAnimation) ? settings.TileAnimation : ProfileTileAnimation.None
+            };
         }
         catch (JsonException ex)
         {
@@ -319,7 +328,8 @@ public sealed class ProfilePresentationSettingsService
             showXp,
             showPlaytime,
             showSessions,
-            showStatus);
+            showStatus,
+            existing.TileAnimation);
         await WriteSettingsAsync(grevId, updated, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(previousBannerFile) &&
@@ -328,6 +338,20 @@ public sealed class ProfilePresentationSettingsService
             TryDeleteBannerFile(grevId, previousBannerFile);
         }
 
+        return updated;
+    }
+
+    /// <summary>Saves the profile tile's animation, keeping every other appearance choice.</summary>
+    public async Task<ProfilePresentationSettings> SaveTileAnimationAsync(
+        string grevId,
+        ProfileTileAnimation animation,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Enum.IsDefined(animation)) animation = ProfileTileAnimation.None;
+        var existing = await GetAsync(grevId, cancellationToken);
+        if (existing.TileAnimation == animation) return existing;
+        var updated = existing with { SchemaVersion = CurrentSchemaVersion, TileAnimation = animation };
+        await WriteSettingsAsync(grevId, updated, cancellationToken);
         return updated;
     }
 
@@ -342,7 +366,7 @@ public sealed class ProfilePresentationSettingsService
         var extension = Path.GetExtension(source).ToLowerInvariant();
         if (!SupportedImageExtensions.Contains(extension))
         {
-            throw new InvalidOperationException("Profile banners must be PNG, JPG, JPEG or BMP images.");
+            throw new InvalidOperationException("Profile banners must be PNG, JPG, JPEG, BMP or GIF images.");
         }
 
         var info = new FileInfo(source);

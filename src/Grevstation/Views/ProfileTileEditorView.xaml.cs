@@ -782,7 +782,7 @@ public partial class ProfileTileEditorView : UserControl
             IsHitTestVisible = false,
             Child = new TextBlock
             {
-                Text = "PROFILE CARD\nMove it on grev.dad",
+                Text = "PROFILE TILE\nMove it on grev.dad",
                 TextAlignment = TextAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
