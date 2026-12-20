@@ -113,6 +113,16 @@ internal static class Program
         var systemRowY=((FrameworkElement)dashboard.FindName("SystemSection")).TranslatePoint(new Point(0,0),sectionsHost).Y;
         var settingsRowY=((FrameworkElement)dashboard.FindName("SettingsSection")).TranslatePoint(new Point(0,0),sectionsHost).Y;
         Check(settingsRowY>systemRowY,"The Settings row must sit below the System row");
+        // Console-style movement: Right past a row's end goes on into the next row, Left back again,
+        // Down keeps the position in the row below, Up from the first row is left to the header.
+        var addGameTile=(Button)dashboard.FindName("AddGameButton");
+        addGameTile.Focus();Pump();
+        Check(dashboard.TryMoveHomeFocus(FocusNavigationDirection.Right) && Keyboard.FocusedElement==dashboard.FindName("InstalledAppsButton"),"Right at the end of a Home row must carry on into the next row");
+        Check(dashboard.TryMoveHomeFocus(FocusNavigationDirection.Left) && Keyboard.FocusedElement==addGameTile,"Left at the start of a row must go back to the end of the row above");
+        ((Button)dashboard.FindName("AllGamesButton")).Focus();Pump();
+        Check(dashboard.TryMoveHomeFocus(FocusNavigationDirection.Down) && Keyboard.FocusedElement==dashboard.FindName("RunningAppsButton"),"Down must keep the same place in the row below");
+        ((Button)dashboard.FindName("MyProfileButton")).Focus();Pump();
+        Check(!dashboard.TryMoveHomeFocus(FocusNavigationDirection.Up),"Up from the first row must be left to the header");
         var browserButton=(Button)dashboard.FindName("StoreButton");
         var appsCarousel=FindParent<ScrollViewer>(browserButton);
         var narrowWidth=window.Width;window.Width=900;window.UpdateLayout();Pump();

@@ -465,6 +465,43 @@
         </Border>
 
         <!-- A friend's "Play together" invite. -->
+        <!-- Asked once on the first start: open Grevstation when Windows starts? (MainWindow.StartupChoice.cs) -->
+        <Border x:Name="StartupChoicePromptOverlay"
+                Visibility="Collapsed"
+                Background="#E6090C12"
+                Panel.ZIndex="110">
+            <Grid>
+                <Border MinWidth="560"
+                        MaxWidth="820"
+                        Margin="36"
+                        Style="{StaticResource ShellModalCardStyle}">
+                    <StackPanel KeyboardNavigation.DirectionalNavigation="Contained">
+                        <TextBlock Text="Start Grevstation with Windows?"
+                                   FontSize="30"
+                                   FontWeight="SemiBold"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="Grevstation can open by itself when this PC starts and you sign in to Windows, so it's ready to use like a console. You can change this any time in Settings → Power."
+                                   Margin="0,14,0,22"
+                                   FontSize="18"
+                                   Foreground="{DynamicResource MutedBrush}"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                        <WrapPanel HorizontalAlignment="Center">
+                            <Button x:Name="StartupChoiceYesButton"
+                                    Content="Yes, start with Windows"
+                                    MinWidth="280"
+                                    Style="{StaticResource ShellModalActionButtonStyle}"
+                                    Click="StartupChoiceYes_Click" />
+                            <Button Content="No thanks"
+                                    Style="{StaticResource ShellModalActionButtonStyle}"
+                                    Click="StartupChoiceNo_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
         <Border x:Name="PlayInvitePromptOverlay"
                 Visibility="Collapsed"
                 Background="#E6090C12"

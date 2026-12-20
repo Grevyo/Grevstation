@@ -249,6 +249,7 @@ public partial class MainWindow : Window
         {
             var startup = new Grevstation.Machine.WindowsStartupService();
             if (startup.IsAvailable) startup.SetEnabled(result.StartWithWindows);
+            MarkStartupChoiceAsked();
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException or InvalidOperationException)
         {
@@ -1014,6 +1015,18 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (IsStartupChoicePromptOpen)
+        {
+            switch (action)
+            {
+                case InputAction.Left: MoveFocus(FocusNavigationDirection.Left); break;
+                case InputAction.Right: MoveFocus(FocusNavigationDirection.Right); break;
+                case InputAction.Accept: ActivateFocusedControl(controllerIndex); break;
+                case InputAction.Back: AnswerStartupChoice(false); break;
+            }
+            return;
+        }
+
         if (IsPlayInvitePromptOpen)
         {
             switch (action)
@@ -1065,6 +1078,18 @@ public partial class MainWindow : Window
         }
 
         if(_navigation.Current==Route.GrevDadWeb && _grevDad.HandleWebInput(action)) return;
+
+        // Home moves like a console dashboard: left and right run through every tile row by row,
+        // up and down jump between rows keeping your place.
+        if (_navigation.Current == Route.Dashboard && action is InputAction.Up or InputAction.Down or InputAction.Left or InputAction.Right &&
+            _dashboardView.TryMoveHomeFocus(action switch
+            {
+                InputAction.Up => FocusNavigationDirection.Up,
+                InputAction.Down => FocusNavigationDirection.Down,
+                InputAction.Left => FocusNavigationDirection.Left,
+                _ => FocusNavigationDirection.Right
+            }))
+            return;
 
         switch (action)
         {

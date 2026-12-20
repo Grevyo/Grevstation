@@ -150,7 +150,8 @@ public partial class MainWindow
                 profileForCard.Bio,
                 profileForCard.StatusMessage,
                 Animation: Views.ProfileTileAnimator.ToWire(saved.TileAnimation),
-                Scene: Views.ProfileTileScenes.ToWire(saved.TileScene)));
+                Scene: Views.ProfileTileScenes.ToWire(saved.TileScene),
+                BackdropScene: Views.ProfileTileScenes.ToWire(saved.BackdropScene)));
 
             if (_navigation.Current == Route.ProfileEdit &&
                 string.Equals(GetProfileTarget()?.GrevId, profile.GrevId, StringComparison.OrdinalIgnoreCase))

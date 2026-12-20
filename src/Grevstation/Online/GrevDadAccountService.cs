@@ -578,7 +578,11 @@ public sealed partial class GrevDadAccountService : IDisposable
             ["showPlaytime"] = card.ShowPlaytime,
             ["showSessions"] = card.ShowSessions,
             ["showStatus"] = card.ShowStatus,
-            ["statusMessage"] = card.StatusMessage
+            ["statusMessage"] = card.StatusMessage,
+            // Tile animation, tile/banner scene and profile backdrop, so friends see them too.
+            ["animation"] = card.Animation,
+            ["scene"] = card.Scene,
+            ["backdropScene"] = card.BackdropScene
         };
         using var response = await SendAuthorizedAsync(grevId, HttpMethod.Put, "api/grev-home/public-card", new { card = options }, cancellationToken);
         var payload = await GrevDadNetworkSupport.ReadJsonAsync<PublicCardApiResponse>(response, _json, cancellationToken);

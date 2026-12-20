@@ -98,11 +98,6 @@
                                    FontWeight="Bold"
                                    Foreground="#B8C3D3"
                                    Opacity="0.78" />
-                        <!-- Your profile tile, exactly as friends see it. -->
-                        <Border x:Name="ProfileTileHost"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Margin="0,0,22,0" />
                         <Rectangle x:Name="BannerTierStrip"
                                    Height="5"
                                    VerticalAlignment="Bottom"
