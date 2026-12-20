@@ -63,6 +63,7 @@ public partial class MainWindow
             ShellInteractionHost.IsEnabled = true;
             _startupIntroPlaying = false;
             Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(FocusFirstButton));
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(MaybeAskStartWithWindows));
             return;
         }
 
@@ -379,6 +380,7 @@ public partial class MainWindow
         ShellInteractionHost.IsEnabled = true;
         _startupIntroPlaying = false;
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(FocusFirstButton));
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(MaybeAskStartWithWindows));
     }
 
     private UIElement[] IntroElements =>

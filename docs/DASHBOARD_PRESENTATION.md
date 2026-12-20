@@ -19,7 +19,8 @@ Games (`your-games`, `all-games`, `add-game`), Apps (`installed-apps`, `running-
 System (`settings`, `activity-center`, `settings-power`, `admin-console`), Settings (controller,
 audio, display, connections, theme) and PC & Library (`settings-system`, `settings-updates`,
 `settings-system-files`, `settings-game-scan`). In the Tabs and Blades layouts each row is its own tab.
-Your Games and All Games are separate destinations, each opening straight to its own list. Every `settings-*` ID resolves to a real settings
+Your Games and All Games are separate destinations, each opening straight to its own list.
+Movement is console-style (`DashboardView.TryMoveHomeFocus`): Left/Right step along a row and carry on into the next or previous row at its ends; Up/Down jump rows keeping the position. The mouse wheel scrolls Home vertically; Shift + wheel slides the row under the pointer. Every `settings-*` ID resolves to a real settings
 page through `SettingsView.ResolveSettingsPage`, which is the single source of truth for that
 mapping so a catalogued tile can never become a dead button. The regression test asserts it.
 

@@ -249,6 +249,7 @@ public partial class MainWindow : Window
         {
             var startup = new Grevstation.Machine.WindowsStartupService();
             if (startup.IsAvailable) startup.SetEnabled(result.StartWithWindows);
+            MarkStartupChoiceAsked();
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException or InvalidOperationException)
         {
@@ -1010,6 +1011,18 @@ public partial class MainWindow : Window
                 case InputAction.Right: MoveFocus(FocusNavigationDirection.Right); break;
                 case InputAction.Accept: ActivateFocusedControl(controllerIndex); break;
                 case InputAction.Back: CloseUpdatePrompt(rememberLater: true); break;
+            }
+            return;
+        }
+
+        if (IsStartupChoicePromptOpen)
+        {
+            switch (action)
+            {
+                case InputAction.Left: MoveFocus(FocusNavigationDirection.Left); break;
+                case InputAction.Right: MoveFocus(FocusNavigationDirection.Right); break;
+                case InputAction.Accept: ActivateFocusedControl(controllerIndex); break;
+                case InputAction.Back: AnswerStartupChoice(false); break;
             }
             return;
         }
